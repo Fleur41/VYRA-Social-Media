@@ -13,10 +13,11 @@ from apps.accounts import urls as accounts_urls
 from apps.interactions import urls as interactions_urls
 from apps.posts import urls as posts_urls
 from apps.social_graph import urls as social_graph_urls
+from apps.stories import urls as stories_urls
 from common import health
 
 # /api/v1/users/<username>/... — profile-scoped endpoints from several apps
-user_scoped = social_graph_urls.user_urlpatterns + posts_urls.user_urlpatterns
+user_scoped = social_graph_urls.user_urlpatterns + posts_urls.user_urlpatterns + stories_urls.user_urlpatterns
 
 # /api/v1/me/... — current-user endpoints from several apps
 me_scoped = (
@@ -38,6 +39,11 @@ api_v1 = [
     path("", include("apps.interactions.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.moderation.urls")),
+    path("", include("apps.reels.urls")),
+    path("", include("apps.stories.urls")),
+    path("", include("apps.translation.urls")),
+    path("", include("apps.downloads.urls")),
+    path("", include("apps.visual_search.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

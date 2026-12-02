@@ -12,3 +12,5 @@ MAILERS = build_mailers(env("EMAIL_BACKEND", default="django.core.mail.backends.
 # Allow running without Redis locally; docker-compose sets USE_REDIS_CACHE=true.
 if not env.bool("USE_REDIS_CACHE", default=False):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+ALLOW_FAKE_PROVIDERS = True

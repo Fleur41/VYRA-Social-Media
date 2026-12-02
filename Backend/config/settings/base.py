@@ -49,6 +49,11 @@ LOCAL_APPS = [
     "apps.interactions",
     "apps.notifications",
     "apps.moderation",
+    "apps.reels",
+    "apps.stories",
+    "apps.translation",
+    "apps.downloads",
+    "apps.visual_search",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -159,6 +164,8 @@ else:
 MAX_IMAGE_UPLOAD_BYTES = env.int("MAX_IMAGE_UPLOAD_BYTES", default=10 * 1024 * 1024)
 MAX_VIDEO_UPLOAD_BYTES = env.int("MAX_VIDEO_UPLOAD_BYTES", default=200 * 1024 * 1024)
 MAX_MEDIA_PER_POST = 10
+MAX_VIDEO_SECONDS = env.int("MAX_VIDEO_SECONDS", default=600)
+MAX_REEL_SECONDS = env.int("MAX_REEL_SECONDS", default=180)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # ---------------------------------------------------------------------------
@@ -190,6 +197,9 @@ REST_FRAMEWORK = {
         "comments": env("THROTTLE_COMMENTS", default="60/min"),
         "follows": env("THROTTLE_FOLLOWS", default="60/min"),
         "reports": env("THROTTLE_REPORTS", default="20/hour"),
+        "translation": env("THROTTLE_TRANSLATION", default="60/hour"),
+        "downloads": env("THROTTLE_DOWNLOADS", default="30/hour"),
+        "visual_search": env("THROTTLE_VISUAL_SEARCH", default="30/hour"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -235,6 +245,10 @@ CELERY_BEAT_SCHEDULE = {
     "flush-expired-tokens-daily": {
         "task": "apps.accounts.tasks.flush_expired_tokens",
         "schedule": 60 * 60 * 24,
+    },
+    "purge-expired-stories": {
+        "task": "apps.stories.tasks.purge_expired_stories",
+        "schedule": 60 * 15,
     },
     "cleanup-orphan-media-hourly": {
         "task": "apps.posts.tasks.cleanup_orphan_media",
@@ -297,3 +311,20 @@ LOGGING = {
 
 # Deep link / web URL the reset email points to; the app reads ?uid=&token=.
 PASSWORD_RESET_URL = env("PASSWORD_RESET_URL", default="vyra://auth/reset-password")
+
+# ---------------------------------------------------------------------------
+# Translation provider (see apps/translation/providers/__init__.py)
+# ---------------------------------------------------------------------------
+TRANSLATION_PROVIDER = env("TRANSLATION_PROVIDER", default="disabled")
+LIBRETRANSLATE_URL = env("LIBRETRANSLATE_URL", default="")
+LIBRETRANSLATE_API_KEY = env("LIBRETRANSLATE_API_KEY", default="")
+GOOGLE_TRANSLATE_API_KEY = env("GOOGLE_TRANSLATE_API_KEY", default="")
+# Fake/stub providers are allowed only in dev and tests, never in production.
+ALLOW_FAKE_PROVIDERS = False
+
+# Signed download links (local storage). S3 links use MEDIA_URL_EXPIRE_SECONDS.
+DOWNLOAD_LINK_TTL_SECONDS = env.int("DOWNLOAD_LINK_TTL_SECONDS", default=300)
+
+# Visual search (perceptual-hash MVP)
+VISUAL_SEARCH_MAX_DISTANCE = env.int("VISUAL_SEARCH_MAX_DISTANCE", default=12)  # of 64 bits
+VISUAL_SEARCH_CANDIDATES = env.int("VISUAL_SEARCH_CANDIDATES", default=20000)
