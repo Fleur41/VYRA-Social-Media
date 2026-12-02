@@ -1,6 +1,6 @@
 # VYRA: implementation status
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-02 (Phase 3 backend)_
 
 ## Backend (Django REST Framework), `Backend/`
 
@@ -19,16 +19,27 @@ _Last updated: 2026-12-02_
 - Likes, threaded comments, saved posts, "not interested"
 - In-app notifications with per-type preferences
 - Reports for posts, comments and users, with admin review actions
-- 65 tests passing on PostgreSQL 17 (Docker) and on SQLite
+- 65 tests passing at the end of Phase 2
 - Docker stack checked end to end: API, Postgres, Redis throttling, Celery worker and beat
 
+### ✅ Phase 3: global media (backend)
+- Video processing in Celery (ffprobe/ffmpeg): duration, dimensions, audio detection, thumbnails; unprocessed media visible only to its author
+- Reels (`Post.kind = reel`), a reels feed, original audio extraction, sound reuse with attribution and creator controls
+- Stories with 24-hour expiry enforced on read, a purge task, the tray, viewers, reactions and close-friends audience
+- Translation provider abstraction (LibreTranslate, Google v2, disabled), a hash-keyed cache, feedback and a supported-languages endpoint
+- Creator-permitted downloads with signed, expiring links and an audit log; audio-only export rules; the long-press action sheet endpoint
+- Visual search MVP: perceptual-hash "Find similar" from a post or an uploaded image (not stored)
+- 121 tests passing on PostgreSQL 17 and on SQLite
+
 ### Known limitations
-- Video uploads are only checked by type and size. Transcoding, thumbnails and duration come in Phase 3.
+- Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
+- Story replies need messaging (Phase 4); stories support emoji reactions for now.
+- Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
+- Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push notifications (FCM), email verification and data export aren't built yet.
-- The feed is ordered by recency only.
+- Feeds (home, reels) are ordered by recency only.
 
 ### ⏭ Next
-- Phase 3: Stories (24-hour expiry), Reels, translation provider abstraction, authorized downloads, visual search MVP
 - Phase 4: messaging (Channels), attachments, voice notes, FCM push, call signaling
 - Phase 5: AURI (AI provider adapter, quotas, confirmation gates), Missions
 

@@ -224,7 +224,12 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api/v1",
-    "ENUM_NAME_OVERRIDES": {"LanguageEnum": "config.settings.base.LANGUAGES"},
+    "ENUM_NAME_OVERRIDES": {
+        "LanguageEnum": "config.settings.base.LANGUAGES",
+        "LanguageCodeEnum": "apps.translation.serializers.LANGUAGE_CODES",
+        "ReportTargetTypeEnum": "apps.moderation.serializers.REPORT_TARGET_TYPES",
+        "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
+    },
 }
 
 # ---------------------------------------------------------------------------

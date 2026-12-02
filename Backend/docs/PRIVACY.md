@@ -1,4 +1,4 @@
-# Privacy and security checklist (backend, Phase 1–2)
+# Privacy and security checklist (backend, Phases 1–3)
 
 | Area | Status |
 |---|---|
@@ -18,3 +18,9 @@
 | Malware scanning of uploads | ⏳ needs a provider |
 | Moderation appeals | ⏳ Phase 6 |
 | Push notifications without private content in the payload | ⏳ Phase 4 |
+| Expired stories never served; media purged within 15 minutes of expiry | ✅ |
+| Story viewer lists and view counts visible only to the author | ✅ |
+| Downloads only with creator permission, through expiring links, with an audit log | ✅ |
+| Audio export only for original sound whose creator opted in | ✅ |
+| Translation is user-triggered and limited to visible content; originals untouched; provider configurable | ✅ |
+| Visual-search query images processed in memory, never stored; only public, visible content searched | ✅ |

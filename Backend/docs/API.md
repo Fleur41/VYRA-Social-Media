@@ -12,7 +12,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 - **IDs** are UUIDs. Users are addressed by `username` in URLs.
 - Hidden or unauthorized resources return **404** (never reveal private content exists); disallowed actions on visible resources return **403**.
 - Every response carries `X-Request-ID` (send your own to correlate client logs).
-- Rate limited (429): login/refresh 10/min, register 5/min, password reset 5/h, uploads 30/h, comments 60/min, follows 60/min, reports 20/h.
+- Rate limited (429): login/refresh 10/min, register 5/min, password reset 5/h, uploads 30/h, comments 60/min, follows 60/min, reports 20/h, translation 60/h, downloads 30/h, visual search 30/h.
 
 ## Health — `common/health.py`
 | Method | Path | Notes |
@@ -61,8 +61,8 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 ## Posts & feed — `apps/posts`
 | Method | Path | Notes |
 |---|---|---|
-| POST | `media/` | multipart `file, alt_text?` → media id (step 1) |
-| DELETE | `media/{id}/` | discard an unattached upload |
+| POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending` |
+| GET / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / discard an unattached upload |
 | POST | `posts/` | `caption, media_ids[], visibility, comments_enabled, allow_downloads, location_name` (step 2) |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive |
 | POST | `posts/{id}/repost/` | `caption?`; only public posts of public accounts |
@@ -96,3 +96,54 @@ Visibility: `public` (everyone, or followers if the account is private), `follow
 | Method | Path | Notes |
 |---|---|---|
 | GET / POST | `reports/` | POST `target_type (post/comment/user), target_id (uuid or username), reason, details?` |
+
+## Reels — `apps/reels`
+A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, reports and translation use the post endpoints.
+| Method | Path | Notes |
+|---|---|---|
+| GET | `reels/` | vertical feed (visible reels; muted accounts and hidden reels excluded) |
+| POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads` |
+| GET | `reels/{id}/` | reel + `audio` attribution |
+| GET / PATCH | `audio/{id}/` | sound details; PATCH (creator only) `title, allow_reuse, allow_download` |
+| GET | `audio/{id}/reels/` | reels using this sound |
+
+Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" after processing.
+
+## Stories — `apps/stories`
+Stories expire after 24 hours. Expired stories are never returned, and they're purged every 15 minutes.
+| Method | Path | Notes |
+|---|---|---|
+| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions` |
+| GET | `stories/tray/` | Home circles: `[{user, has_unseen, latest_at, story_count}]`, me first |
+| GET | `users/{username}/stories/` | active stories, oldest first |
+| GET / DELETE | `stories/{id}/` | `view_count` is shown only to the author |
+| POST | `stories/{id}/view/` | mark seen (once per viewer) |
+| GET | `stories/{id}/viewers/` | author only, with each viewer's reaction |
+| POST / DELETE | `stories/{id}/react/` | `emoji` is one of ❤️ 😂 😮 😢 🔥 👏 🙏 😍 |
+
+## Translation — `apps/translation`
+| Method | Path | Notes |
+|---|---|---|
+| POST | `translate/` | `target_type (post/comment), target_id, target_language?, source_language?` → `translated_text, original_text, source_language, is_machine_translation, notice` |
+| POST | `translations/{id}/feedback/` | `rating (good/bad/offensive), comment?` |
+| GET | `languages/` | **public** – supported languages with an `rtl` flag |
+
+Returns `503 translation_unavailable` when no provider is configured or reachable; show the original. Originals are never modified.
+
+## Downloads & long-press actions — `apps/downloads`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `posts/{id}/actions/` | `[{action, enabled, reason}]` for: save, download_media, download_audio, translate_caption, find_similar, share, report, not_interested |
+| POST | `posts/{id}/download/` | the creator must allow downloads → `{items:[{url, filename, media_type}], expires_in, attribution}` |
+| POST | `posts/{id}/download-audio/` | original audio only, and the creator must allow it |
+| GET | `downloads/{token}/` | signed file link (no bearer token needed; it expires, and permission is re-checked) |
+
+Denials return 403 with `error.details.reason`: `creator_disabled_downloads`, `creator_disabled_audio_download`, `audio_not_licensed_for_export`, `no_audio`, `no_media`.
+
+## Visual search — `apps/visual_search`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `posts/{id}/similar/` | "Find similar" from a post's image or video thumbnail |
+| POST | `visual-search/` | multipart `image` — analysed in memory, **not stored** |
+
+Response: `{results: [{similarity, matched_media_id, post}], related_hashtags, privacy_notice}`. Only public posts the viewer may see are searched.

@@ -1,4 +1,8 @@
 import io
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
 
 import pytest
 from django.core.cache import cache
@@ -75,3 +79,35 @@ def create_post(client_for):
         return res.json()
 
     return _create
+
+
+def make_video(seconds=2, size="320x568", audio=True, name="clip.mp4"):
+    """Generate a real tiny MP4 with ffmpeg (tests needing it are skipped without ffmpeg)."""
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / name
+        cmd = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=duration={seconds}:size={size}:rate=10"]
+        if audio:
+            cmd += ["-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-c:a", "aac", "-shortest"]
+        cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)]
+        subprocess.run(cmd, check=True, capture_output=True)
+        return SimpleUploadedFile(name, out.read_bytes(), content_type="video/mp4")
+
+
+@pytest.fixture
+def video_file():
+    return make_video
+
+
+@pytest.fixture
+def upload_video(client_for, django_capture_on_commit_callbacks):
+    """Upload a video and run the processing task (Celery is eager in tests)."""
+
+    def _upload(user, file):
+        with django_capture_on_commit_callbacks(execute=True):
+            res = client_for(user).post("/api/v1/media/", {"file": file}, format="multipart")
+        assert res.status_code == 201, res.content
+        return client_for(user).get(f"/api/v1/media/{res.json()['id']}/").json()
+
+    return _upload

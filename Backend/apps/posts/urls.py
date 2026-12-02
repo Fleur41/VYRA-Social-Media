@@ -4,7 +4,7 @@ from . import views
 
 urlpatterns = [
     path("media/", views.MediaUploadView.as_view(), name="media-upload"),
-    path("media/<uuid:media_id>/", views.MediaDeleteView.as_view(), name="media-delete"),
+    path("media/<uuid:media_id>/", views.MediaDetailView.as_view(), name="media-detail"),
     path("posts/", views.PostCreateView.as_view(), name="post-create"),
     path("posts/<uuid:post_id>/", views.PostDetailView.as_view(), name="post-detail"),
     path("posts/<uuid:post_id>/repost/", views.RepostView.as_view(), name="post-repost"),

@@ -1,0 +1,104 @@
+import pytest
+
+from apps.reels.models import Audio
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def make_reel(client_for, upload_video, video_file, django_capture_on_commit_callbacks):
+    def _make(user, caption="Good vibes only #Music", audio=True, **extra):
+        media = upload_video(user, video_file(audio=audio))
+        with django_capture_on_commit_callbacks(execute=True):
+            res = client_for(user).post("/api/v1/reels/create/", {"media_id": media["id"], "caption": caption, **extra})
+        assert res.status_code == 201, res.content
+        detail = client_for(user).get(f"/api/v1/reels/{res.json()['id']}/")
+        return detail.json()
+
+    return _make
+
+
+def test_create_reel_extracts_original_audio(make_user, make_reel):
+    creator = make_user("vibeswith_kenya")
+    reel = make_reel(creator)
+    assert reel["kind"] == "reel"
+    assert reel["media"][0]["media_type"] == "video"
+    assert reel["audio"]["title"] == "Original audio – vibeswith_kenya"
+    assert reel["audio"]["creator"]["username"] == "vibeswith_kenya"
+    audio = Audio.objects.get()
+    assert audio.file.size > 0
+    assert audio.original_reel_id is not None
+
+
+def test_silent_reel_has_no_audio(make_user, make_reel):
+    reel = make_reel(make_user(), audio=False)
+    assert reel["audio"] is None
+    assert not Audio.objects.exists()
+
+
+def test_reel_requires_a_single_video(make_user, client_for, image_file):
+    user = make_user()
+    image = client_for(user).post("/api/v1/media/", {"file": image_file()}, format="multipart").json()
+    res = client_for(user).post("/api/v1/reels/create/", {"media_id": image["id"]})
+    assert res.status_code == 400
+
+
+def test_reel_too_long(make_user, client_for, upload_video, video_file, settings):
+    settings.MAX_REEL_SECONDS = 1
+    user = make_user()
+    media = upload_video(user, video_file(seconds=2))
+    assert client_for(user).post("/api/v1/reels/create/", {"media_id": media["id"]}).status_code == 400
+
+
+def test_reuse_audio_with_attribution(make_user, client_for, make_reel, upload_video, video_file):
+    creator, fan = make_user("creator"), make_user("fan")
+    original = make_reel(creator)
+    audio_id = original["audio"]["id"]
+    remix = make_reel(fan, caption="using this sound", audio_id=audio_id)
+    assert remix["audio"]["id"] == audio_id
+    assert remix["audio"]["creator"]["username"] == "creator"
+    assert Audio.objects.get(pk=audio_id).use_count == 2
+    reels = client_for(fan).get(f"/api/v1/audio/{audio_id}/reels/").json()["results"]
+    assert {r["id"] for r in reels} == {original["id"], remix["id"]}
+
+
+def test_creator_can_disable_audio_reuse(make_user, client_for, make_reel, upload_video, video_file):
+    creator, fan = make_user("creator"), make_user("fan")
+    audio_id = make_reel(creator)["audio"]["id"]
+    assert client_for(fan).patch(f"/api/v1/audio/{audio_id}/", {"allow_reuse": False}).status_code == 403
+    assert client_for(creator).patch(f"/api/v1/audio/{audio_id}/", {"allow_reuse": False}).status_code == 200
+    media = upload_video(fan, video_file())
+    res = client_for(fan).post("/api/v1/reels/create/", {"media_id": media["id"], "audio_id": audio_id})
+    assert res.status_code == 400
+
+
+def test_reels_feed_respects_privacy_mute_and_hide(make_user, client_for, make_reel, create_post):
+    viewer = make_user("viewer")
+    public_reel = make_reel(make_user("public"))
+    make_reel(make_user("private", is_private=True))
+    muted = make_user("muted")
+    make_reel(muted)
+    hidden = make_reel(make_user("other"))
+    create_post(make_user("photos"), "not a reel")
+    client = client_for(viewer)
+    client.post("/api/v1/users/muted/mute/")
+    client.post(f"/api/v1/posts/{hidden['id']}/hide/")
+    ids = [r["id"] for r in client.get("/api/v1/reels/").json()["results"]]
+    assert ids == [public_reel["id"]]
+
+
+def test_reels_reuse_post_interactions(make_user, client_for, make_reel):
+    creator, fan = make_user("creator"), make_user("fan")
+    reel = make_reel(creator)
+    client = client_for(fan)
+    assert client.post(f"/api/v1/posts/{reel['id']}/like/").json()["like_count"] == 1
+    assert client.post(f"/api/v1/posts/{reel['id']}/comments/", {"body": "🔥"}).status_code == 201
+    assert client.post(f"/api/v1/posts/{reel['id']}/save/").status_code == 204
+    detail = client.get(f"/api/v1/reels/{reel['id']}/").json()
+    assert (detail["like_count"], detail["comment_count"], detail["viewer_has_saved"]) == (1, 1, True)
+
+
+def test_regular_post_is_not_a_reel(make_user, client_for, create_post):
+    user = make_user()
+    post = create_post(user)
+    assert client_for(user).get(f"/api/v1/reels/{post['id']}/").status_code == 404

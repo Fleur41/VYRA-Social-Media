@@ -44,6 +44,34 @@
 - Phase 2 orders the feed by recency. Muted accounts and hidden posts are excluded.
 - A ranking service that balances relevance, recency, diversity and safety, with "Why am I seeing this?", is planned for the recommendations phase.
 
+## ADR-007: Reels are posts
+- A reel is a `Post(kind="reel")` with a single processed video. Likes, comments, saves, reports, visibility rules, translation and downloads all work on it with no extra code.
+- The `reels` app adds `Audio` for sound attribution. An original sound is extracted with ffmpeg after processing, and its creator controls `allow_reuse` and `allow_download`.
+
+## ADR-008: Video processing runs in the worker
+- A video upload is saved with `processing_status=pending`, and Celery runs ffprobe and ffmpeg after the transaction commits. That stores the duration, the dimensions (rotation-aware), `has_audio`, a thumbnail and a visual fingerprint.
+- Posts whose media isn't `ready` are visible only to their author. Failed videos keep a `processing_error` the app can display.
+- If ffmpeg is missing, the task retries; it never marks a video as ready without checking it.
+- Next steps: transcoding to HLS, multiple renditions, and a managed media pipeline (for example MediaConvert or Mux) at scale.
+
+## ADR-009: Stories expire on read, not just on cleanup
+- Every story query filters on `expires_at > now`, so an expired story is never served, even if the cleanup task is late. A beat task purges expired rows and files every 15 minutes.
+
+## ADR-010: Translation behind a provider interface
+- `TRANSLATION_PROVIDER` selects `disabled`, `libretranslate` or `google`. The `fake` provider is test-only and refused unless `ALLOW_FAKE_PROVIDERS` is set.
+- Results are cached in `Translation`, keyed by a sha256 hash of the source text, the target language and the provider. Editing content changes the hash, so stale translations are never served. Originals are never overwritten.
+- Translation is user-triggered and limited to content the requester can see.
+
+## ADR-011: Downloads follow creator rules and use short-lived links
+- `apps/downloads/permissions.py` is the single source of truth for download rights and for the long-press action sheet.
+- Links are pre-signed S3 URLs, or Django-signed tokens that expire after 5 minutes in development. The token view re-checks visibility and creator permission at download time.
+- Audio-only export is limited to original sound whose creator opted in. Licensed music is never exportable.
+
+## ADR-012: Visual search MVP with perceptual hashing
+- A 64-bit dHash is computed for images and video thumbnails. The `PHashIndex` scans up to `VISUAL_SEARCH_CANDIDATES` fingerprints of recent public media the viewer can see.
+- Uploaded query images are analysed in memory and never stored.
+- To scale, implement `VisualIndex` with image embeddings in pgvector or a vector database. The API and the privacy filtering don't change.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

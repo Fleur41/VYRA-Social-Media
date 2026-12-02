@@ -17,7 +17,12 @@ Backend/
 │   ├── posts/         media upload, posts, reposts, hashtags, feed
 │   ├── interactions/  likes, comments, replies, saved, hide
 │   ├── notifications/ in-app notifications
-│   └── moderation/    reports
+│   ├── moderation/    reports
+│   ├── reels/         reels feed, original audio and sound attribution
+│   ├── stories/       24h stories, tray, viewers, reactions
+│   ├── translation/   provider-agnostic translation, cache, feedback
+│   ├── downloads/     creator-permitted downloads, long-press actions
+│   └── visual_search/ "find similar" (perceptual-hash MVP)
 ├── docs/              API.md, ARCHITECTURE.md, PRIVACY.md, openapi.yml
 └── requirements/      base.txt, dev.txt
 ```
@@ -51,6 +56,10 @@ ruff check . && ruff format --check .
 python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yml
 ```
 CI (`.github/workflows/backend.yml`) runs lint, a migration check, schema validation, tests on PostgreSQL 17 and `pip-audit`.
+
+## Media processing
+Video processing needs `ffmpeg`/`ffprobe`. They're included in the Docker image; locally, install them with `brew install ffmpeg`.
+To fingerprint media uploaded before visual search existed, run `python manage.py backfill_fingerprints`.
 
 ## Environment variables
 See [`.env.example`](.env.example). Never commit `.env`. Production uses `config.settings.prod` and must set

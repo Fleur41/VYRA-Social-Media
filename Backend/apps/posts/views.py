@@ -65,10 +65,16 @@ class MediaUploadView(APIView):
         return Response(MediaSerializer(media, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
-@extend_schema(tags=["posts"], responses={204: None})
-class MediaDeleteView(APIView):
-    """Discard an upload that hasn't been attached to a post yet."""
+@extend_schema(tags=["posts"])
+class MediaDetailView(APIView):
+    """Poll an upload's processing status (videos), or discard an unattached upload."""
 
+    @extend_schema(responses=MediaSerializer)
+    def get(self, request, media_id):
+        media = get_object_or_404(PostMedia, pk=media_id, owner=request.user)
+        return Response(MediaSerializer(media, context={"request": request}).data)
+
+    @extend_schema(responses={204: None})
     def delete(self, request, media_id):
         media = get_object_or_404(PostMedia, pk=media_id, owner=request.user, post__isnull=True)
         media.delete()

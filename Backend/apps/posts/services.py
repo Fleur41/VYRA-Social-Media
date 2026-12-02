@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
+from apps.visual_search.hashing import dhash
 from common.validators import strip_image_metadata, validate_image_file, validate_video_file
 
 from .models import Hashtag, Post, PostMedia
@@ -40,11 +41,21 @@ def upload_media(*, owner, file, alt_text=""):
     try:
         if content_type.startswith("video/"):
             validate_video_file(file)
-            return PostMedia.objects.create(
-                owner=owner, file=file, media_type=PostMedia.MediaType.VIDEO, alt_text=alt_text
+            media = PostMedia.objects.create(
+                owner=owner,
+                file=file,
+                media_type=PostMedia.MediaType.VIDEO,
+                alt_text=alt_text,
+                processing_status=PostMedia.ProcessingStatus.PENDING,
             )
+            from .tasks import process_video
+
+            # Queue only after the row is committed so the worker can see it.
+            transaction.on_commit(lambda: process_video.delay(str(media.pk)))
+            return media
         validate_image_file(file)
         clean, width, height = strip_image_metadata(file)
+        fingerprint = dhash(clean)
     except DjangoValidationError as exc:
         raise ValidationError({"file": exc.messages}) from exc
     return PostMedia.objects.create(
@@ -54,6 +65,7 @@ def upload_media(*, owner, file, alt_text=""):
         alt_text=alt_text,
         width=width,
         height=height,
+        phash=fingerprint,
     )
 
 

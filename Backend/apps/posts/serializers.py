@@ -9,10 +9,24 @@ from .models import Post, PostMedia
 
 class MediaSerializer(serializers.ModelSerializer):
     url = MediaURLField(source="file")
+    thumbnail_url = MediaURLField(source="thumbnail")
 
     class Meta:
         model = PostMedia
-        fields = ("id", "url", "media_type", "alt_text", "position", "width", "height")
+        fields = (
+            "id",
+            "url",
+            "thumbnail_url",
+            "media_type",
+            "alt_text",
+            "position",
+            "width",
+            "height",
+            "duration_seconds",
+            "has_audio",
+            "processing_status",
+            "processing_error",
+        )
         read_only_fields = fields
 
 
@@ -46,6 +60,7 @@ class PostSerializer(serializers.ModelSerializer):
         model = Post
         fields = (
             "id",
+            "kind",
             "author",
             "caption",
             "media",

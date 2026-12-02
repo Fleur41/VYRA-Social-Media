@@ -6,6 +6,10 @@ from django.db import models
 from common.models import TimeStampedModel
 
 
+def thumbnail_upload_to(instance, filename):
+    return f"thumbnails/{instance.owner_id}/{uuid.uuid4().hex}.jpg"
+
+
 def media_upload_to(instance, filename):
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
     return f"posts/{instance.owner_id}/{uuid.uuid4().hex}.{ext}"
@@ -20,12 +24,17 @@ class Hashtag(models.Model):
 
 
 class Post(TimeStampedModel):
+    class Kind(models.TextChoices):
+        POST = "post", "Post"
+        REEL = "reel", "Reel"  # single vertical video, shown in the Reels feed
+
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Public"  # still limited to followers if the author is private
         FOLLOWERS = "followers", "Followers"
         CLOSE_FRIENDS = "close_friends", "Close friends"
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="posts")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.POST, db_index=True)
     caption = models.TextField(max_length=2200, blank=True)
     visibility = models.CharField(max_length=20, choices=Visibility.choices, default=Visibility.PUBLIC)
     comments_enabled = models.BooleanField(default=True)
@@ -69,6 +78,11 @@ class PostMedia(TimeStampedModel):
         IMAGE = "image", "Image"
         VIDEO = "video", "Video"
 
+    class ProcessingStatus(models.TextChoices):
+        PENDING = "pending", "Pending"  # video waiting for the worker
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"  # unreadable/invalid video; never shown to others
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="uploaded_media")
     post = models.ForeignKey(Post, null=True, blank=True, on_delete=models.CASCADE, related_name="media")
     file = models.FileField(upload_to=media_upload_to)
@@ -77,6 +91,15 @@ class PostMedia(TimeStampedModel):
     position = models.PositiveSmallIntegerField(default=0)
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)
+    processing_status = models.CharField(
+        max_length=10, choices=ProcessingStatus.choices, default=ProcessingStatus.READY, db_index=True
+    )
+    processing_error = models.CharField(max_length=255, blank=True)
+    duration_seconds = models.FloatField(null=True, blank=True)
+    has_audio = models.BooleanField(default=False)
+    thumbnail = models.ImageField(upload_to=thumbnail_upload_to, blank=True)
+    # 64-bit perceptual hash (hex) of the image / video thumbnail, for visual search.
+    phash = models.CharField(max_length=16, blank=True, db_index=True)
 
     class Meta:
         ordering = ("position", "created_at")

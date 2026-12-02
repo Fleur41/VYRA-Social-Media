@@ -10,10 +10,11 @@ from apps.social_graph.selectors import has_blocked
 from .models import Report
 
 User = get_user_model()
+REPORT_TARGET_TYPES = ["post", "comment", "user"]
 
 
 class ReportCreateSerializer(serializers.Serializer):
-    target_type = serializers.ChoiceField(choices=["post", "comment", "user"])
+    target_type = serializers.ChoiceField(choices=REPORT_TARGET_TYPES)
     target_id = serializers.CharField()
     reason = serializers.ChoiceField(choices=Report.Reason.choices)
     details = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")

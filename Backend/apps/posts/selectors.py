@@ -3,11 +3,11 @@ Single source of truth for "who can see which post". List and detail endpoints
 both build on `visible_posts_for`, so the rules can't drift apart.
 """
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from apps.social_graph.selectors import blocked_user_ids, close_friend_of_ids, following_ids, muted_ids
 
-from .models import Post
+from .models import Post, PostMedia
 
 
 def _visibility_q(viewer, prefix=""):
@@ -29,10 +29,18 @@ def visible_posts_for(viewer):
         & Q(repost_of__is_archived=False, repost_of__author__is_active=True)
         & ~Q(repost_of__author_id__in=blocked)
     )
+    # Videos still processing (or failed) are only visible to their author.
+    unprocessed = Exists(
+        PostMedia.objects.filter(post=OuterRef("pk")).exclude(processing_status=PostMedia.ProcessingStatus.READY)
+    )
+    not_ready_for_viewer = Q(unprocessed)
+    if viewer and viewer.is_authenticated:
+        not_ready_for_viewer &= ~Q(author=viewer)
     return (
         Post.objects.filter(is_archived=False, author__is_active=True)
         .exclude(author_id__in=blocked)
         .filter(_visibility_q(viewer))
+        .exclude(not_ready_for_viewer)
         .filter(original_ok)
         .select_related("author", "repost_of", "repost_of__author")
         .prefetch_related("media", "repost_of__media")

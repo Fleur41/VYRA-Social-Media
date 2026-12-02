@@ -4,6 +4,92 @@ info:
   version: 1.0.0
   description: Your world. Your people. Your vibe. — VYRA backend API.
 paths:
+  /api/v1/audio/{audio_id}/:
+    get:
+      operationId: audio_retrieve
+      parameters:
+      - in: path
+        name: audio_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audio'
+          description: ''
+    patch:
+      operationId: audio_partial_update
+      parameters:
+      - in: path
+        name: audio_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAudioUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAudioUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAudioUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audio'
+          description: ''
+  /api/v1/audio/{audio_id}/reels/:
+    get:
+      operationId: audio_reels_list
+      description: Reels using a sound (the 'use this audio' page).
+      parameters:
+      - in: path
+        name: audio_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - reels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReelList'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
@@ -367,6 +453,23 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/languages/:
+    get:
+      operationId: languages_list
+      description: Languages supported for the app UI and for translation (public).
+      tags:
+      - translation
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Language'
           description: ''
   /api/v1/me/:
     get:
@@ -760,9 +863,32 @@ paths:
                 $ref: '#/components/schemas/Media'
           description: ''
   /api/v1/media/{media_id}/:
+    get:
+      operationId: media_retrieve
+      description: Poll an upload's processing status (videos), or discard an unattached
+        upload.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
     delete:
       operationId: media_destroy
-      description: Discard an upload that hasn't been attached to a post yet.
+      description: Poll an upload's processing status (videos), or discard an unattached
+        upload.
       parameters:
       - in: path
         name: media_id
@@ -939,6 +1065,31 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/actions/:
+    get:
+      operationId: posts_actions_list
+      description: Which long-press actions to show for this post, and why any are
+        disabled.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - downloads
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostAction'
+          description: ''
   /api/v1/posts/{post_id}/comments/:
     get:
       operationId: posts_comments_list
@@ -1005,6 +1156,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Comment'
+          description: ''
+  /api/v1/posts/{post_id}/download/:
+    post:
+      operationId: posts_download_create
+      description: Get short-lived links to download a post's media (if the creator
+        allows it).
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - downloads
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadLink'
+          description: ''
+  /api/v1/posts/{post_id}/download-audio/:
+    post:
+      operationId: posts_download_audio_create
+      description: Audio-only download of a reel's original sound (creator permission
+        required).
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - downloads
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadLink'
           description: ''
   /api/v1/posts/{post_id}/hide/:
     post:
@@ -1178,6 +1375,103 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/similar/:
+    get:
+      operationId: posts_similar_retrieve
+      description: '''Find similar'' from a post''s image or video thumbnail.'
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - visual search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarResponse'
+          description: ''
+  /api/v1/reels/:
+    get:
+      operationId: reels_list
+      description: Vertical Reels feed.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - reels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReelList'
+          description: ''
+  /api/v1/reels/{post_id}/:
+    get:
+      operationId: reels_retrieve
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reel'
+          description: ''
+  /api/v1/reels/create/:
+    post:
+      operationId: reels_create_create
+      tags:
+      - reels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReelCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReelCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReelCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reel'
+          description: ''
   /api/v1/reports/:
     get:
       operationId: reports_list
@@ -1232,6 +1526,239 @@ paths:
               schema:
                 $ref: '#/components/schemas/Report'
           description: ''
+  /api/v1/stories/:
+    post:
+      operationId: stories_create
+      tags:
+      - stories
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoryCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Story'
+          description: ''
+  /api/v1/stories/{story_id}/:
+    get:
+      operationId: stories_retrieve
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Story'
+          description: ''
+    delete:
+      operationId: stories_destroy
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/stories/{story_id}/react/:
+    post:
+      operationId: stories_react_create
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReactionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReactionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReactionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reaction'
+          description: ''
+    delete:
+      operationId: stories_react_destroy
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/stories/{story_id}/view/:
+    post:
+      operationId: stories_view_create
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/stories/{story_id}/viewers/:
+    get:
+      operationId: stories_viewers_list
+      description: Who viewed my story (author only), with their reaction if any.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStoryViewerList'
+          description: ''
+  /api/v1/stories/tray/:
+    get:
+      operationId: stories_tray_list
+      description: 'The story circles on Home: me first, then accounts with unseen
+        stories, newest first.'
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrayEntry'
+          description: ''
+  /api/v1/translate/:
+    post:
+      operationId: translate_create
+      description: Translate a caption or comment the user can see. User-triggered
+        only.
+      tags:
+      - translation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TranslateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TranslateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TranslateRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Translation'
+          description: ''
+  /api/v1/translations/{translation_id}/feedback/:
+    post:
+      operationId: translations_feedback_create
+      description: Rate a translation (e.g. report a poor or harmful one).
+      parameters:
+      - in: path
+        name: translation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - translation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/:
     get:
       operationId: users_list
@@ -1522,6 +2049,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPostList'
           description: ''
+  /api/v1/users/{username}/stories/:
+    get:
+      operationId: users_stories_list
+      description: A user's active stories in viewing order (oldest first).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - stories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStoryList'
+          description: ''
+  /api/v1/visual-search/:
+    post:
+      operationId: visual_search_create
+      description: Search with your own photo/frame. The image is never stored.
+      tags:
+      - visual search
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageQueryRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarResponse'
+          description: ''
 components:
   schemas:
     AccountDeleteRequest:
@@ -1533,6 +2114,85 @@ components:
           minLength: 1
       required:
       - password
+    ActionEnum:
+      enum:
+      - save
+      - download_media
+      - download_audio
+      - translate_caption
+      - find_similar
+      - share
+      - report
+      - not_interested
+      type: string
+      description: |-
+        * `save` - save
+        * `download_media` - download_media
+        * `download_audio` - download_audio
+        * `translate_caption` - translate_caption
+        * `find_similar` - find_similar
+        * `share` - share
+        * `report` - report
+        * `not_interested` - not_interested
+    AudienceEnum:
+      enum:
+      - followers
+      - close_friends
+      type: string
+      description: |-
+        * `followers` - Followers
+        * `close_friends` - Close friends
+    Audio:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        creator:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        original_reel_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        duration_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        allow_reuse:
+          type: boolean
+          readOnly: true
+        allow_download:
+          type: boolean
+          readOnly: true
+        is_original:
+          type: boolean
+          readOnly: true
+        use_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allow_download
+      - allow_reuse
+      - created_at
+      - creator
+      - duration_seconds
+      - id
+      - is_original
+      - original_reel_id
+      - title
+      - use_count
     AuthResponse:
       type: object
       properties:
@@ -1612,6 +2272,42 @@ components:
           nullable: true
       required:
       - body
+    DownloadItem:
+      type: object
+      properties:
+        media_id:
+          type: string
+          format: uuid
+          nullable: true
+        media_type:
+          type: string
+        url:
+          type: string
+          format: uri
+        filename:
+          type: string
+      required:
+      - filename
+      - media_id
+      - media_type
+      - url
+    DownloadLink:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DownloadItem'
+        expires_in:
+          type: integer
+          description: Seconds until the links stop working.
+        attribution:
+          type: string
+          description: Credit to show/keep with the downloaded file.
+      required:
+      - attribution
+      - expires_in
+      - items
     EdgeBlocked:
       type: object
       properties:
@@ -1667,6 +2363,16 @@ components:
       required:
       - since
       - user
+    FeedbackRequest:
+      type: object
+      properties:
+        rating:
+          $ref: '#/components/schemas/RatingEnum'
+        comment:
+          type: string
+          maxLength: 500
+      required:
+      - rating
     FollowStatus:
       type: object
       properties:
@@ -1684,6 +2390,56 @@ components:
         * `none` - none
         * `pending` - pending
         * `following` - following
+    ImageQueryRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+          description: Processed in memory and not stored.
+      required:
+      - image
+    KindEnum:
+      enum:
+      - post
+      - reel
+      type: string
+      description: |-
+        * `post` - Post
+        * `reel` - Reel
+    Language:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        rtl:
+          type: boolean
+      required:
+      - code
+      - name
+      - rtl
+    LanguageCodeEnum:
+      enum:
+      - en
+      - sw
+      - fr
+      - es
+      - ar
+      - hi
+      - pt
+      - zh-hans
+      type: string
+      description: |-
+        * `en` - en
+        * `sw` - sw
+        * `fr` - fr
+        * `es` - es
+        * `ar` - ar
+        * `hi` - hi
+        * `pt` - pt
+        * `zh-hans` - zh-hans
     LanguageEnum:
       enum:
       - en
@@ -1817,6 +2573,10 @@ components:
           type: string
           format: uri
           readOnly: true
+        thumbnail_url:
+          type: string
+          format: uri
+          readOnly: true
         media_type:
           allOf:
           - $ref: '#/components/schemas/MediaTypeEnum'
@@ -1835,12 +2595,32 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        duration_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        has_audio:
+          type: boolean
+          readOnly: true
+        processing_status:
+          allOf:
+          - $ref: '#/components/schemas/ProcessingStatusEnum'
+          readOnly: true
+        processing_error:
+          type: string
+          readOnly: true
       required:
       - alt_text
+      - duration_seconds
+      - has_audio
       - height
       - id
       - media_type
       - position
+      - processing_error
+      - processing_status
+      - thumbnail_url
       - url
       - width
     MediaTypeEnum:
@@ -2108,6 +2888,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Post'
+    PaginatedReelList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reel'
     PaginatedReportList:
       type: object
       required:
@@ -2146,6 +2945,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SecurityEvent'
+    PaginatedStoryList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Story'
+    PaginatedStoryViewerList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryViewer'
     PaginatedUserSummaryList:
       type: object
       required:
@@ -2205,6 +3042,17 @@ components:
           minLength: 1
       required:
       - email
+    PatchedAudioUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        allow_reuse:
+          type: boolean
+        allow_download:
+          type: boolean
     PatchedCommentUpdateRequest:
       type: object
       properties:
@@ -2292,6 +3140,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
         author:
           allOf:
           - $ref: '#/components/schemas/UserSummary'
@@ -2369,6 +3221,7 @@ components:
       - id
       - is_archived
       - is_own
+      - kind
       - like_count
       - location_name
       - media
@@ -2377,6 +3230,20 @@ components:
       - viewer_has_liked
       - viewer_has_saved
       - visibility
+    PostAction:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        enabled:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+      required:
+      - action
+      - enabled
+      - reason
     PostCreateRequest:
       type: object
       properties:
@@ -2398,6 +3265,16 @@ components:
         location_name:
           type: string
           maxLength: 80
+    ProcessingStatusEnum:
+      enum:
+      - pending
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `ready` - Ready
+        * `failed` - Failed
     Profile:
       type: object
       description: Public profile as seen by the requesting user.
@@ -2464,6 +3341,38 @@ components:
       - relationship
       - username
       - website
+    RatingEnum:
+      enum:
+      - good
+      - bad
+      - offensive
+      type: string
+      description: |-
+        * `good` - Good
+        * `bad` - Poor translation
+        * `offensive` - Offensive or harmful
+    Reaction:
+      type: object
+      properties:
+        emoji:
+          type: string
+          maxLength: 16
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - emoji
+    ReactionRequest:
+      type: object
+      properties:
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 16
+      required:
+      - emoji
     ReasonEnum:
       enum:
       - spam
@@ -2488,6 +3397,138 @@ components:
         * `ip` - Intellectual property
         * `self_harm` - Self-harm
         * `other` - Other
+    Reel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+        repost_of:
+          allOf:
+          - $ref: '#/components/schemas/OriginalPost'
+          readOnly: true
+          nullable: true
+        hashtags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/VisibilityEnum'
+          readOnly: true
+        comments_enabled:
+          type: boolean
+          readOnly: true
+        allow_downloads:
+          type: boolean
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        repost_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        viewer_has_saved:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/Audio'
+          nullable: true
+          readOnly: true
+      required:
+      - allow_downloads
+      - audio
+      - author
+      - caption
+      - comment_count
+      - comments_enabled
+      - created_at
+      - edited_at
+      - hashtags
+      - id
+      - is_archived
+      - is_own
+      - kind
+      - like_count
+      - location_name
+      - media
+      - repost_count
+      - repost_of
+      - viewer_has_liked
+      - viewer_has_saved
+      - visibility
+    ReelCreateRequest:
+      type: object
+      properties:
+        media_id:
+          type: string
+          format: uuid
+        caption:
+          type: string
+          default: ''
+          maxLength: 2200
+        audio_id:
+          type: string
+          format: uuid
+          nullable: true
+        allow_audio_reuse:
+          type: boolean
+          default: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/VisibilityEnum'
+          default: public
+        comments_enabled:
+          type: boolean
+          default: true
+        allow_downloads:
+          type: boolean
+          default: false
+      required:
+      - media_id
     RefreshTokenRequest:
       type: object
       properties:
@@ -2570,7 +3611,7 @@ components:
       type: object
       properties:
         target_type:
-          $ref: '#/components/schemas/TargetTypeEnum'
+          $ref: '#/components/schemas/ReportTargetTypeEnum'
         target_id:
           type: string
           minLength: 1
@@ -2584,6 +3625,16 @@ components:
       - reason
       - target_id
       - target_type
+    ReportTargetTypeEnum:
+      enum:
+      - post
+      - comment
+      - user
+      type: string
+      description: |-
+        * `post` - post
+        * `comment` - comment
+        * `user` - user
     RepostRequest:
       type: object
       properties:
@@ -2613,6 +3664,38 @@ components:
       - id
       - ip_address
       - user_agent
+    SimilarResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarResult'
+        related_hashtags:
+          type: array
+          items:
+            type: string
+        privacy_notice:
+          type: string
+      required:
+      - privacy_notice
+      - related_hashtags
+      - results
+    SimilarResult:
+      type: object
+      properties:
+        similarity:
+          type: number
+          format: double
+        matched_media_id:
+          type: string
+          format: uuid
+        post:
+          $ref: '#/components/schemas/Post'
+      required:
+      - matched_media_id
+      - post
+      - similarity
     StatusEnum:
       enum:
       - open
@@ -2625,16 +3708,112 @@ components:
         * `reviewing` - Under review
         * `actioned` - Action taken
         * `dismissed` - Dismissed
-    TargetTypeEnum:
-      enum:
-      - post
-      - comment
+    Story:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        media_url:
+          type: string
+          format: uri
+          readOnly: true
+        media_type:
+          allOf:
+          - $ref: '#/components/schemas/MediaTypeEnum'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        alt_text:
+          type: string
+          readOnly: true
+        audience:
+          allOf:
+          - $ref: '#/components/schemas/AudienceEnum'
+          readOnly: true
+        allow_reactions:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        viewer_has_seen:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        view_count:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - allow_reactions
+      - alt_text
+      - audience
+      - author
+      - caption
+      - created_at
+      - expires_at
+      - id
+      - is_own
+      - media_type
+      - media_url
+      - view_count
+      - viewer_has_seen
+    StoryCreateRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        caption:
+          type: string
+          default: ''
+          maxLength: 500
+        alt_text:
+          type: string
+          default: ''
+          maxLength: 500
+        audience:
+          allOf:
+          - $ref: '#/components/schemas/AudienceEnum'
+          default: followers
+        allow_reactions:
+          type: boolean
+          default: true
+      required:
+      - file
+    StoryViewer:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        viewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reaction:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - reaction
       - user
-      type: string
-      description: |-
-        * `post` - post
-        * `comment` - comment
-        * `user` - user
+      - viewed_at
     ThemeEnum:
       enum:
       - dark
@@ -2655,6 +3834,122 @@ components:
       required:
       - access
       - refresh
+    TranslateRequestRequest:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/TranslationSourceTypeEnum'
+        target_id:
+          type: string
+          format: uuid
+        target_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageCodeEnum'
+          description: |-
+            Defaults to your translation language setting.
+
+            * `en` - en
+            * `sw` - sw
+            * `fr` - fr
+            * `es` - es
+            * `ar` - ar
+            * `hi` - hi
+            * `pt` - pt
+            * `zh-hans` - zh-hans
+        source_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageCodeEnum'
+          description: |-
+            Manual override if detection is wrong.
+
+            * `en` - en
+            * `sw` - sw
+            * `fr` - fr
+            * `es` - es
+            * `ar` - ar
+            * `hi` - hi
+            * `pt` - pt
+            * `zh-hans` - zh-hans
+      required:
+      - target_id
+      - target_type
+    Translation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        source_type:
+          allOf:
+          - $ref: '#/components/schemas/TranslationSourceTypeEnum'
+          readOnly: true
+        source_id:
+          type: string
+          format: uuid
+          readOnly: true
+        source_language:
+          type: string
+          readOnly: true
+        target_language:
+          type: string
+          readOnly: true
+        translated_text:
+          type: string
+          readOnly: true
+        original_text:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        is_machine_translation:
+          type: boolean
+          readOnly: true
+        notice:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_machine_translation
+      - notice
+      - original_text
+      - provider
+      - source_id
+      - source_language
+      - source_type
+      - target_language
+      - translated_text
+    TranslationSourceTypeEnum:
+      enum:
+      - post
+      - comment
+      type: string
+      description: |-
+        * `post` - Post caption
+        * `comment` - Comment
+    TrayEntry:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        has_unseen:
+          type: boolean
+        latest_at:
+          type: string
+          format: date-time
+        story_count:
+          type: integer
+      required:
+      - has_unseen
+      - latest_at
+      - story_count
+      - user
     UnreadCount:
       type: object
       properties:

@@ -9,3 +9,5 @@ def delete_media_file(sender, instance, **kwargs):
     """Remove the stored file when its row is deleted (incl. cascades)."""
     if instance.file:
         instance.file.delete(save=False)
+    if instance.thumbnail:
+        instance.thumbnail.delete(save=False)
