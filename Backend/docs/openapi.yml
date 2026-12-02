@@ -276,6 +276,136 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+  /api/v1/calls/:
+    get:
+      operationId: calls_list
+      description: Your call log, newest first.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCallList'
+          description: ''
+  /api/v1/calls/{call_id}/:
+    get:
+      operationId: calls_retrieve
+      parameters:
+      - in: path
+        name: call_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
+  /api/v1/calls/{call_id}/accept/:
+    post:
+      operationId: calls_accept_create
+      description: Answer an incoming call (then start the WebRTC exchange).
+      parameters:
+      - in: path
+        name: call_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
+  /api/v1/calls/{call_id}/decline/:
+    post:
+      operationId: calls_decline_create
+      description: Decline an incoming call.
+      parameters:
+      - in: path
+        name: call_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
+  /api/v1/calls/{call_id}/leave/:
+    post:
+      operationId: calls_leave_create
+      description: Hang up, or cancel a call nobody has answered yet.
+      parameters:
+      - in: path
+        name: call_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
+  /api/v1/calls/ice-servers/:
+    get:
+      operationId: calls_ice_servers_retrieve
+      description: STUN/TURN servers for RTCPeerConnection. TURN credentials are short-lived.
+      tags:
+      - calls
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IceConfig'
+          description: ''
   /api/v1/comments/{comment_id}/:
     patch:
       operationId: comments_partial_update
@@ -357,6 +487,470 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCommentList'
           description: ''
+  /api/v1/conversations/:
+    get:
+      operationId: conversations_list
+      parameters:
+      - in: query
+        name: box
+        schema:
+          type: string
+          enum:
+          - inbox
+          - requests
+        description: 'Default: inbox'
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversationList'
+          description: ''
+  /api/v1/conversations/{conversation_id}/:
+    get:
+      operationId: conversations_retrieve
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+    patch:
+      operationId: conversations_partial_update
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/v1/conversations/{conversation_id}/accept/:
+    post:
+      operationId: conversations_accept_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/calls/:
+    post:
+      operationId: conversations_calls_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calls
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallStartRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CallStartRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CallStartRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
+  /api/v1/conversations/{conversation_id}/clear/:
+    post:
+      operationId: conversations_clear_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/decline/:
+    post:
+      operationId: conversations_decline_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/leave/:
+    post:
+      operationId: conversations_leave_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/members/:
+    post:
+      operationId: conversations_members_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMembersRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddMembersRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddMembersRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/v1/conversations/{conversation_id}/members/{username}/:
+    delete:
+      operationId: conversations_members_destroy
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/messages/:
+    get:
+      operationId: conversations_messages_list
+      description: Messages newest-first (Paging 3 friendly). POST sends a message.
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMessageList'
+          description: ''
+    post:
+      operationId: conversations_messages_create
+      description: Messages newest-first (Paging 3 friendly). POST sends a message.
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/v1/conversations/{conversation_id}/mute/:
+    post:
+      operationId: conversations_mute_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: conversations_mute_destroy
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/{conversation_id}/read/:
+    post:
+      operationId: conversations_read_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations/direct/:
+    post:
+      operationId: conversations_direct_create
+      description: Open (or reuse) the 1:1 chat with someone.
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectStartRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DirectStartRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DirectStartRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/v1/conversations/group/:
+    post:
+      operationId: conversations_group_create
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GroupCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GroupCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/v1/devices/:
+    post:
+      operationId: devices_create
+      description: Register this phone's FCM token. Re-registering a token moves it
+        to the current user.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/devices/{device_id}/:
+    delete:
+      operationId: devices_destroy
+      description: Unregister on sign-out. Only your own devices.
+      parameters:
+      - in: path
+        name: device_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/feed/:
     get:
       operationId: feed_list
@@ -903,6 +1497,131 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/messages/{message_id}/hide/:
+    post:
+      operationId: messages_hide_create
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/messages/{message_id}/react/:
+    post:
+      operationId: messages_react_create
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmojiRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmojiRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmojiRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: messages_react_destroy
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/messages/{message_id}/unsend/:
+    post:
+      operationId: messages_unsend_create
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/messages/attachments/:
+    post:
+      operationId: messages_attachments_create
+      description: 'Upload first, then send a message with attachment_id. Voice notes:
+        kind=voice.'
+      tags:
+      - messaging
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/v1/messages/attachments/{attachment_id}/:
+    get:
+      operationId: messages_attachments_retrieve
+      description: Stream an attachment to its uploader or members of the conversation
+        it was sent in.
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/notifications/:
     get:
       operationId: notifications_list
@@ -1704,8 +2423,8 @@ paths:
   /api/v1/translate/:
     post:
       operationId: translate_create
-      description: Translate a caption or comment the user can see. User-triggered
-        only.
+      description: Translate a caption, comment or chat message the user can see.
+        Always user-triggered.
       tags:
       - translation
       requestBody:
@@ -2134,6 +2853,100 @@ components:
         * `share` - share
         * `report` - report
         * `not_interested` - not_interested
+    AddMembersRequest:
+      type: object
+      properties:
+        usernames:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 63
+          minItems: 1
+      required:
+      - usernames
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AttachmentKindEnum'
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        duration_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        width:
+          type: integer
+          readOnly: true
+          nullable: true
+        height:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - content_type
+      - duration_seconds
+      - height
+      - id
+      - kind
+      - original_name
+      - size
+      - url
+      - width
+    AttachmentKindEnum:
+      enum:
+      - image
+      - video
+      - file
+      - voice
+      type: string
+      description: |-
+        * `image` - Image
+        * `video` - Video
+        * `file` - File
+        * `voice` - Voice note
+    AttachmentUploadKindEnum:
+      enum:
+      - voice
+      type: string
+      description: '* `voice` - Voice note'
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AttachmentUploadKindEnum'
+          description: |-
+            Send 'voice' for voice notes.
+
+            * `voice` - Voice note
+        duration_seconds:
+          type: number
+          format: double
+          minimum: 0
+      required:
+      - file
     AudienceEnum:
       enum:
       - followers
@@ -2211,6 +3024,119 @@ components:
           format: binary
       required:
       - avatar
+    Call:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        conversation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/CallKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CallStatusEnum'
+          readOnly: true
+        initiator:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallParticipant'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        answered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        duration_seconds:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - answered_at
+      - conversation_id
+      - created_at
+      - duration_seconds
+      - ended_at
+      - id
+      - initiator
+      - kind
+      - participants
+      - status
+    CallKindEnum:
+      enum:
+      - audio
+      - video
+      type: string
+      description: |-
+        * `audio` - Audio
+        * `video` - Video
+    CallParticipant:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          readOnly: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        left_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - joined_at
+      - left_at
+      - state
+      - user
+    CallStartRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/CallKindEnum'
+      required:
+      - kind
+    CallStatusEnum:
+      enum:
+      - ringing
+      - active
+      - ended
+      - missed
+      - declined
+      type: string
+      description: |-
+        * `ringing` - Ringing
+        * `active` - Active
+        * `ended` - Ended
+        * `missed` - Missed
+        * `declined` - Declined
     Comment:
       type: object
       properties:
@@ -2272,6 +3198,125 @@ components:
           nullable: true
       required:
       - body
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ConversationKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+          readOnly: true
+        my_status:
+          type: string
+          readOnly: true
+        my_role:
+          type: string
+          readOnly: true
+        is_muted:
+          type: boolean
+          readOnly: true
+        unread_count:
+          type: integer
+          readOnly: true
+          default: 0
+        last_message:
+          allOf:
+          - $ref: '#/components/schemas/Message'
+          nullable: true
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_muted
+      - kind
+      - last_message
+      - last_message_at
+      - members
+      - my_role
+      - my_status
+      - title
+      - unread_count
+    ConversationKindEnum:
+      enum:
+      - direct
+      - group
+      type: string
+      description: |-
+        * `direct` - Direct
+        * `group` - Group
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        app_version:
+          type: string
+          maxLength: 40
+        locale:
+          type: string
+          maxLength: 16
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_seen_at
+    DeviceRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 512
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        app_version:
+          type: string
+          maxLength: 40
+        locale:
+          type: string
+          maxLength: 16
+      required:
+      - token
+    DirectStartRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+      required:
+      - username
     DownloadItem:
       type: object
       properties:
@@ -2363,6 +3408,15 @@ components:
       required:
       - since
       - user
+    EmojiRequest:
+      type: object
+      properties:
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 16
+      required:
+      - emoji
     FeedbackRequest:
       type: object
       properties:
@@ -2390,6 +3444,52 @@ components:
         * `none` - none
         * `pending` - pending
         * `following` - following
+    GroupCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        usernames:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 63
+          minItems: 2
+      required:
+      - title
+      - usernames
+    IceConfig:
+      type: object
+      properties:
+        ice_servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/IceServer'
+        turn_configured:
+          type: boolean
+        ttl_seconds:
+          type: integer
+          nullable: true
+      required:
+      - ice_servers
+      - ttl_seconds
+      - turn_configured
+    IceServer:
+      type: object
+      properties:
+        urls:
+          type: array
+          items:
+            type: string
+        username:
+          type: string
+        credential:
+          type: string
+      required:
+      - urls
     ImageQueryRequest:
       type: object
       properties:
@@ -2399,14 +3499,6 @@ components:
           description: Processed in memory and not stored.
       required:
       - image
-    KindEnum:
-      enum:
-      - post
-      - reel
-      type: string
-      description: |-
-        * `post` - Post
-        * `reel` - Reel
     Language:
       type: object
       properties:
@@ -2643,6 +3735,156 @@ components:
           maxLength: 500
       required:
       - file
+    Member:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MemberStatusEnum'
+          readOnly: true
+        last_read_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+      required:
+      - last_read_at
+      - role
+      - status
+      - user
+    MemberStatusEnum:
+      enum:
+      - active
+      - request
+      - left
+      type: string
+      description: |-
+        * `active` - Active
+        * `request` - Message request
+        * `left` - Left
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        conversation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        client_id:
+          type: string
+          readOnly: true
+          default: ''
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MessageKindEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        attachment:
+          allOf:
+          - $ref: '#/components/schemas/Attachment'
+          readOnly: true
+          nullable: true
+        shared_post:
+          allOf:
+          - $ref: '#/components/schemas/SharedPostPreview'
+          nullable: true
+          readOnly: true
+        reply_to:
+          allOf:
+          - $ref: '#/components/schemas/ReplyPreview'
+          readOnly: true
+          nullable: true
+        reactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageReaction'
+          readOnly: true
+        is_unsent:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attachment
+      - body
+      - client_id
+      - conversation_id
+      - created_at
+      - id
+      - is_unsent
+      - kind
+      - reactions
+      - reply_to
+      - sender
+      - shared_post
+    MessageCreateRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          default: ''
+          maxLength: 4000
+        attachment_id:
+          type: string
+          format: uuid
+          nullable: true
+        reply_to_id:
+          type: string
+          format: uuid
+          nullable: true
+        shared_post_id:
+          type: string
+          format: uuid
+          nullable: true
+        client_id:
+          type: string
+          default: ''
+          description: Client-generated id (e.g. UUID). Retrying with the same id
+            never duplicates the message.
+          maxLength: 64
+    MessageKindEnum:
+      enum:
+      - text
+      - attachment
+      - post_share
+      - system
+      type: string
+      description: |-
+        * `text` - Text
+        * `attachment` - Attachment
+        * `post_share` - Shared post
+        * `system` - System
+    MessageReaction:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        emoji:
+          type: string
+      required:
+      - emoji
+      - user_id
     Notification:
       type: object
       properties:
@@ -2717,6 +3959,25 @@ components:
       - created_at
       - id
       - media
+    PaginatedCallList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Call'
     PaginatedCommentList:
       type: object
       required:
@@ -2736,6 +3997,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Comment'
+    PaginatedConversationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
     PaginatedEdgeBlockedList:
       type: object
       required:
@@ -2850,6 +4130,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Liker'
+    PaginatedMessageList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
     PaginatedNotificationList:
       type: object
       required:
@@ -3060,6 +4359,13 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
+    PatchedGroupUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
     PatchedMeRequest:
       type: object
       properties:
@@ -3133,6 +4439,22 @@ components:
           type: boolean
         notify_mentions:
           type: boolean
+        notify_messages:
+          type: boolean
+        read_receipts_enabled:
+          type: boolean
+        allow_message_requests:
+          type: boolean
+    PlatformEnum:
+      enum:
+      - android
+      - ios
+      - web
+      type: string
+      description: |-
+        * `android` - Android
+        * `ios` - iOS
+        * `web` - Web
     Post:
       type: object
       properties:
@@ -3142,7 +4464,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/PostKindEnum'
           readOnly: true
         author:
           allOf:
@@ -3265,6 +4587,14 @@ components:
         location_name:
           type: string
           maxLength: 80
+    PostKindEnum:
+      enum:
+      - post
+      - reel
+      type: string
+      description: |-
+        * `post` - Post
+        * `reel` - Reel
     ProcessingStatusEnum:
       enum:
       - pending
@@ -3406,7 +4736,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/PostKindEnum'
           readOnly: true
         author:
           allOf:
@@ -3579,6 +4909,33 @@ components:
       - is_blocked
       - is_close_friend
       - is_muted
+    ReplyPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MessageKindEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        is_unsent:
+          type: boolean
+          readOnly: true
+      required:
+      - body
+      - id
+      - is_unsent
+      - kind
+      - sender
     Report:
       type: object
       properties:
@@ -3595,7 +4952,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/ReportStatusEnum'
           readOnly: true
         created_at:
           type: string
@@ -3625,6 +4982,18 @@ components:
       - reason
       - target_id
       - target_type
+    ReportStatusEnum:
+      enum:
+      - open
+      - reviewing
+      - actioned
+      - dismissed
+      type: string
+      description: |-
+        * `open` - Open
+        * `reviewing` - Under review
+        * `actioned` - Action taken
+        * `dismissed` - Dismissed
     ReportTargetTypeEnum:
       enum:
       - post
@@ -3642,6 +5011,14 @@ components:
           type: string
           default: ''
           maxLength: 2200
+    RoleEnum:
+      enum:
+      - admin
+      - member
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `member` - Member
     SecurityEvent:
       type: object
       properties:
@@ -3664,6 +5041,27 @@ components:
       - id
       - ip_address
       - user_agent
+    SharedPostPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        caption:
+          type: string
+        thumbnail_url:
+          type: string
+          nullable: true
+      required:
+      - author
+      - caption
+      - id
+      - kind
+      - thumbnail_url
     SimilarResponse:
       type: object
       properties:
@@ -3696,18 +5094,18 @@ components:
       - matched_media_id
       - post
       - similarity
-    StatusEnum:
+    StateEnum:
       enum:
-      - open
-      - reviewing
-      - actioned
-      - dismissed
+      - invited
+      - joined
+      - declined
+      - left
       type: string
       description: |-
-        * `open` - Open
-        * `reviewing` - Under review
-        * `actioned` - Action taken
-        * `dismissed` - Dismissed
+        * `invited` - Invited
+        * `joined` - Joined
+        * `declined` - Declined
+        * `left` - Left
     Story:
       type: object
       properties:
@@ -3929,10 +5327,12 @@ components:
       enum:
       - post
       - comment
+      - message
       type: string
       description: |-
         * `post` - Post caption
         * `comment` - Comment
+        * `message` - Direct message
     TrayEntry:
       type: object
       properties:
@@ -3985,6 +5385,12 @@ components:
         notify_follows:
           type: boolean
         notify_mentions:
+          type: boolean
+        notify_messages:
+          type: boolean
+        read_receipts_enabled:
+          type: boolean
+        allow_message_requests:
           type: boolean
         updated_at:
           type: string

@@ -91,6 +91,8 @@ Visibility: `public` (everyone, or followers if the account is private), `follow
 | GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost |
 | GET | `notifications/unread-count/` | `{unread}` |
 | POST | `notifications/{id}/read/` · `notifications/read-all/` | |
+| POST | `devices/` | register an FCM token `{token, platform (android/ios/web), app_version?, locale?}` |
+| DELETE | `devices/{id}/` | unregister on sign-out |
 
 ## Moderation — `apps/moderation`
 | Method | Path | Notes |
@@ -147,3 +149,46 @@ Denials return 403 with `error.details.reason`: `creator_disabled_downloads`, `c
 | POST | `visual-search/` | multipart `image` — analysed in memory, **not stored** |
 
 Response: `{results: [{similarity, matched_media_id, post}], related_hashtags, privacy_notice}`. Only public posts the viewer may see are searched.
+
+## Messaging — `apps/messaging`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `conversations/?box=inbox\|requests` | most recent first; `unread_count`, `last_message`, `is_muted`, `my_status`, `my_role` |
+| POST | `conversations/direct/` | `{username}` opens or reuses the 1:1 chat |
+| POST | `conversations/group/` | `{title, usernames[2..63]}` |
+| GET / PATCH | `conversations/{id}/` | PATCH `{title}` (admins only) |
+| GET / POST | `conversations/{id}/messages/` | newest first (cursor). POST `{body?, attachment_id?, reply_to_id?, shared_post_id?, client_id?}`: 201 when new, 200 when it's a retry with the same `client_id`. Throttle: `messages` |
+| POST | `conversations/{id}/read/` | marks read and emits `conversation.read`, unless receipts are off |
+| POST | `conversations/{id}/accept/` · `decline/` | message requests (declining is silent) |
+| POST | `conversations/{id}/leave/` · `clear/` | leave or delete the chat · hide the history for me |
+| POST / DELETE | `conversations/{id}/mute/` | |
+| POST | `conversations/{id}/members/` | `{usernames}` (admins only) |
+| DELETE | `conversations/{id}/members/{username}/` | admins only |
+| POST | `messages/attachments/` | multipart `file`. Images (EXIF stripped), video, PDF/Office/zip; voice notes `kind=voice, duration_seconds` (≤ 5 min) |
+| GET | `messages/attachments/{id}/` | file stream, for members only |
+| POST / DELETE | `messages/{id}/react/` | `{emoji}` (one of ❤️ 😂 😮 😢 🔥 👍 🙏 😍) |
+| POST | `messages/{id}/unsend/` | sender only, within 15 minutes |
+| POST | `messages/{id}/hide/` | delete for me |
+
+Message translation: `POST translate/ {target_type: "message", target_id, target_language}`. Members only, and only when the user asks; messages are never auto-translated.
+
+## Calls — `apps/calls`
+| Method | Path | Notes |
+|---|---|---|
+| POST | `conversations/{id}/calls/` | `{kind: audio\|video}`; 409 if a call is already live. Throttle: `calls` |
+| GET | `calls/` | call history |
+| GET | `calls/{id}/` | |
+| POST | `calls/{id}/accept/` · `decline/` · `leave/` | `leave` by the caller while ringing gives `missed` |
+| GET | `calls/ice-servers/` | `{ice_servers, turn_configured, ttl_seconds}` for `RTCPeerConnection` |
+
+## Real-time — WebSocket `ws(s)://<host>/ws/?token=<access JWT>`
+Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a fresh token).
+
+| Direction | Message |
+|---|---|
+| client → server | `{"action":"ping"}` → `pong` |
+| client → server | `{"action":"typing","conversation_id","is_typing"}` (active members only) |
+| client → server | `{"action":"call.signal","call_id","to","signal":"offer\|answer\|ice_candidate","payload":{...}}` |
+| server → client | `connected`, `message.new`, `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `error` |
+
+Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.

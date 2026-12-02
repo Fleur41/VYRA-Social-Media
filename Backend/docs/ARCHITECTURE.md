@@ -72,8 +72,40 @@
 - Uploaded query images are analysed in memory and never stored.
 - To scale, implement `VisualIndex` with image embeddings in pgvector or a vector database. The API and the privacy filtering don't change.
 
+## ADR-013: One WebSocket gateway, events pushed after commit
+- Django Channels on uvicorn (ASGI) at `/ws/?token=<access JWT>`. The same `VyraJWTAuthentication` rules apply, so revoked sessions and wrong session versions are rejected (close code 4401). The socket closes when the token expires (4403); the app reconnects with a fresh token.
+- Each user joins the group `user.<id>`. Apps push events through `realtime.events.send_to_users`, which sends only after the DB transaction commits. That way a client never receives an event for data that rolled back.
+- Client-to-server actions (`ping`, `typing`, `call.signal`) are registered by the owning app with `@register_action`. The gateway knows nothing about messaging or calls.
+- Channel layer: Redis in dev and prod, in-memory in tests.
+- REST stays the source of truth: every write goes over HTTP, and the socket only notifies. A client that missed events just refetches.
+
+## ADR-014: Messaging model
+- `Conversation` (direct or group) with a `Membership` per user that holds role, status (active, request or left), mute, `last_read_at` and `cleared_at`. A direct chat is unique per pair through a sorted `direct_key`.
+- **Message requests:** a direct message from someone the recipient doesn't follow lands in their requests box. The sender can send at most 3 messages until it's accepted. Declining is silent. Users can turn requests off.
+- **Blocks:** blocked users can't open or send in a direct chat, and can't be added to a group together.
+- **Idempotent sends:** an optional `client_id` is unique per sender, so a retried send returns the original message (200) instead of creating a duplicate.
+- **Unsend** works within 15 minutes for everyone. It removes the body, attachment, reactions and cached translations. "Delete for me" (`MessageHide`) and "clear chat" (`cleared_at`) only affect the viewer.
+- **Read receipts are mutual:** if either side turns them off, neither sees the other's `last_read_at`.
+- **Attachments** are uploaded first, then referenced. They're served only to members, through an authenticated endpoint (or a pre-signed S3 redirect), never at a public URL. Image EXIF data is stripped.
+- **Shared posts** are re-checked per viewer: a member who can't see the post gets `shared_post: null`.
+
+## ADR-015: Push notifications behind a provider interface
+- `PUSH_PROVIDER` can be `disabled` (the default; it logs and sends nothing), `fcm` (FCM HTTP v1, OAuth2 service account via google-auth), or `fake` (tests only, guarded by `ALLOW_FAKE_PROVIDERS`).
+- **Payloads never carry private content.** Message pushes say "New message from @x" plus ids for deep links, and the app fetches the content over the API.
+- Pushes are sent from Celery after commit. Unregistered tokens are pruned automatically, and all devices are removed when the user logs out everywhere or changes their password.
+- No push goes out for muted chats or when `notify_messages` is off.
+
+## ADR-016: Calls are WebRTC; Django handles state and signaling only
+- Audio and video never pass through Django. Peers connect with WebRTC using STUN, and TURN for restrictive networks.
+- Django stores `CallSession` and `CallParticipant` (ringing → active → ended, missed or declined) and relays SDP offers, answers and ICE candidates over the socket (`call.signal`). Before relaying, it checks that the sender has joined and the recipient is in the same live call. Nothing is stored.
+- A conversation can have only one live call (a DB constraint). Unanswered calls become `missed` after `CALL_RING_SECONDS` (a beat task every 15 seconds).
+- Calls are only possible in accepted chats: no cold calls from message requests.
+- TURN credentials follow the coturn REST scheme (HMAC of `expiry:user_id`) and are short-lived. Without TURN, `turn_configured: false` tells the app that calls may fail on some networks. We don't pretend otherwise.
+- Group calls use a mesh of up to `CALL_MAX_PARTICIPANTS` (8). Larger calls and live streams need an SFU (for example LiveKit), which will plug in as a provider in a later phase.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.
 - `CONN_MAX_AGE` keeps database connections open between requests. Add PgBouncer at scale.
-- Real-time chat, calls and live streams will use Channels or a managed provider and a WebRTC SFU, not the Django request workers.
+- WebSockets run on uvicorn workers with the Redis channel layer. Scale socket servers horizontally; the per-user groups work across instances.
+- Call media is peer-to-peer (or TURN). Live streams and large group calls will need an SFU, not Django.
