@@ -19,10 +19,10 @@ _Last updated: 2026-12-02_
 - Likes, threaded comments, saved posts, "not interested"
 - In-app notifications with per-type preferences
 - Reports for posts, comments and users, with admin review actions
-- 65 tests passing (SQLite locally; CI runs them on PostgreSQL)
+- 65 tests passing on PostgreSQL 17 (Docker) and on SQLite
+- Docker stack checked end to end: API, Postgres, Redis throttling, Celery worker and beat
 
 ### Known limitations
-- The test suite hasn't been run against PostgreSQL on a developer machine yet, because Docker wasn't running. CI covers it.
 - Video uploads are only checked by type and size. Transcoding, thumbnails and duration come in Phase 3.
 - Push notifications (FCM), email verification and data export aren't built yet.
 - The feed is ordered by recency only.
