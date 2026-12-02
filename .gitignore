@@ -23,3 +23,6 @@ Backend/media/
 Backend/staticfiles/
 Backend/.test-media/
 *.sqlite3
+
+# Celery beat runtime state
+Backend/celerybeat-schedule*
