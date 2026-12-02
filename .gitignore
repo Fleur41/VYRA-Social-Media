@@ -1,0 +1,25 @@
+# OS / IDE
+.DS_Store
+.idea/workspace.xml
+.idea/shelf/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets — never commit real env files
+.env
+.env.*
+!.env.example
+
+# Django local artifacts
+Backend/media/
+Backend/staticfiles/
+Backend/.test-media/
+*.sqlite3
