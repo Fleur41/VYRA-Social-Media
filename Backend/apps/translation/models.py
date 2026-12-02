@@ -13,6 +13,8 @@ class Translation(TimeStampedModel):
     class SourceType(models.TextChoices):
         POST_CAPTION = "post", "Post caption"
         COMMENT = "comment", "Comment"
+        # Private: only on explicit tap by a conversation member; cache removed on unsend/delete.
+        MESSAGE = "message", "Direct message"
 
     source_type = models.CharField(max_length=20, choices=SourceType.choices)
     source_id = models.UUIDField()

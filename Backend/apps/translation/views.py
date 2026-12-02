@@ -26,6 +26,18 @@ def _source_text(request, source_type, source_id):
         if post is None:
             raise NotFound("Post not found.")
         return post.caption
+    if source_type == Translation.SourceType.MESSAGE:
+        from apps.messaging.models import Message
+        from apps.messaging.selectors import get_membership, visible_messages
+
+        message = Message.objects.filter(pk=source_id).only("conversation_id").first()
+        if message is None:
+            raise NotFound("Message not found.")
+        membership = get_membership(request.user, message.conversation_id)
+        message = visible_messages(membership).filter(pk=source_id, is_unsent=False).first()
+        if message is None:
+            raise NotFound("Message not found.")
+        return message.body
     comment = (
         Comment.objects.filter(pk=source_id, author__is_active=True)
         .exclude(author_id__in=blocked_user_ids(request.user))
@@ -38,7 +50,7 @@ def _source_text(request, source_type, source_id):
 
 @extend_schema(tags=["translation"])
 class TranslateView(APIView):
-    """Translate a caption or comment the user can see. User-triggered only."""
+    """Translate a caption, comment or chat message the user can see. Always user-triggered."""
 
     throttle_scope = "translation"
 
