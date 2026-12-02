@@ -1,0 +1,240 @@
+from django.contrib.auth import authenticate, get_user_model, password_validation
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
+from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers
+
+from common.fields import MediaURLField
+
+from .models import UserSettings, username_validator
+
+User = get_user_model()
+
+
+class UserSummarySerializer(serializers.ModelSerializer):
+    """Compact user shape embedded in posts, comments, notifications and lists."""
+
+    avatar_url = MediaURLField(source="avatar")
+
+    class Meta:
+        model = User
+        fields = ("id", "username", "display_name", "avatar_url", "is_verified")
+        read_only_fields = fields
+
+
+class RelationshipSerializer(serializers.Serializer):
+    follow_status = serializers.ChoiceField(choices=["none", "pending", "following"])
+    follows_you = serializers.BooleanField()
+    is_blocked = serializers.BooleanField()
+    is_muted = serializers.BooleanField()
+    is_close_friend = serializers.BooleanField()
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    """Public profile as seen by the requesting user."""
+
+    avatar_url = MediaURLField(source="avatar")
+    posts_count = serializers.IntegerField(read_only=True)
+    followers_count = serializers.IntegerField(read_only=True)
+    following_count = serializers.IntegerField(read_only=True)
+    relationship = serializers.SerializerMethodField()
+    can_view_content = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "display_name",
+            "avatar_url",
+            "is_verified",
+            "bio",
+            "website",
+            "location",
+            "is_private",
+            "posts_count",
+            "followers_count",
+            "following_count",
+            "relationship",
+            "can_view_content",
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(RelationshipSerializer(allow_null=True))
+    def get_relationship(self, obj):
+        from apps.social_graph import selectors as sg
+
+        viewer = self.context["request"].user
+        if viewer.pk == obj.pk:
+            return None
+        return {
+            "follow_status": sg.follow_status(viewer, obj),
+            "follows_you": sg.is_following(obj, viewer),
+            "is_blocked": sg.has_blocked(viewer, obj),
+            "is_muted": sg.is_muted(viewer, obj),
+            "is_close_friend": sg.is_close_friend(viewer, obj),
+        }
+
+    def get_can_view_content(self, obj) -> bool:
+        from apps.social_graph.selectors import can_view_profile_content
+
+        return can_view_profile_content(self.context["request"].user, obj)
+
+
+class MeSerializer(serializers.ModelSerializer):
+    avatar_url = MediaURLField(source="avatar")
+    posts_count = serializers.IntegerField(read_only=True)
+    followers_count = serializers.IntegerField(read_only=True)
+    following_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "email",
+            "email_verified",
+            "display_name",
+            "avatar_url",
+            "is_verified",
+            "bio",
+            "website",
+            "location",
+            "is_private",
+            "posts_count",
+            "followers_count",
+            "following_count",
+            "date_joined",
+        )
+        read_only_fields = ("id", "email", "email_verified", "avatar_url", "is_verified", "date_joined")
+
+    def validate_username(self, value):
+        value = value.strip().lower()
+        username_validator(value)
+        if User.objects.filter(username__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("This username is taken.")
+        return value
+
+
+class AvatarSerializer(serializers.Serializer):
+    avatar = serializers.ImageField()
+
+
+class UserSettingsSerializer(serializers.ModelSerializer):
+    interests = serializers.ListField(child=serializers.CharField(max_length=50), max_length=30, required=False)
+
+    class Meta:
+        model = UserSettings
+        exclude = ("id", "user")
+        read_only_fields = ("updated_at",)
+
+
+class RegisterSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=30)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    display_name = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+
+    def validate_username(self, value):
+        value = value.strip().lower()
+        username_validator(value)
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("This username is taken.")
+        return value
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
+    def validate(self, attrs):
+        candidate = User(username=attrs["username"], email=attrs["email"], display_name=attrs.get("display_name", ""))
+        password_validation.validate_password(attrs["password"], user=candidate)
+        return attrs
+
+
+class LoginSerializer(serializers.Serializer):
+    login = serializers.CharField(help_text="Username or email")
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate(self, attrs):
+        login = attrs["login"].strip().lower()
+        username = login
+        if "@" in login:
+            username = User.objects.filter(email__iexact=login).values_list("username", flat=True).first() or login
+        user = authenticate(self.context.get("request"), username=username, password=attrs["password"])
+        if user is None:
+            # Same message whether the account exists or not.
+            raise serializers.ValidationError({"detail": "Invalid login or password."}, code="invalid_credentials")
+        attrs["user"] = user
+        return attrs
+
+
+class TokenPairSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+
+
+class AuthResponseSerializer(serializers.Serializer):
+    user = MeSerializer()
+    tokens = TokenPairSerializer()
+
+
+class RefreshTokenSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_current_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Current password is incorrect.")
+        return value
+
+    def validate(self, attrs):
+        password_validation.validate_password(attrs["new_password"], user=self.context["request"].user)
+        return attrs
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        try:
+            user_id = force_str(urlsafe_base64_decode(attrs["uid"]))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (ValueError, TypeError, OverflowError, User.DoesNotExist, DjangoValidationError):
+            user = None
+        if user is None or not default_token_generator.check_token(user, attrs["token"]):
+            raise serializers.ValidationError({"token": ["This reset link is invalid or has expired."]})
+        password_validation.validate_password(attrs["new_password"], user=user)
+        attrs["user"] = user
+        return attrs
+
+
+class AccountDeleteSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
+
+    def validate_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Password is incorrect.")
+        return value
+
+
+class SecurityEventSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    event_type = serializers.CharField()
+    ip_address = serializers.IPAddressField(allow_null=True)
+    user_agent = serializers.CharField()
+    created_at = serializers.DateTimeField()
