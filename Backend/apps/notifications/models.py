@@ -5,7 +5,7 @@ from common.models import TimeStampedModel
 
 
 class Notification(TimeStampedModel):
-    """In-app notification. Push delivery (FCM) is added in a later phase."""
+    """In-app notification. Also delivered as a push (see push/) when the user has a device."""
 
     class Verb(models.TextChoices):
         FOLLOW = "follow", "started following you"
@@ -30,3 +30,19 @@ class Notification(TimeStampedModel):
             models.Index(fields=["recipient", "-created_at"]),
             models.Index(fields=["recipient", "is_read"]),
         ]
+
+
+class Device(TimeStampedModel):
+    """A phone that can receive push notifications (FCM registration token)."""
+
+    class Platform(models.TextChoices):
+        ANDROID = "android", "Android"
+        IOS = "ios", "iOS"
+        WEB = "web", "Web"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices")
+    token = models.CharField(max_length=512, unique=True)
+    platform = models.CharField(max_length=10, choices=Platform.choices, default=Platform.ANDROID)
+    app_version = models.CharField(max_length=40, blank=True)
+    locale = models.CharField(max_length=16, blank=True)  # for localized push text later
+    last_seen_at = models.DateTimeField(auto_now=True)

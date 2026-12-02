@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.accounts.serializers import UserSummarySerializer
 
-from .models import Notification
+from .models import Device, Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -23,3 +23,12 @@ class NotificationSerializer(serializers.ModelSerializer):
 
 class UnreadCountSerializer(serializers.Serializer):
     unread = serializers.IntegerField()
+
+
+class DeviceSerializer(serializers.ModelSerializer):
+    token = serializers.CharField(max_length=512, write_only=True)
+
+    class Meta:
+        model = Device
+        fields = ("id", "token", "platform", "app_version", "locale", "created_at", "last_seen_at")
+        read_only_fields = ("id", "created_at", "last_seen_at")

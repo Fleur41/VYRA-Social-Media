@@ -25,7 +25,11 @@ def notify(*, recipient, actor, verb, post=None, comment=None):
 
     if recipient.pk == actor.pk or is_blocked_between(recipient, actor) or not _wants(recipient, verb):
         return None
-    return Notification.objects.create(recipient=recipient, actor=actor, verb=verb, post=post, comment=comment)
+    notification = Notification.objects.create(recipient=recipient, actor=actor, verb=verb, post=post, comment=comment)
+    from .push.dispatch import notify_social
+
+    notify_social(notification)
+    return notification
 
 
 def withdraw(*, recipient, actor, verbs, post=None):

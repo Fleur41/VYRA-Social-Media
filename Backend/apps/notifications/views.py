@@ -6,8 +6,8 @@ from rest_framework.views import APIView
 
 from apps.social_graph.selectors import blocked_user_ids
 
-from .models import Notification
-from .serializers import NotificationSerializer, UnreadCountSerializer
+from .models import Device, Notification
+from .serializers import DeviceSerializer, NotificationSerializer, UnreadCountSerializer
 
 
 def _mine(request):
@@ -45,4 +45,34 @@ class MarkReadView(APIView):
 class MarkAllReadView(APIView):
     def post(self, request):
         Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["notifications"])
+class DeviceRegisterView(APIView):
+    """Register this phone's FCM token. Re-registering a token moves it to the current user."""
+
+    @extend_schema(request=DeviceSerializer, responses={201: DeviceSerializer})
+    def post(self, request):
+        ser = DeviceSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        device, _ = Device.objects.update_or_create(
+            token=data["token"],
+            defaults={
+                "user": request.user,
+                "platform": data.get("platform", Device.Platform.ANDROID),
+                "app_version": data.get("app_version", ""),
+                "locale": data.get("locale", ""),
+            },
+        )
+        return Response(DeviceSerializer(device).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["notifications"], responses={204: None})
+class DeviceDeleteView(APIView):
+    """Unregister on sign-out. Only your own devices."""
+
+    def delete(self, request, device_id):
+        get_object_or_404(Device, pk=device_id, user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

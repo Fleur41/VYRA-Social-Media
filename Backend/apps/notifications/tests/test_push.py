@@ -1,0 +1,140 @@
+import json
+
+import httpx
+import pytest
+from django.core.exceptions import ImproperlyConfigured
+from django.test import override_settings
+
+from apps.notifications.models import Device
+from apps.notifications.push import PushMessage, get_provider
+from apps.notifications.push.base import FakePushProvider
+from apps.notifications.push.fcm import FCMProvider
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def outbox():
+    FakePushProvider.outbox.clear()
+    return FakePushProvider.outbox
+
+
+def register(client, token):
+    res = client.post("/api/v1/devices/", {"token": token, "platform": "android"})
+    assert res.status_code == 201, res.content
+    return res.json()
+
+
+def dm_message(client_for, sender, recipient, body, django_capture_on_commit_callbacks):
+    conv = client_for(sender).post("/api/v1/conversations/direct/", {"username": recipient.username}).json()
+    with django_capture_on_commit_callbacks(execute=True):
+        res = client_for(sender).post(f"/api/v1/conversations/{conv['id']}/messages/", {"body": body})
+    assert res.status_code == 201
+    return conv
+
+
+def test_message_push_never_contains_message_text(make_user, client_for, outbox, django_capture_on_commit_callbacks):
+    a, b = make_user("a"), make_user("b")
+    client_for(b).post("/api/v1/users/a/follow/")
+    register(client_for(b), "tok-b")
+    conv = dm_message(client_for, a, b, "my secret plans", django_capture_on_commit_callbacks)
+    assert len(outbox) == 1
+    token, msg = outbox[0]
+    assert token == "tok-b"
+    assert msg.body == "New message from @a"
+    assert "secret" not in json.dumps([msg.title, msg.body, msg.data])
+    assert msg.data["conversation_id"] == conv["id"] and msg.collapse_key == f"conv-{conv['id']}"
+
+
+def test_request_push_and_sender_not_notified(make_user, client_for, outbox, django_capture_on_commit_callbacks):
+    a, b = make_user("a"), make_user("b")
+    register(client_for(a), "tok-a")
+    register(client_for(b), "tok-b")
+    dm_message(client_for, a, b, "hi", django_capture_on_commit_callbacks)
+    assert [(t, m.data["type"]) for t, m in outbox] == [("tok-b", "message_request")]
+
+
+def test_muted_or_opted_out_gets_no_push(make_user, client_for, outbox, django_capture_on_commit_callbacks):
+    a, b, c = make_user("a"), make_user("b"), make_user("c")
+    for u in (b, c):
+        client_for(u).post("/api/v1/users/a/follow/")
+    register(client_for(b), "tok-b")
+    register(client_for(c), "tok-c")
+    conv = dm_message(client_for, a, b, "1", django_capture_on_commit_callbacks)
+    outbox.clear()
+    client_for(b).post(f"/api/v1/conversations/{conv['id']}/mute/")
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(a).post(f"/api/v1/conversations/{conv['id']}/messages/", {"body": "2"})
+    assert outbox == []
+    client_for(c).patch("/api/v1/me/settings/", {"notify_messages": False}, format="json")
+    dm_message(client_for, a, c, "3", django_capture_on_commit_callbacks)
+    assert outbox == []
+
+
+def test_social_notification_push(make_user, client_for, outbox, django_capture_on_commit_callbacks):
+    a, b = make_user("a"), make_user("b")
+    register(client_for(b), "tok-b")
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(a).post("/api/v1/users/b/follow/")
+    assert [m.body for _, m in outbox] == ["@a started following you"]
+
+
+def test_invalid_tokens_are_pruned(make_user, client_for, django_capture_on_commit_callbacks):
+    a, b = make_user("a"), make_user("b")
+    register(client_for(b), "bad-token")
+    register(client_for(b), "tok-good")
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(a).post("/api/v1/users/b/follow/")
+    assert list(Device.objects.values_list("token", flat=True)) == ["tok-good"]
+
+
+def test_device_ownership_and_logout_all(make_user, client_for):
+    a, b = make_user("a"), make_user("b")
+    device = register(client_for(a), "shared-phone")
+    assert "token" not in device
+    assert client_for(b).delete(f"/api/v1/devices/{device['id']}/").status_code == 404
+    # same physical phone, new account signs in -> token moves
+    register(client_for(b), "shared-phone")
+    assert Device.objects.get(token="shared-phone").user == b
+    client_for(b).post("/api/v1/auth/logout-all/")
+    assert not Device.objects.exists()
+
+
+def test_provider_selection():
+    with override_settings(PUSH_PROVIDER="disabled"):
+        assert get_provider().send(["x"], PushMessage("t", "b")).sent == 0
+    with override_settings(PUSH_PROVIDER="fake", ALLOW_FAKE_PROVIDERS=False), pytest.raises(ImproperlyConfigured):
+        get_provider()
+    with (
+        override_settings(PUSH_PROVIDER="fcm", FCM_PROJECT_ID="", FCM_SERVICE_ACCOUNT_FILE=""),
+        pytest.raises(ImproperlyConfigured),
+    ):
+        get_provider()
+
+
+class _Creds:
+    valid, token = True, "access-123"
+
+
+def test_fcm_provider_payload_and_unregistered():
+    seen = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        seen.append((request.headers["authorization"], request.url.path, body))
+        if body["message"]["token"] == "gone":
+            return httpx.Response(404, json={"error": {"details": [{"errorCode": "UNREGISTERED"}]}})
+        if body["message"]["token"] == "flaky":
+            return httpx.Response(503)
+        return httpx.Response(200, json={"name": "projects/p/messages/1"})
+
+    provider = FCMProvider("vyra-test", _Creds(), transport=httpx.MockTransport(handler))
+    result = provider.send(
+        ["ok", "gone", "flaky"], PushMessage("VYRA", "New message from @a", {"n": 1, "channel": "messages"}, "conv-1")
+    )
+    assert (result.sent, result.invalid_tokens, result.failed) == (1, ["gone"], 1)
+    auth, path, body = seen[0]
+    assert auth == "Bearer access-123" and path == "/v1/projects/vyra-test/messages:send"
+    assert body["message"]["data"] == {"n": "1", "channel": "messages"}
+    assert body["message"]["android"]["collapse_key"] == "conv-1"
+    assert body["message"]["android"]["notification"]["channel_id"] == "messages"

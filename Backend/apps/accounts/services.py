@@ -53,6 +53,10 @@ def revoke_all_sessions(user):
     """Blacklist every refresh token and invalidate already-issued access tokens."""
     for token in OutstandingToken.objects.filter(user=user):
         BlacklistedToken.objects.get_or_create(token=token)
+    # Signed-out phones must stop receiving pushes.
+    from apps.notifications.models import Device
+
+    Device.objects.filter(user=user).delete()
     # Live access tokens carry the old version and are now rejected.
     User.objects.filter(pk=user.pk).update(session_version=F("session_version") + 1)
     user.refresh_from_db(fields=["session_version"])
