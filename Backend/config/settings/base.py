@@ -33,6 +33,7 @@ DJANGO_APPS = [
 ]
 
 THIRD_PARTY_APPS = [
+    "channels",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "django_filters",
@@ -54,6 +55,9 @@ LOCAL_APPS = [
     "apps.translation",
     "apps.downloads",
     "apps.visual_search",
+    "apps.realtime",
+    "apps.messaging",
+    "apps.calls",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -200,6 +204,8 @@ REST_FRAMEWORK = {
         "translation": env("THROTTLE_TRANSLATION", default="60/hour"),
         "downloads": env("THROTTLE_DOWNLOADS", default="30/hour"),
         "visual_search": env("THROTTLE_VISUAL_SEARCH", default="30/hour"),
+        "messages": env("THROTTLE_MESSAGES", default="120/min"),
+        "calls": env("THROTTLE_CALLS", default="30/hour"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -229,6 +235,13 @@ SPECTACULAR_SETTINGS = {
         "LanguageCodeEnum": "apps.translation.serializers.LANGUAGE_CODES",
         "ReportTargetTypeEnum": "apps.moderation.serializers.REPORT_TARGET_TYPES",
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
+        "PostKindEnum": "apps.posts.models.Post.Kind",
+        "ConversationKindEnum": "apps.messaging.models.Conversation.Kind",
+        "MessageKindEnum": "apps.messaging.models.Message.Kind",
+        "AttachmentKindEnum": "apps.messaging.models.Attachment.Kind",
+        "AttachmentUploadKindEnum": "apps.messaging.serializers.UPLOAD_KINDS",
+        "CallKindEnum": "apps.calls.models.CallSession.Kind",
+        "CallStatusEnum": "apps.calls.models.CallSession.Status",
     },
 }
 
@@ -254,6 +267,10 @@ CELERY_BEAT_SCHEDULE = {
     "purge-expired-stories": {
         "task": "apps.stories.tasks.purge_expired_stories",
         "schedule": 60 * 15,
+    },
+    "expire-unanswered-calls": {
+        "task": "apps.calls.tasks.expire_unanswered_calls",
+        "schedule": 15,
     },
     "cleanup-orphan-media-hourly": {
         "task": "apps.posts.tasks.cleanup_orphan_media",
@@ -333,3 +350,33 @@ DOWNLOAD_LINK_TTL_SECONDS = env.int("DOWNLOAD_LINK_TTL_SECONDS", default=300)
 # Visual search (perceptual-hash MVP)
 VISUAL_SEARCH_MAX_DISTANCE = env.int("VISUAL_SEARCH_MAX_DISTANCE", default=12)  # of 64 bits
 VISUAL_SEARCH_CANDIDATES = env.int("VISUAL_SEARCH_CANDIDATES", default=20000)
+
+# ---------------------------------------------------------------------------
+# Real-time (Django Channels). Redis channel layer; in-memory only in tests.
+# ---------------------------------------------------------------------------
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [env("CHANNELS_REDIS_URL", default=REDIS_URL)], "capacity": 1500, "expiry": 30},
+    }
+}
+
+# Messaging
+MAX_MESSAGE_FILE_BYTES = env.int("MAX_MESSAGE_FILE_BYTES", default=25 * 1024 * 1024)
+
+# ---------------------------------------------------------------------------
+# Push notifications: disabled | fcm   (fake = dev/tests only)
+# ---------------------------------------------------------------------------
+PUSH_PROVIDER = env("PUSH_PROVIDER", default="disabled")
+FCM_PROJECT_ID = env("FCM_PROJECT_ID", default="")
+FCM_SERVICE_ACCOUNT_FILE = env("FCM_SERVICE_ACCOUNT_FILE", default="")
+
+# ---------------------------------------------------------------------------
+# Calls (WebRTC). Media is peer-to-peer; Django only stores metadata and relays signaling.
+# ---------------------------------------------------------------------------
+CALL_RING_SECONDS = env.int("CALL_RING_SECONDS", default=45)
+CALL_MAX_PARTICIPANTS = env.int("CALL_MAX_PARTICIPANTS", default=8)  # mesh topology limit
+STUN_URLS = env.list("STUN_URLS", default=["stun:stun.l.google.com:19302"])
+TURN_URLS = env.list("TURN_URLS", default=[])  # e.g. turn:turn.example.com:3478?transport=udp
+TURN_SECRET = env("TURN_SECRET", default="")  # coturn static-auth-secret
+TURN_CREDENTIAL_TTL_SECONDS = env.int("TURN_CREDENTIAL_TTL_SECONDS", default=60 * 60)
