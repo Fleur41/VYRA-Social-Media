@@ -192,3 +192,38 @@ Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a
 | server → client | `connected`, `message.new`, `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `error` |
 
 Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.
+
+## AURI — `apps/auri`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `auri/status/` | `{available, enabled_for_you, provider, model, usage, save_history, personalization_enabled}`, for the AI status chip |
+| GET | `auri/context/` | exactly what AURI is told about you, plus what it never sees |
+| GET / POST | `auri/sessions/` | conversations, newest first |
+| GET / PATCH / DELETE | `auri/sessions/{id}/` | rename or delete |
+| POST | `auri/sessions/{id}/clear/` | delete the messages, keep the conversation |
+| DELETE | `auri/history/` | delete all conversations; pending drafts are cancelled |
+| GET / POST | `auri/sessions/{id}/messages/` | POST `{content}` → `{user_message, assistant_message}` (201). Status: `complete`, `truncated`, `refused`, `failed` or `stopped` |
+| POST | `auri/sessions/{id}/messages/stream/` | SSE: `delta {text}`, `action {draft}`, `done {assistant_message}`, `error {code, message}`. Close the connection to stop. |
+| POST | `auri/messages/{id}/retry/` | regenerate the latest reply |
+| POST | `auri/messages/{id}/feedback/` | `{rating: up\|down\|report, note?}` |
+| GET | `auri/actions/?status=proposed` | drafts waiting for you |
+| GET / PATCH | `auri/actions/{id}/` | PATCH `{caption?, visibility?}` (post) or `{body?}` (message) |
+| POST | `auri/actions/{id}/confirm/` | runs it for real: 200 `confirmed` with `result`, or the real error status with `failed` and `error`; 409 if not pending |
+| POST | `auri/actions/{id}/cancel/` | |
+| POST | `auri/tools/captions/` | `{description, tone, language}` → `{captions[3], hashtags[]}` |
+| POST | `auri/tools/ideas/` | `{topic, days ≤14, language}` → `{ideas: [{day, title, description, format}]}` |
+| GET | `posts/{id}/why/` | "Why am I seeing this?": `{reasons, controls}`, no AI |
+
+Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`, `429 auri_quota_exceeded`, `403 auri_disabled`, `502 auri_failed` (content tools). Throttle: `auri`.
+
+## Missions — `apps/missions`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `missions/?category=` | catalogue (create, learn, language, community, career) |
+| GET | `missions/suggested/` | `{personalized, explanation, results: [... matched_interests]}` |
+| GET | `missions/{slug}/` | goal, steps, resources, reward |
+| POST | `missions/{slug}/join/` | `{reminders_enabled?, reminder_hour_utc?}`; 409 if already open |
+| GET | `me/missions/?status=` | enrollments with `percent_complete`, `next_step`, `progress`, `is_overdue` |
+| GET / PATCH | `me/missions/{id}/` | PATCH reminders |
+| POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
+| POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |

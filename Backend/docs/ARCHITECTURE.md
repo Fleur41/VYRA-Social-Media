@@ -103,6 +103,33 @@
 - TURN credentials follow the coturn REST scheme (HMAC of `expiry:user_id`) and are short-lived. Without TURN, `turn_configured: false` tells the app that calls may fail on some networks. We don't pretend otherwise.
 - Group calls use a mesh of up to `CALL_MAX_PARTICIPANTS` (8). Larger calls and live streams need an SFU (for example LiveKit), which will plug in as a provider in a later phase.
 
+## ADR-017: AURI behind a provider adapter; Claude by default when configured
+- `AURI_PROVIDER` can be `disabled` (the default; it returns an honest 503 and stores nothing), `anthropic`, or `fake` (dev and tests only, guarded by `ALLOW_FAKE_PROVIDERS`; replies are labelled "[demo AURI]").
+- The `anthropic` provider uses the official SDK (`anthropic` 2.x, `AsyncAnthropic`), model `claude-opus-5-5`, adaptive thinking (the model default), `output_config.effort` (`AURI_EFFORT`, default `medium`), and streaming. It also uses server-side refusal fallback (`fallbacks: "default"`; turn off with `AURI_REFUSAL_FALLBACK=false`) and prompt caching: the static system prompt is cached, and per-user context sits in a second block after it.
+- The SDK retries 408, 429, 5xx and connection errors twice. Timeouts, rate limits and server errors become `AIFailed`: the reply is saved as `failed` with a retry option. Bad credentials become `AIUnavailable`. A refusal is saved as `refused` with a safe message.
+- The API key lives only on the server. The Android app talks only to VYRA.
+
+## ADR-018: AURI can draft, never act; confirmation is the gate
+- Tools are a strict allowlist with JSON-schema validation (`strict: true`). Every input is validated again on the server, because inputs stream eagerly. Unknown tools and invalid input return an `is_error` tool result, never an exception.
+- **Read tools** (`search_public_posts`, `list_missions`, `get_my_profile`) run with the user's own visibility rules: blocked, private and hidden content stays hidden.
+- **Propose tools** (`propose_post`, `propose_message`, `propose_follow`, `propose_mission`) only create an `AuriAction` in `proposed` state, which expires after 1 hour. The tool result tells the model that nothing has happened yet.
+- `POST /auri/actions/{id}/confirm/` runs the normal service with the user's permissions (block rules, message requests, privacy). A failure is saved as `failed` and the real API error is returned. Nothing is reported as done unless the backend did it.
+- **Prompt injection:** other users' text (captions, bios) is wrapped in `<untrusted_content>`, and the system prompt tells the model to treat it as data. Even an injection that slips through can only produce a draft the user sees and must confirm.
+- Tool loops are capped (`AURI_MAX_TOOL_ROUNDS`). Tools are never run from a response cut off by `max_tokens`.
+
+## ADR-019: AURI cost controls and streaming
+- Limits: per-user daily requests and tokens (`AURI_DAILY_REQUESTS`, `AURI_DAILY_TOKENS`), a global daily token budget (`AURI_GLOBAL_DAILY_TOKENS`), the DRF throttle `auri` (20/min), and `AURI_MAX_OUTPUT_TOKENS` per reply. Cache reads and writes count toward the token quota.
+- Every check runs before anything is stored, so a refused request (503, 429 or 403) leaves no trace.
+- Streaming uses server-sent events from an async generator on uvicorn: `start` (reserved), `delta`, `action`, `done`, `error`. Closing the connection is the Stop button: the orchestrator is cancelled and the partial reply is kept as `stopped`.
+- AURI views skip the per-request DB transaction (`non_atomic_requests`), so no transaction stays open during a model call.
+- Logs record ids, statuses and token counts only, never prompt or reply text. The admin shows message metadata and feedback, not content.
+
+## ADR-020: Missions progress only from real activity
+- Templates with ordered steps are seeded by a migration and editable in the admin. Step kinds: `manual`, `create_post`, `create_reel`, `create_story`, `follow_accounts`, `start_conversation`.
+- Automatic steps advance from `post_save` signals after commit, and only for active enrollments and activity after joining. They can't be self-reported (400). Manual steps are ticked by the user.
+- Suggestions match the user's selected interests, and only when personalization is on. The response says why (`matched_interests`) and whether it was personalized.
+- Reminders are opt-in, sent at most once a day at the chosen UTC hour (an hourly beat task), and contain only template text.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

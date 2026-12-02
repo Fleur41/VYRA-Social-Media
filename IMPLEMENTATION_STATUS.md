@@ -1,6 +1,6 @@
 # VYRA: implementation status
 
-_Last updated: 2026-12-02 (Phase 4 backend)_
+_Last updated: 2026-12-03 (Phase 5 backend)_
 
 ## Backend (Django REST Framework), `Backend/`
 
@@ -42,6 +42,17 @@ _Last updated: 2026-12-02 (Phase 4 backend)_
 - Docker image now uses static ffmpeg binaries and uvicorn; verified end to end in Docker
 - 161 tests passing on PostgreSQL 17 and on SQLite
 
+### ✅ Phase 5: AURI and Missions (backend)
+- Provider adapter: `disabled` (default), `anthropic` (Claude via the official SDK: `claude-opus-5-5`, streaming, prompt caching, refusal fallback) and a labelled `fake` for dev and tests
+- Conversations with streaming (SSE), stop, retry, clear and delete history, feedback and reporting
+- A strict tool allowlist: read tools with the user's visibility rules, and propose tools that only create drafts. The confirmation gate runs real services, and failures are reported honestly
+- Caption suggestions and content plans (structured JSON output); "Why am I seeing this?" explanations
+- Consent and transparency: an AURI on/off switch, a save-history switch, interests only with personalization, and `auri/context/`
+- Quotas (per user per day), a global token budget, a rate limit and a per-reply output cap; logs hold only metadata
+- Missions: 5 seeded templates, join, pause, resume and cancel, automatic progress from real activity, manual steps, opt-in reminders, interest-matched suggestions
+- Story reactions expanded to 24 emoji
+- 199 tests passing on PostgreSQL 17 and on SQLite; verified in Docker (uvicorn SSE, migrations, beat tasks)
+
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
@@ -49,11 +60,14 @@ _Last updated: 2026-12-02 (Phase 4 backend)_
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification and data export aren't built yet.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
+- AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
+- Reported AURI replies aren't in a moderator queue yet (Phase 6).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - Feeds (home, reels) are ordered by recency only.
 
 ### ⏭ Next
-- Phase 5: AURI (AI provider adapter, quotas, confirmation gates), Missions
+- Phase 6: communities, events and opportunities, live streaming via a provider/SFU, moderation (including the AURI report queue)
+- Phase 7: production hardening (load and security tests, monitoring, backups, data export)
 
 ## Android: `Mobile/`
 - Not started. It begins after the backend MVP.

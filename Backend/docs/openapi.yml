@@ -90,6 +90,505 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedReelList'
           description: ''
+  /api/v1/auri/actions/:
+    get:
+      operationId: auri_actions_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuriActionList'
+          description: ''
+  /api/v1/auri/actions/{action_id}/:
+    get:
+      operationId: auri_actions_retrieve
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriAction'
+          description: ''
+    patch:
+      operationId: auri_actions_partial_update
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActionEditRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActionEditRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActionEditRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriAction'
+          description: ''
+  /api/v1/auri/actions/{action_id}/cancel/:
+    post:
+      operationId: auri_actions_cancel_create
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriAction'
+          description: ''
+  /api/v1/auri/actions/{action_id}/confirm/:
+    post:
+      operationId: auri_actions_confirm_create
+      description: Do it for real, with your own permissions. Failures are reported,
+        never hidden.
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriAction'
+          description: ''
+        '409':
+          description: Not pending (done, cancelled or expired)
+  /api/v1/auri/context/:
+    get:
+      operationId: auri_context_retrieve
+      description: 'Transparency: exactly what AURI is told about you, and what it
+        never sees.'
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Context'
+          description: ''
+  /api/v1/auri/history/:
+    delete:
+      operationId: auri_history_destroy
+      description: Delete all AURI conversations (drafts that were already confirmed
+        stay done).
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auri/messages/{message_id}/feedback/:
+    post:
+      operationId: auri_messages_feedback_create
+      description: Thumbs up/down, or report a harmful reply (reviewed by moderators).
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuriFeedbackRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuriFeedbackRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuriFeedbackRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auri/messages/{message_id}/retry/:
+    post:
+      operationId: auri_messages_retry_create
+      description: Regenerate AURI's latest reply in a conversation.
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turn'
+          description: ''
+  /api/v1/auri/sessions/:
+    get:
+      operationId: auri_sessions_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuriSessionList'
+          description: ''
+    post:
+      operationId: auri_sessions_create
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuriSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuriSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuriSessionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriSession'
+          description: ''
+  /api/v1/auri/sessions/{session_id}/:
+    get:
+      operationId: auri_sessions_retrieve
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriSession'
+          description: ''
+    patch:
+      operationId: auri_sessions_partial_update
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAuriSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAuriSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAuriSessionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuriSession'
+          description: ''
+    delete:
+      operationId: auri_sessions_destroy
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auri/sessions/{session_id}/clear/:
+    post:
+      operationId: auri_sessions_clear_create
+      description: Delete this conversation's messages, keep the conversation.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auri/sessions/{session_id}/messages/:
+    get:
+      operationId: auri_sessions_messages_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuriMessageList'
+          description: ''
+    post:
+      operationId: auri_sessions_messages_create
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turn'
+          description: ''
+        '429':
+          description: Daily AURI limit
+        '503':
+          description: AI unavailable
+  /api/v1/auri/sessions/{session_id}/messages/stream/:
+    post:
+      operationId: auri_sessions_messages_stream_create
+      description: 'Server-sent events. Closing the connection = Stop: the partial
+        reply is kept with status ''stopped''.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: 'Events: start, delta, action, done, error'
+  /api/v1/auri/status/:
+    get:
+      operationId: auri_status_retrieve
+      description: Is AURI available, and what has the user consented to? Drives the
+        AI status chip in the app.
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+          description: ''
+  /api/v1/auri/tools/captions/:
+    post:
+      operationId: auri_tools_captions_create
+      description: 'Caption suggestions. Nothing is posted: the user picks one and
+        edits it in the composer.'
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptionRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaptionRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaptionRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptionResult'
+          description: ''
+  /api/v1/auri/tools/ideas/:
+    post:
+      operationId: auri_tools_ideas_create
+      description: A day-by-day content plan.
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdeasRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IdeasRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdeasRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdeasResult'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
@@ -1313,6 +1812,182 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/me/missions/:
+    get:
+      operationId: me_missions_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEnrollmentList'
+          description: ''
+  /api/v1/me/missions/{enrollment_id}/:
+    get:
+      operationId: me_missions_retrieve
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+    patch:
+      operationId: me_missions_partial_update
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReminderUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReminderUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReminderUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/me/missions/{enrollment_id}/cancel/:
+    post:
+      operationId: me_missions_cancel_create
+      description: Leave the mission. You can join it again later.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/me/missions/{enrollment_id}/pause/:
+    post:
+      operationId: me_missions_pause_create
+      description: 'Pause: reminders stop and activity doesn''t count until resumed.'
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/me/missions/{enrollment_id}/resume/:
+    post:
+      operationId: me_missions_resume_create
+      description: Resume a paused mission.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/me/missions/{enrollment_id}/steps/{step_id}/complete/:
+    post:
+      operationId: me_missions_steps_complete_create
+      description: Only for 'manual' steps; the others complete from real activity.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: step_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
   /api/v1/me/muted/:
     get:
       operationId: me_muted_list
@@ -1621,6 +2296,94 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/missions/:
+    get:
+      operationId: missions_list
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MissionSummary'
+          description: ''
+  /api/v1/missions/{slug}/:
+    get:
+      operationId: missions_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionTemplate'
+          description: ''
+  /api/v1/missions/{slug}/join/:
+    post:
+      operationId: missions_join_create
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/missions/suggested/:
+    get:
+      operationId: missions_suggested_retrieve
+      description: Why these? Matched interests are listed per mission; nothing else
+        is used.
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestions'
           description: ''
   /api/v1/notifications/:
     get:
@@ -2115,6 +2878,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimilarResponse'
+          description: ''
+  /api/v1/posts/{post_id}/why/:
+    get:
+      operationId: posts_why_retrieve
+      description: '''Why am I seeing this?'' Built from the actual inputs; no AI
+        and no hidden signals.'
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auri
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Why'
           description: ''
   /api/v1/reels/:
     get:
@@ -3006,6 +3792,188 @@ components:
       - original_reel_id
       - title
       - use_count
+    AuriAction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AuriActionKindEnum'
+          readOnly: true
+        kind_label:
+          type: string
+          readOnly: true
+        payload:
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AuriActionStatusEnum'
+          readOnly: true
+        result:
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - error
+      - expires_at
+      - id
+      - kind
+      - kind_label
+      - payload
+      - result
+      - status
+    AuriActionKindEnum:
+      enum:
+      - create_post
+      - send_message
+      - follow_user
+      - join_mission
+      type: string
+      description: |-
+        * `create_post` - Publish a post
+        * `send_message` - Send a message
+        * `follow_user` - Follow an account
+        * `join_mission` - Start a mission
+    AuriActionStatusEnum:
+      enum:
+      - proposed
+      - confirmed
+      - cancelled
+      - expired
+      - failed
+      type: string
+      description: |-
+        * `proposed` - Waiting for confirmation
+        * `confirmed` - Done
+        * `cancelled` - Cancelled
+        * `expired` - Expired
+        * `failed` - Failed
+    AuriFeedbackEnum:
+      enum:
+      - up
+      - down
+      - report
+      type: string
+      description: |-
+        * `up` - Helpful
+        * `down` - Not helpful
+        * `report` - Reported as harmful
+    AuriFeedbackRequest:
+      type: object
+      properties:
+        rating:
+          $ref: '#/components/schemas/AuriFeedbackEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - rating
+    AuriMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/AuriMessageRoleEnum'
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AuriMessageStatusEnum'
+          readOnly: true
+        feedback:
+          allOf:
+          - $ref: '#/components/schemas/AuriFeedbackEnum'
+          readOnly: true
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuriAction'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actions
+      - content
+      - created_at
+      - feedback
+      - id
+      - role
+      - status
+    AuriMessageRoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - AURI
+    AuriMessageStatusEnum:
+      enum:
+      - complete
+      - streaming
+      - stopped
+      - truncated
+      - refused
+      - failed
+      type: string
+      description: |-
+        * `complete` - Complete
+        * `streaming` - Streaming
+        * `stopped` - Stopped by user
+        * `truncated` - Cut off (length limit)
+        * `refused` - Declined
+        * `failed` - Failed
+    AuriSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 80
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_message_at
+    AuriSessionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 80
     AuthResponse:
       type: object
       properties:
@@ -3137,6 +4105,52 @@ components:
         * `ended` - Ended
         * `missed` - Missed
         * `declined` - Declined
+    CaptionRequestRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        tone:
+          allOf:
+          - $ref: '#/components/schemas/ToneEnum'
+          default: friendly
+        language:
+          type: string
+          minLength: 1
+          default: en
+          maxLength: 10
+      required:
+      - description
+    CaptionResult:
+      type: object
+      properties:
+        captions:
+          type: array
+          items:
+            type: string
+        hashtags:
+          type: array
+          items:
+            type: string
+      required:
+      - captions
+      - hashtags
+    CategoryEnum:
+      enum:
+      - create
+      - learn
+      - language
+      - community
+      - career
+      type: string
+      description: |-
+        * `create` - Create
+        * `learn` - Learn
+        * `language` - Language
+        * `community` - Community
+        * `career` - Career
     Comment:
       type: object
       properties:
@@ -3198,6 +4212,19 @@ components:
           nullable: true
       required:
       - body
+    Context:
+      type: object
+      properties:
+        context:
+          type: string
+          description: Exactly what AURI is told about you.
+        never_used:
+          type: array
+          items:
+            type: string
+      required:
+      - context
+      - never_used
     Conversation:
       type: object
       properties:
@@ -3417,11 +4444,74 @@ components:
           maxLength: 16
       required:
       - emoji
+    Enrollment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mission:
+          allOf:
+          - $ref: '#/components/schemas/MissionSummary'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MissionEnrollmentStatusEnum'
+          readOnly: true
+        percent_complete:
+          type: integer
+          readOnly: true
+        next_step:
+          allOf:
+          - $ref: '#/components/schemas/MissionStep'
+          nullable: true
+          readOnly: true
+        progress:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepProgress'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        reminders_enabled:
+          type: boolean
+          readOnly: true
+        reminder_hour_utc:
+          type: integer
+          readOnly: true
+      required:
+      - completed_at
+      - created_at
+      - due_at
+      - id
+      - is_overdue
+      - mission
+      - next_step
+      - percent_complete
+      - progress
+      - reminder_hour_utc
+      - reminders_enabled
+      - status
     FeedbackRequest:
       type: object
       properties:
         rating:
-          $ref: '#/components/schemas/RatingEnum'
+          $ref: '#/components/schemas/TranslationRatingEnum'
         comment:
           type: string
           maxLength: 500
@@ -3490,6 +4580,50 @@ components:
           type: string
       required:
       - urls
+    Idea:
+      type: object
+      properties:
+        day:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        format:
+          type: string
+      required:
+      - day
+      - description
+      - format
+      - title
+    IdeasRequestRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 300
+        days:
+          type: integer
+          maximum: 14
+          minimum: 1
+          default: 7
+        language:
+          type: string
+          minLength: 1
+          default: en
+          maxLength: 10
+      required:
+      - topic
+    IdeasResult:
+      type: object
+      properties:
+        ideas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Idea'
+      required:
+      - ideas
     ImageQueryRequest:
       type: object
       properties:
@@ -3499,6 +4633,17 @@ components:
           description: Processed in memory and not stored.
       required:
       - image
+    JoinRequest:
+      type: object
+      properties:
+        reminders_enabled:
+          type: boolean
+          default: false
+        reminder_hour_utc:
+          type: integer
+          maximum: 23
+          minimum: 0
+          default: 18
     Language:
       type: object
       properties:
@@ -3744,7 +4889,7 @@ components:
           readOnly: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/MemberRoleEnum'
           readOnly: true
         status:
           allOf:
@@ -3760,6 +4905,14 @@ components:
       - role
       - status
       - user
+    MemberRoleEnum:
+      enum:
+      - admin
+      - member
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `member` - Member
     MemberStatusEnum:
       enum:
       - active
@@ -3885,6 +5038,158 @@ components:
       required:
       - emoji
       - user_id
+    MissionEnrollmentStatusEnum:
+      enum:
+      - active
+      - paused
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `active` - Active
+        * `paused` - Paused
+        * `completed` - Completed
+        * `cancelled` - Cancelled
+    MissionStep:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MissionStepKindEnum'
+          readOnly: true
+        target_count:
+          type: integer
+          readOnly: true
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+          readOnly: true
+        completes_automatically:
+          type: boolean
+          readOnly: true
+      required:
+      - completes_automatically
+      - description
+      - id
+      - kind
+      - position
+      - resources
+      - target_count
+      - title
+    MissionStepKindEnum:
+      enum:
+      - manual
+      - create_post
+      - create_reel
+      - create_story
+      - follow_accounts
+      - start_conversation
+      type: string
+      description: |-
+        * `manual` - Mark as done yourself
+        * `create_post` - Publish a post
+        * `create_reel` - Publish a reel
+        * `create_story` - Share a story
+        * `follow_accounts` - Follow accounts
+        * `start_conversation` - Message someone
+    MissionSummary:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        duration_days:
+          type: integer
+          readOnly: true
+        reward_badge:
+          type: string
+          readOnly: true
+        reward_points:
+          type: integer
+          readOnly: true
+        step_count:
+          type: integer
+          readOnly: true
+      required:
+      - category
+      - duration_days
+      - reward_badge
+      - reward_points
+      - slug
+      - step_count
+      - summary
+      - title
+    MissionTemplate:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        goal:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        duration_days:
+          type: integer
+          readOnly: true
+        interest_tags:
+          readOnly: true
+        reward_badge:
+          type: string
+          readOnly: true
+        reward_points:
+          type: integer
+          readOnly: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissionStep'
+          readOnly: true
+      required:
+      - category
+      - duration_days
+      - goal
+      - interest_tags
+      - reward_badge
+      - reward_points
+      - slug
+      - steps
+      - summary
+      - title
     Notification:
       type: object
       properties:
@@ -3959,6 +5264,63 @@ components:
       - created_at
       - id
       - media
+    PaginatedAuriActionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuriAction'
+    PaginatedAuriMessageList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuriMessage'
+    PaginatedAuriSessionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuriSession'
     PaginatedCallList:
       type: object
       required:
@@ -4111,6 +5473,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdgeMuted'
+    PaginatedEnrollmentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
     PaginatedLikerList:
       type: object
       required:
@@ -4341,6 +5722,20 @@ components:
           minLength: 1
       required:
       - email
+    PatchedActionEditRequest:
+      type: object
+      properties:
+        caption:
+          type: string
+          minLength: 1
+          maxLength: 2200
+        visibility:
+          type: string
+          minLength: 1
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
     PatchedAudioUpdateRequest:
       type: object
       properties:
@@ -4352,6 +5747,12 @@ components:
           type: boolean
         allow_download:
           type: boolean
+    PatchedAuriSessionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 80
     PatchedCommentUpdateRequest:
       type: object
       properties:
@@ -4409,6 +5810,15 @@ components:
           maxLength: 80
         is_archived:
           type: boolean
+    PatchedReminderUpdateRequest:
+      type: object
+      properties:
+        reminders_enabled:
+          type: boolean
+        reminder_hour_utc:
+          type: integer
+          maximum: 23
+          minimum: 0
     PatchedUserSettingsRequest:
       type: object
       properties:
@@ -4444,6 +5854,10 @@ components:
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
+          type: boolean
+        auri_enabled:
+          type: boolean
+        auri_save_history:
           type: boolean
     PlatformEnum:
       enum:
@@ -4671,16 +6085,6 @@ components:
       - relationship
       - username
       - website
-    RatingEnum:
-      enum:
-      - good
-      - bad
-      - offensive
-      type: string
-      description: |-
-        * `good` - Good
-        * `bad` - Poor translation
-        * `offensive` - Offensive or harmful
     Reaction:
       type: object
       properties:
@@ -5011,14 +6415,17 @@ components:
           type: string
           default: ''
           maxLength: 2200
-    RoleEnum:
-      enum:
-      - admin
-      - member
-      type: string
-      description: |-
-        * `admin` - Admin
-        * `member` - Member
+    Resource:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+      required:
+      - title
+      - url
     SecurityEvent:
       type: object
       properties:
@@ -5041,6 +6448,15 @@ components:
       - id
       - ip_address
       - user_agent
+    SendRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+      - content
     SharedPostPreview:
       type: object
       properties:
@@ -5106,6 +6522,53 @@ components:
         * `joined` - Joined
         * `declined` - Declined
         * `left` - Left
+    Status:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: False when AI is not configured on the server.
+        enabled_for_you:
+          type: boolean
+        provider:
+          type: string
+          nullable: true
+        model:
+          type: string
+          nullable: true
+        usage:
+          $ref: '#/components/schemas/Usage'
+        save_history:
+          type: boolean
+        personalization_enabled:
+          type: boolean
+      required:
+      - available
+      - enabled_for_you
+      - model
+      - personalization_enabled
+      - provider
+      - save_history
+      - usage
+    StepProgress:
+      type: object
+      properties:
+        step:
+          allOf:
+          - $ref: '#/components/schemas/MissionStep'
+          readOnly: true
+        count:
+          type: integer
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - completed_at
+      - count
+      - step
     Story:
       type: object
       properties:
@@ -5212,6 +6675,66 @@ components:
       - reaction
       - user
       - viewed_at
+    SuggestedMission:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        duration_days:
+          type: integer
+          readOnly: true
+        reward_badge:
+          type: string
+          readOnly: true
+        reward_points:
+          type: integer
+          readOnly: true
+        step_count:
+          type: integer
+          readOnly: true
+        matched_interests:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - category
+      - duration_days
+      - matched_interests
+      - reward_badge
+      - reward_points
+      - slug
+      - step_count
+      - summary
+      - title
+    Suggestions:
+      type: object
+      properties:
+        personalized:
+          type: boolean
+          description: False when personalization is off or no interests are set.
+        explanation:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestedMission'
+      required:
+      - explanation
+      - personalized
+      - results
     ThemeEnum:
       enum:
       - dark
@@ -5232,6 +6755,20 @@ components:
       required:
       - access
       - refresh
+    ToneEnum:
+      enum:
+      - friendly
+      - professional
+      - funny
+      - inspiring
+      - minimal
+      type: string
+      description: |-
+        * `friendly` - friendly
+        * `professional` - professional
+        * `funny` - funny
+        * `inspiring` - inspiring
+        * `minimal` - minimal
     TranslateRequestRequest:
       type: object
       properties:
@@ -5323,6 +6860,16 @@ components:
       - source_type
       - target_language
       - translated_text
+    TranslationRatingEnum:
+      enum:
+      - good
+      - bad
+      - offensive
+      type: string
+      description: |-
+        * `good` - Good
+        * `bad` - Poor translation
+        * `offensive` - Offensive or harmful
     TranslationSourceTypeEnum:
       enum:
       - post
@@ -5350,6 +6897,16 @@ components:
       - latest_at
       - story_count
       - user
+    Turn:
+      type: object
+      properties:
+        user_message:
+          $ref: '#/components/schemas/AuriMessage'
+        assistant_message:
+          $ref: '#/components/schemas/AuriMessage'
+      required:
+      - assistant_message
+      - user_message
     UnreadCount:
       type: object
       properties:
@@ -5357,6 +6914,26 @@ components:
           type: integer
       required:
       - unread
+    Usage:
+      type: object
+      properties:
+        requests_used:
+          type: integer
+        requests_limit:
+          type: integer
+        tokens_used:
+          type: integer
+        tokens_limit:
+          type: integer
+        resets_at:
+          type: string
+          format: date-time
+      required:
+      - requests_limit
+      - requests_used
+      - resets_at
+      - tokens_limit
+      - tokens_used
     UserSettings:
       type: object
       properties:
@@ -5391,6 +6968,10 @@ components:
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
+          type: boolean
+        auri_enabled:
+          type: boolean
+        auri_save_history:
           type: boolean
         updated_at:
           type: string
@@ -5454,6 +7035,20 @@ components:
         * `public` - Public
         * `followers` - Followers
         * `close_friends` - Close friends
+    Why:
+      type: object
+      properties:
+        reasons:
+          type: array
+          items:
+            type: string
+        controls:
+          type: array
+          items:
+            type: string
+      required:
+      - controls
+      - reasons
   securitySchemes:
     jwtAuth:
       type: http

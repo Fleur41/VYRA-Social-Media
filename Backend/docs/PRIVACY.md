@@ -1,4 +1,4 @@
-# Privacy and security checklist (backend, Phases 1–4)
+# Privacy and security checklist (backend, Phases 1–5)
 
 | Area | Status |
 |---|---|
@@ -35,3 +35,14 @@
 | Calls: media is peer-to-peer (WebRTC), never stored or relayed through Django; signaling is not persisted | ✅ |
 | TURN credentials are short-lived (HMAC); no long-lived TURN secret ships in the app | ✅ |
 | End-to-end encryption of messages | ⏳ Not in the MVP. Messages are encrypted in transit (TLS) and at rest (database or disk encryption at the host). |
+| AURI is off when no provider is configured (an honest 503); it can be turned off per user (`auri_enabled`) | ✅ |
+| AURI never acts on its own: every post, message, follow or mission is a draft that needs explicit confirmation, runs with the user's permissions, and is reported only when the backend confirms it | ✅ |
+| AURI never reads private messages or private content the user can't see; tools follow the same visibility rules | ✅ |
+| AURI uses interests only with personalization on; `auri/context/` shows exactly what it is told | ✅ |
+| Other users' content is passed to the model as untrusted data (prompt-injection defence) | ✅ |
+| AURI history: users can clear or delete it; with `auri_save_history` off, conversations are deleted 24 hours after the last activity | ✅ |
+| AI logs and admin hold ids, statuses and token counts only, never prompt or reply text | ✅ |
+| AI quotas per user, a global daily budget and a rate limit; the provider key stays on the server | ✅ |
+| AURI replies can be reported (feedback `report`) for review | ✅ (moderator review queue: Phase 6) |
+| Missions: progress comes only from real activity; reminders are opt-in and contain no private content | ✅ |
+| Prompts and replies are sent to the configured AI provider (Anthropic) for processing; this needs disclosure in the privacy policy | ⏳ legal copy |
