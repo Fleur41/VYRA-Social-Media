@@ -95,6 +95,11 @@ class UserSettings(models.Model):
     notify_comments = models.BooleanField(default=True)
     notify_follows = models.BooleanField(default=True)
     notify_mentions = models.BooleanField(default=True)
+    notify_messages = models.BooleanField(default=True)
+    # Off -> others don't see when you've read their messages (and you don't see theirs).
+    read_receipts_enabled = models.BooleanField(default=True)
+    # Who may message you directly: everyone (others' messages land in requests) or nobody new.
+    allow_message_requests = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
