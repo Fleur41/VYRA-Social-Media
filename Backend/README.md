@@ -1,0 +1,57 @@
+# VYRA backend
+
+*Your world. Your people. Your vibe.* This is the Django REST Framework API for the VYRA Android app.
+
+- **API reference:** [`docs/API.md`](docs/API.md). The live Swagger UI is at `/api/v1/docs/`.
+- **Architecture decisions:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Privacy checklist:** [`docs/PRIVACY.md`](docs/PRIVACY.md)
+
+## Layout
+```
+Backend/
+├── config/            settings (base/dev/test/prod), urls, celery, wsgi/asgi
+├── common/            base models, error schema, pagination, validators, health
+├── apps/
+│   ├── accounts/      users, auth/JWT, settings, profiles, security events
+│   ├── social_graph/  follow / requests / block / mute / close friends
+│   ├── posts/         media upload, posts, reposts, hashtags, feed
+│   ├── interactions/  likes, comments, replies, saved, hide
+│   ├── notifications/ in-app notifications
+│   └── moderation/    reports
+├── docs/              API.md, ARCHITECTURE.md, PRIVACY.md, openapi.yml
+└── requirements/      base.txt, dev.txt
+```
+
+## Run locally
+
+**Option A: Docker (Postgres, Redis, API, worker, beat)**
+```bash
+cd Backend
+cp .env.example .env          # then set DJANGO_SECRET_KEY and JWT_SIGNING_KEY
+docker compose up --build     # API on http://localhost:8000
+docker compose exec api python manage.py createsuperuser
+```
+
+**Option B: local virtualenv**
+```bash
+cd Backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements/dev.txt
+cp .env.example .env          # point DATABASE_URL at your Postgres
+python manage.py migrate
+python manage.py runserver
+```
+The Android emulator reaches your machine at `http://10.0.2.2:8000/api/v1/`.
+
+## Tests and quality
+```bash
+pytest                                  # uses config.settings.test (SQLite in memory by default)
+DATABASE_URL=postgres://vyra:vyra@localhost:5432/vyra pytest   # against Postgres
+ruff check . && ruff format --check .
+python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yml
+```
+CI (`.github/workflows/backend.yml`) runs lint, a migration check, schema validation, tests on PostgreSQL 17 and `pip-audit`.
+
+## Environment variables
+See [`.env.example`](.env.example). Never commit `.env`. Production uses `config.settings.prod` and must set
+`DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `REDIS_URL`, the SMTP settings and the `USE_S3=true` bucket settings.
