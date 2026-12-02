@@ -39,7 +39,8 @@ services:
 
   api:
     <<: *backend
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    # uvicorn (ASGI) so WebSockets work in development too; --reload restarts on code changes
+    command: sh -c "python manage.py migrate && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload"
     ports: ["8000:8000"]
 
   worker:

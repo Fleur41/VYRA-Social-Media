@@ -16,6 +16,16 @@ boto3==1.44.18
 # Outbound HTTP (translation / AI providers)
 httpx==0.29.0
 
+# Real-time (WebSockets) + ASGI server
+channels==4.3.2
+channels-redis==4.3.0
+uvicorn[standard]==0.55.0
+
+# Push notifications (FCM HTTP v1 service-account auth)
+google-auth==2.63.2
+requests==2.32.5  # google-auth token refresh transport (FCM)
+
 # Background jobs
 celery==5.7.0
+packaging==26.4  # imported by kombu's redis transport; not pulled in transitively
 redis==8.2.0
