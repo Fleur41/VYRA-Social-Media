@@ -1,5 +1,8 @@
 # Local development stack: PostgreSQL, Redis, API, Celery worker + beat.
 # Usage: docker compose up --build   (API on http://localhost:8000)
+# Explicit project name: the folder name "Backend" collides with other projects.
+name: vyra
+
 x-backend: &backend
   build: .
   env_file: .env
@@ -23,7 +26,7 @@ services:
       POSTGRES_DB: vyra
       POSTGRES_USER: vyra
       POSTGRES_PASSWORD: vyra  # local dev only
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]  # host 5433 avoids clashing with other local Postgres
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vyra"]
@@ -32,7 +35,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ["6380:6379"]
 
   api:
     <<: *backend
