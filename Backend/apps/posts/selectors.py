@@ -1,0 +1,70 @@
+"""
+Single source of truth for "who can see which post". List and detail endpoints
+both build on `visible_posts_for`, so the rules can't drift apart.
+"""
+
+from django.db.models import Q
+
+from apps.social_graph.selectors import blocked_user_ids, close_friend_of_ids, following_ids, muted_ids
+
+from .models import Post
+
+
+def _visibility_q(viewer, prefix=""):
+    p = prefix
+    V = Post.Visibility
+    q = Q(**{f"{p}visibility": V.PUBLIC, f"{p}author__is_private": False})
+    if viewer and viewer.is_authenticated:
+        q |= Q(**{f"{p}author": viewer})
+        q |= Q(**{f"{p}visibility__in": [V.PUBLIC, V.FOLLOWERS], f"{p}author_id__in": following_ids(viewer)})
+        q |= Q(**{f"{p}visibility": V.CLOSE_FRIENDS, f"{p}author_id__in": close_friend_of_ids(viewer)})
+    return q
+
+
+def visible_posts_for(viewer):
+    """All non-archived posts `viewer` is allowed to see (authors' own archive excluded)."""
+    blocked = blocked_user_ids(viewer)
+    original_ok = Q(repost_of__isnull=True) | (
+        _visibility_q(viewer, "repost_of__")
+        & Q(repost_of__is_archived=False, repost_of__author__is_active=True)
+        & ~Q(repost_of__author_id__in=blocked)
+    )
+    return (
+        Post.objects.filter(is_archived=False, author__is_active=True)
+        .exclude(author_id__in=blocked)
+        .filter(_visibility_q(viewer))
+        .filter(original_ok)
+        .select_related("author", "repost_of", "repost_of__author")
+        .prefetch_related("media", "repost_of__media")
+    )
+
+
+def feed_for(viewer):
+    """
+    Home feed: own posts + posts from accounts you follow, newest first.
+    Muted accounts and posts you hid are excluded. Ranking beyond recency
+    (relevance/diversity) is planned in the recommendations phase.
+    """
+    authors = list(following_ids(viewer)) + [viewer.pk]
+    return (
+        visible_posts_for(viewer)
+        .filter(author_id__in=authors)
+        .exclude(author_id__in=muted_ids(viewer))
+        .exclude(hidden_by__user=viewer)
+    )
+
+
+def get_visible_post_or_none(viewer, post_id):
+    return visible_posts_for(viewer).filter(pk=post_id).first()
+
+
+def with_viewer_state(qs, viewer):
+    """Annotate per-viewer flags in the same query (no N+1)."""
+    from django.db.models import Exists, OuterRef
+
+    from apps.interactions.models import Bookmark, Like
+
+    return qs.annotate(
+        viewer_has_liked=Exists(Like.objects.filter(post=OuterRef("pk"), user=viewer)),
+        viewer_has_saved=Exists(Bookmark.objects.filter(post=OuterRef("pk"), user=viewer)),
+    )
