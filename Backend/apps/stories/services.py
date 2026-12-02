@@ -7,7 +7,32 @@ from common.validators import strip_image_metadata, validate_image_file, validat
 
 from .models import Story, StoryReaction, StoryView
 
-ALLOWED_REACTIONS = {"❤️", "😂", "😮", "😢", "🔥", "👏", "🙏", "😍"}
+ALLOWED_REACTIONS = {
+    "❤️",
+    "😂",
+    "😮",
+    "😢",
+    "🔥",
+    "👏",
+    "🙏",
+    "😍",
+    "🎉",
+    "💯",
+    "🥹",
+    "😎",
+    "🤩",
+    "💪",
+    "👀",
+    "😭",
+    "🥰",
+    "😅",
+    "🤯",
+    "🙌",
+    "✨",
+    "🫶",
+    "🤣",
+    "😱",
+}
 
 
 def create_story(*, author, file, caption="", alt_text="", audience=Story.Audience.FOLLOWERS, allow_reactions=True):
