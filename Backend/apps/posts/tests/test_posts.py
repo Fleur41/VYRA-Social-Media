@@ -1,0 +1,195 @@
+import io
+
+import pytest
+from PIL import Image
+
+from apps.posts.models import Post, PostMedia
+
+pytestmark = pytest.mark.django_db
+
+
+def upload(client, file, alt_text=""):
+    return client.post("/api/v1/media/", {"file": file, "alt_text": alt_text}, format="multipart")
+
+
+def test_two_step_post_with_media(make_user, client_for, image_file):
+    user = make_user("kevin")
+    client = client_for(user)
+    m1 = upload(client, image_file("a.jpg", exif_gps=True), "Nairobi skyline").json()
+    m2 = upload(client, image_file("b.png", fmt="PNG")).json()
+    assert m1["width"] == 64
+    stored = PostMedia.objects.get(pk=m1["id"])
+    with Image.open(io.BytesIO(stored.file.read())) as img:
+        assert not img.getexif(), "GPS/EXIF must be stripped"
+
+    res = client.post(
+        "/api/v1/posts/",
+        {"caption": "Dream bigger! #VYRA #Innovation #Kenya", "media_ids": [m2["id"], m1["id"]]},
+        format="json",
+    )
+    assert res.status_code == 201, res.content
+    body = res.json()
+    assert [m["id"] for m in body["media"]] == [m2["id"], m1["id"]]
+    assert body["hashtags"] == ["vyra", "innovation", "kenya"]
+    assert body["is_own"] is True
+    # media can't be reused
+    again = client.post("/api/v1/posts/", {"caption": "x", "media_ids": [m1["id"]]}, format="json")
+    assert again.status_code == 400
+
+
+def test_cannot_attach_someone_elses_media(make_user, client_for, image_file):
+    a, b = make_user("a"), make_user("b")
+    media = upload(client_for(a), image_file()).json()
+    res = client_for(b).post("/api/v1/posts/", {"caption": "steal", "media_ids": [media["id"]]}, format="json")
+    assert res.status_code == 400
+
+
+def test_post_requires_caption_or_media(make_user, client_for):
+    res = client_for(make_user()).post("/api/v1/posts/", {"caption": "   "}, format="json")
+    assert res.status_code == 400
+
+
+def test_upload_rejects_fake_image_and_bad_video(make_user, client_for):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    client = client_for(make_user())
+    assert upload(client, SimpleUploadedFile("x.jpg", b"nope", content_type="image/jpeg")).status_code == 400
+    assert upload(client, SimpleUploadedFile("x.exe", b"MZ..", content_type="video/mp4")).status_code == 400
+    ok = upload(client, SimpleUploadedFile("clip.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4"))
+    assert ok.status_code == 201
+    assert ok.json()["media_type"] == "video"
+
+
+def test_only_author_can_edit_or_delete(make_user, client_for, create_post):
+    author, other = make_user("author"), make_user("other")
+    post = create_post(author, "original #old")
+    url = f"/api/v1/posts/{post['id']}/"
+    assert client_for(other).patch(url, {"caption": "hacked"}, format="json").status_code == 403
+    assert client_for(other).delete(url).status_code == 403
+    res = client_for(author).patch(url, {"caption": "edited #new"}, format="json")
+    assert res.status_code == 200
+    assert res.json()["edited_at"] is not None
+    assert Post.objects.get(pk=post["id"]).hashtags.get().name == "new"
+    assert client_for(author).delete(url).status_code == 204
+    assert client_for(author).get(url).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "is_private,visibility,relation,can_see",
+    [
+        (False, "public", None, True),
+        (False, "followers", None, False),
+        (False, "followers", "follower", True),
+        (False, "close_friends", "follower", False),
+        (False, "close_friends", "close_friend", True),
+        (True, "public", None, False),
+        (True, "public", "pending", False),
+        (True, "public", "follower", True),
+        (False, "public", "blocked", False),
+    ],
+)
+def test_post_visibility_matrix(make_user, client_for, create_post, is_private, visibility, relation, can_see):
+    from apps.social_graph import services as sg
+
+    author = make_user("author", is_private=is_private)
+    viewer = make_user("viewer")
+    post = create_post(author, visibility=visibility)
+    if relation in ("follower", "close_friend"):
+        client_for(viewer).post("/api/v1/users/author/follow/")
+        if is_private:
+            sg.accept_request(author, viewer)
+    if relation == "pending":
+        client_for(viewer).post("/api/v1/users/author/follow/")
+    if relation == "close_friend":
+        sg.add_close_friend(author, viewer)
+    if relation == "blocked":
+        sg.block(author, viewer)
+
+    res = client_for(viewer).get(f"/api/v1/posts/{post['id']}/")
+    assert (res.status_code == 200) is can_see
+    if not can_see:
+        assert res.status_code == 404  # never reveal that a private post exists
+
+
+def test_feed_contains_followed_and_own_posts_only(make_user, client_for, create_post):
+    me, friend, stranger, muted = make_user("me"), make_user("friend"), make_user("stranger"), make_user("muted")
+    client = client_for(me)
+    client.post("/api/v1/users/friend/follow/")
+    client.post("/api/v1/users/muted/follow/")
+    client.post("/api/v1/users/muted/mute/")
+    mine = create_post(me, "mine")
+    theirs = create_post(friend, "friend's")
+    hidden = create_post(friend, "hide me")
+    create_post(stranger, "stranger")
+    create_post(muted, "muted")
+    client.post(f"/api/v1/posts/{hidden['id']}/hide/")
+
+    ids = [p["id"] for p in client.get("/api/v1/feed/").json()["results"]]
+    assert ids == [theirs["id"], mine["id"]]
+
+
+def test_feed_pagination_is_stable(make_user, client_for, create_post):
+    me = make_user("me")
+    created = [create_post(me, f"post {i}")["id"] for i in range(5)]
+    client = client_for(me)
+    page1 = client.get("/api/v1/feed/", {"page_size": 2}).json()
+    page2 = client.get(page1["next"]).json()
+    page3 = client.get(page2["next"]).json()
+    seen = [p["id"] for page in (page1, page2, page3) for p in page["results"]]
+    assert seen == list(reversed(created))
+    assert page3["next"] is None
+
+
+def test_archive_hides_from_others_but_not_author(make_user, client_for, create_post):
+    author, viewer = make_user("author"), make_user("viewer")
+    post = create_post(author)
+    client_for(author).patch(f"/api/v1/posts/{post['id']}/", {"is_archived": True}, format="json")
+    assert client_for(viewer).get(f"/api/v1/posts/{post['id']}/").status_code == 404
+    assert client_for(author).get(f"/api/v1/posts/{post['id']}/").status_code == 200
+    archive = client_for(author).get("/api/v1/me/archive/").json()["results"]
+    assert [p["id"] for p in archive] == [post["id"]]
+    assert client_for(viewer).get("/api/v1/users/author/posts/").json()["results"] == []
+
+
+def test_repost_attributes_original_and_respects_visibility(make_user, client_for, create_post):
+    creator, sharer, viewer = make_user("creator"), make_user("sharer"), make_user("viewer")
+    original = create_post(creator, "original")
+    res = client_for(sharer).post(f"/api/v1/posts/{original['id']}/repost/", {"caption": "so good"}, format="json")
+    assert res.status_code == 201
+    repost = res.json()
+    assert repost["repost_of"]["author"]["username"] == "creator"
+    # reposting a repost still attributes the original creator
+    rr = client_for(viewer).post(f"/api/v1/posts/{repost['id']}/repost/", format="json").json()
+    assert rr["repost_of"]["id"] == original["id"]
+    assert client_for(sharer).post(f"/api/v1/posts/{original['id']}/repost/").status_code == 400  # duplicate
+    assert Post.objects.get(pk=original["id"]).repost_count == 2
+
+    followers_only = create_post(creator, "followers", visibility="followers")
+    client_for(sharer).post("/api/v1/users/creator/follow/")
+    assert client_for(sharer).post(f"/api/v1/posts/{followers_only['id']}/repost/").status_code == 400
+
+    # if the original becomes invisible (archived), the repost disappears too
+    client_for(creator).patch(f"/api/v1/posts/{original['id']}/", {"is_archived": True}, format="json")
+    assert client_for(viewer).get(f"/api/v1/posts/{repost['id']}/").status_code == 404
+
+
+def test_hashtag_posts(make_user, client_for, create_post):
+    me = make_user()
+    create_post(me, "Hello #Kenya")
+    create_post(me, "no tags")
+    res = client_for(me).get("/api/v1/hashtags/kenya/posts/").json()["results"]
+    assert len(res) == 1
+
+
+def test_orphan_media_cleanup(make_user, client_for, image_file):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.posts.tasks import cleanup_orphan_media
+
+    user = make_user()
+    media = upload(client_for(user), image_file()).json()
+    PostMedia.objects.filter(pk=media["id"]).update(created_at=timezone.now() - timedelta(hours=25))
+    assert cleanup_orphan_media() == 1
+    assert not PostMedia.objects.exists()
