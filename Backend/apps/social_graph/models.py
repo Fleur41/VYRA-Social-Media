@@ -1,0 +1,61 @@
+from django.conf import settings
+from django.db import models
+
+from common.models import TimeStampedModel
+
+
+class Follow(TimeStampedModel):
+    """A follow edge. Private accounts receive a PENDING request first."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
+
+    follower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="following_edges")
+    following = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follower_edges")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACCEPTED)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["follower", "following"], name="unique_follow"),
+            models.CheckConstraint(condition=~models.Q(follower=models.F("following")), name="no_self_follow"),
+        ]
+        indexes = [
+            models.Index(fields=["following", "status", "-created_at"]),
+            models.Index(fields=["follower", "status", "-created_at"]),
+        ]
+
+
+class Block(TimeStampedModel):
+    blocker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_made")
+    blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_received")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="unique_block"),
+            models.CheckConstraint(condition=~models.Q(blocker=models.F("blocked")), name="no_self_block"),
+        ]
+
+
+class Mute(TimeStampedModel):
+    """Hide someone's content from your feed without them knowing."""
+
+    muter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mutes_made")
+    muted = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mutes_received")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["muter", "muted"], name="unique_mute"),
+            models.CheckConstraint(condition=~models.Q(muter=models.F("muted")), name="no_self_mute"),
+        ]
+
+
+class CloseFriend(TimeStampedModel):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="close_friends_edges")
+    friend = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="close_friend_of_edges")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "friend"], name="unique_close_friend"),
+            models.CheckConstraint(condition=~models.Q(owner=models.F("friend")), name="no_self_close_friend"),
+        ]
