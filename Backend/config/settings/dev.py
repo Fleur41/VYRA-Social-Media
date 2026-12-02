@@ -14,3 +14,6 @@ if not env.bool("USE_REDIS_CACHE", default=False):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 ALLOW_FAKE_PROVIDERS = True
+
+# Local demo AURI unless a real provider is configured in .env.
+AURI_PROVIDER = env("AURI_PROVIDER", default="fake")

@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -58,6 +59,8 @@ LOCAL_APPS = [
     "apps.realtime",
     "apps.messaging",
     "apps.calls",
+    "apps.missions",
+    "apps.auri",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -206,6 +209,7 @@ REST_FRAMEWORK = {
         "visual_search": env("THROTTLE_VISUAL_SEARCH", default="30/hour"),
         "messages": env("THROTTLE_MESSAGES", default="120/min"),
         "calls": env("THROTTLE_CALLS", default="30/hour"),
+        "auri": env("THROTTLE_AURI", default="20/min"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -242,6 +246,13 @@ SPECTACULAR_SETTINGS = {
         "AttachmentUploadKindEnum": "apps.messaging.serializers.UPLOAD_KINDS",
         "CallKindEnum": "apps.calls.models.CallSession.Kind",
         "CallStatusEnum": "apps.calls.models.CallSession.Status",
+        "AuriMessageStatusEnum": "apps.auri.models.AuriMessage.Status",
+        "AuriActionStatusEnum": "apps.auri.models.AuriAction.Status",
+        "AuriActionKindEnum": "apps.auri.models.AuriAction.Kind",
+        "AuriFeedbackEnum": "apps.auri.models.AuriMessage.Feedback",
+        "TranslationRatingEnum": "apps.translation.models.TranslationFeedback.Rating",
+        "MissionStepKindEnum": "apps.missions.models.MissionStep.Kind",
+        "MissionEnrollmentStatusEnum": "apps.missions.models.MissionEnrollment.Status",
     },
 }
 
@@ -271,6 +282,18 @@ CELERY_BEAT_SCHEDULE = {
     "expire-unanswered-calls": {
         "task": "apps.calls.tasks.expire_unanswered_calls",
         "schedule": 15,
+    },
+    "expire-auri-actions": {
+        "task": "apps.auri.tasks.expire_auri_actions",
+        "schedule": 60 * 10,
+    },
+    "purge-unsaved-auri-history": {
+        "task": "apps.auri.tasks.purge_unsaved_auri_history",
+        "schedule": 60 * 60,
+    },
+    "send-mission-reminders": {
+        "task": "apps.missions.tasks.send_mission_reminders",
+        "schedule": crontab(minute=0),
     },
     "cleanup-orphan-media-hourly": {
         "task": "apps.posts.tasks.cleanup_orphan_media",
@@ -380,3 +403,21 @@ STUN_URLS = env.list("STUN_URLS", default=["stun:stun.l.google.com:19302"])
 TURN_URLS = env.list("TURN_URLS", default=[])  # e.g. turn:turn.example.com:3478?transport=udp
 TURN_SECRET = env("TURN_SECRET", default="")  # coturn static-auth-secret
 TURN_CREDENTIAL_TTL_SECONDS = env.int("TURN_CREDENTIAL_TTL_SECONDS", default=60 * 60)
+
+# ---------------------------------------------------------------------------
+# AURI: disabled (default) | anthropic   (fake = dev/tests only)
+# The API key stays on the server; the app never sees it.
+# ---------------------------------------------------------------------------
+AURI_PROVIDER = env("AURI_PROVIDER", default="disabled")
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+AURI_MODEL = env("AURI_MODEL", default="claude-opus-5-5")
+AURI_EFFORT = env("AURI_EFFORT", default="medium")  # low | medium | high | xhigh | max
+AURI_MAX_OUTPUT_TOKENS = env.int("AURI_MAX_OUTPUT_TOKENS", default=8000)  # per-reply cost cap
+AURI_TIMEOUT_SECONDS = env.float("AURI_TIMEOUT_SECONDS", default=90.0)
+AURI_REFUSAL_FALLBACK = env.bool("AURI_REFUSAL_FALLBACK", default=True)  # server-side fallback on policy declines
+AURI_MAX_TOOL_ROUNDS = env.int("AURI_MAX_TOOL_ROUNDS", default=4)
+AURI_HISTORY_MESSAGES = env.int("AURI_HISTORY_MESSAGES", default=20)
+AURI_ACTION_TTL_SECONDS = env.int("AURI_ACTION_TTL_SECONDS", default=60 * 60)
+AURI_DAILY_REQUESTS = env.int("AURI_DAILY_REQUESTS", default=50)
+AURI_DAILY_TOKENS = env.int("AURI_DAILY_TOKENS", default=300_000)
+AURI_GLOBAL_DAILY_TOKENS = env.int("AURI_GLOBAL_DAILY_TOKENS", default=0)  # 0 = no global cap

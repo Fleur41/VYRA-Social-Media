@@ -46,6 +46,8 @@ api_v1 = [
     path("", include("apps.visual_search.urls")),
     path("", include("apps.messaging.urls")),
     path("", include("apps.calls.urls")),
+    path("", include("apps.missions.urls")),
+    path("", include("apps.auri.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
