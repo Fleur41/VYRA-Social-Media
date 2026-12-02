@@ -1,0 +1,94 @@
+"""Business logic for accounts: auth sessions, security events, account lifecycle."""
+
+import logging
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import F
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .authentication import SESSION_VERSION_CLAIM
+from .models import SecurityEvent, UserSettings
+
+logger = logging.getLogger(__name__)
+User = get_user_model()
+
+
+def client_ip(request):
+    if request is None:
+        return None
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR")
+
+
+def record_event(user, event_type, request=None):
+    SecurityEvent.objects.create(
+        user=user,
+        event_type=event_type,
+        ip_address=client_ip(request),
+        user_agent=(request.META.get("HTTP_USER_AGENT", "")[:255] if request else ""),
+    )
+    logger.info("security_event type=%s user=%s", event_type, user.pk)
+
+
+def issue_tokens(user):
+    refresh = RefreshToken.for_user(user)
+    # Copied into the access token too; checked by VyraJWTAuthentication.
+    refresh[SESSION_VERSION_CLAIM] = user.session_version
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+
+
+@transaction.atomic
+def register_user(*, username, email, password, display_name="", request=None):
+    user = User.objects.create_user(username=username, email=email, password=password, display_name=display_name)
+    UserSettings.objects.create(user=user)
+    record_event(user, SecurityEvent.Type.REGISTER, request)
+    return user
+
+
+def revoke_all_sessions(user):
+    """Blacklist every refresh token and invalidate already-issued access tokens."""
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
+    # Live access tokens carry the old version and are now rejected.
+    User.objects.filter(pk=user.pk).update(session_version=F("session_version") + 1)
+    user.refresh_from_db(fields=["session_version"])
+
+
+@transaction.atomic
+def change_password(user, new_password, request=None):
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    revoke_all_sessions(user)
+    record_event(user, SecurityEvent.Type.PASSWORD_CHANGED, request)
+
+
+@transaction.atomic
+def set_privacy(user, is_private, request=None):
+    """Switching to public auto-approves pending follow requests."""
+    if user.is_private == is_private:
+        return
+    user.is_private = is_private
+    user.save(update_fields=["is_private"])
+    if not is_private:
+        from apps.social_graph.services import approve_all_pending_requests
+
+        approve_all_pending_requests(user)
+    record_event(user, SecurityEvent.Type.PRIVACY_CHANGED, request)
+
+
+@transaction.atomic
+def delete_account(user):
+    """
+    Permanently delete the account. Related content (posts, comments, likes,
+    follows, notifications) cascades; media files are removed by post_delete
+    signals. Retention rules are documented in docs/PRIVACY.md.
+    """
+    revoke_all_sessions(user)
+    if user.avatar:
+        user.avatar.delete(save=False)
+    logger.info("account_deleted user=%s", user.pk)
+    user.delete()
