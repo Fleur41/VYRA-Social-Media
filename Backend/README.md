@@ -28,7 +28,7 @@ Backend/
 ```bash
 cd Backend
 cp .env.example .env          # then set DJANGO_SECRET_KEY and JWT_SIGNING_KEY
-docker compose up --build     # API on http://localhost:8000
+docker compose up --build     # project "vyra"; API :8000, Postgres :5433, Redis :6380
 docker compose exec api python manage.py createsuperuser
 ```
 
@@ -37,7 +37,7 @@ docker compose exec api python manage.py createsuperuser
 cd Backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements/dev.txt
-cp .env.example .env          # point DATABASE_URL at your Postgres
+cp .env.example .env          # defaults point at the compose Postgres on :5433
 python manage.py migrate
 python manage.py runserver
 ```
@@ -46,7 +46,7 @@ The Android emulator reaches your machine at `http://10.0.2.2:8000/api/v1/`.
 ## Tests and quality
 ```bash
 pytest                                  # uses config.settings.test (SQLite in memory by default)
-DATABASE_URL=postgres://vyra:vyra@localhost:5432/vyra pytest   # against Postgres
+DATABASE_URL=postgres://vyra:vyra@localhost:5433/vyra pytest   # against Postgres
 ruff check . && ruff format --check .
 python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yml
 ```
