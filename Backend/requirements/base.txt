@@ -29,3 +29,4 @@ requests==2.32.5  # google-auth token refresh transport (FCM)
 celery==5.7.0
 packaging==26.4  # imported by kombu's redis transport; not pulled in transitively
 redis==8.2.0
+anthropic==2.16.0  # AURI provider (official SDK)
