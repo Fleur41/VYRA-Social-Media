@@ -100,6 +100,9 @@ class UserSettings(models.Model):
     read_receipts_enabled = models.BooleanField(default=True)
     # Who may message you directly: everyone (others' messages land in requests) or nobody new.
     allow_message_requests = models.BooleanField(default=True)
+    # AURI consent controls. Personalization (interests) is gated by personalization_enabled above.
+    auri_enabled = models.BooleanField(default=True)
+    auri_save_history = models.BooleanField(default=True)  # off -> AURI conversations aren't kept
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
