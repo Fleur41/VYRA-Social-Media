@@ -31,3 +31,7 @@ packaging==26.4  # imported by kombu's redis transport; not pulled in transitive
 redis==8.2.0
 anthropic==2.16.0  # AURI provider (official SDK)
 PyJWT==2.15.1  # LiveKit access tokens (also used by simplejwt)
+
+# Observability (both optional at runtime: off unless configured)
+sentry-sdk==3.0.2
+prometheus-client==0.26.0
