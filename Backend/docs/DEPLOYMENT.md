@@ -41,6 +41,7 @@ Every variable is in `.env.example`. Production must set at least:
 - `USE_S3=true`, `AWS_STORAGE_BUCKET_NAME`, region/endpoint, credentials (prefer an instance role over keys)
 - `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST*`, `DEFAULT_FROM_EMAIL` on the real domain
 - Providers as they're ready: `PUSH_PROVIDER=fcm`, `AURI_PROVIDER=anthropic`, `LIVE_PROVIDER=livekit`, `TRANSLATION_PROVIDER`, `TURN_*`
+- `SUPPORT_EMAIL`, `BACKUP_RETENTION_DAYS`, `LOG_RETENTION_DAYS` (shown to users on the deletion page)
 - `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`, `APP_RELEASE=<git sha>`
 - `METRICS_ENABLED=true`, `METRICS_TOKEN` (32+ characters), `PROMETHEUS_MULTIPROC_DIR` (empty dir, cleared on start)
 - `LOG_FORMAT=json`
@@ -77,6 +78,6 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] FCM project and service account; LiveKit project; coturn; AI key with `AURI_GLOBAL_DAILY_TOKENS` set
 - [ ] SMTP provider with SPF, DKIM and DMARC on the sending domain
 - [ ] Privacy policy and terms published (Anthropic, LiveKit and other processors disclosed; age rules described)
-- [ ] A web page for account deletion requests (Google Play requires one; see PLAY_DATA_SAFETY.md)
+- [ ] `SUPPORT_EMAIL` set to a monitored inbox; `BACKUP_RETENTION_DAYS` and `LOG_RETENTION_DAYS` match the real backup lifecycle rule and log retention (they're shown on `/account/delete/`)
 - [ ] Moderators named, staff accounts with strong passwords; admin reachable only over HTTPS
 - [ ] Load test on staging at the expected launch traffic, with targets met

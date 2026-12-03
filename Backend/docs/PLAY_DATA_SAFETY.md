@@ -46,7 +46,7 @@ All of these need to be named in the privacy policy.
 | Question | Answer | Notes |
 |---|---|---|
 | Data encrypted in transit | Yes | HTTPS/WSS only; HSTS in production |
-| Users can request data deletion | Yes | In app: Settings → Delete account (`POST me/delete/`). Play also requires a **web link** for deletion requests: ⏳ not built yet (a page that signs in and calls the same endpoint, or a request form handled by support) |
+| Users can request data deletion | Yes | In app: Settings → Delete account (`POST me/delete/`). Web link for the Play Console: `https://<api domain>/account/delete/` ✅. It names VYRA, lists what's deleted and what's kept (and for how long), and deletes with the account's login and password; people who can't sign in are pointed to `SUPPORT_EMAIL` |
 | Users can download their data | Yes (not a form question, but say it in the policy) | `me/export/` |
 | Committed to Play Families policy | Not applicable unless targeting children. VYRA's minimum age is 13; declare the target audience as 13+ and describe the teen safeguards (private by default, messages only from people they follow, live 16+, AURI 18+) |
 | Independent security review | No (optional) | |
@@ -54,7 +54,8 @@ All of these need to be named in the privacy policy.
 ## Before submitting
 
 - [ ] Re-check every row against the Android app's manifest and SDK list
-- [ ] Web account-deletion page live and linked in the Play Console
+- [ ] Web account-deletion page reachable on the production domain and linked in the Play Console; its in-app menu paths match the Android app
+- [ ] A real `SUPPORT_EMAIL` inbox, with a written process for verified deletion requests by email
 - [ ] Privacy policy URL live, matching this table and naming the providers
 - [ ] Target audience and content questionnaire (13+, user-generated content, messaging, live)
 - [ ] UGC policy: in-app reporting (posts, comments, users, communities, lives, listings, AURI replies), blocking, and the moderation queue are all in place ✅

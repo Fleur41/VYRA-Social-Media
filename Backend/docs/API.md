@@ -20,6 +20,8 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | GET | `health/live/` | **public** – process is up |
 | GET | `health/ready/` | **public** – database and Redis reachable (503 otherwise) |
 
+`GET|POST /account/delete/` (outside `/api/v1/`) is a public web page, not JSON: the account-deletion link Google Play requires. Login + password + a confirm box delete the account immediately (suspended accounts too); 5 attempts per IP and per login per 15 minutes; CSRF-protected, no scripts, strict CSP.
+
 `GET /metrics` (outside `/api/v1/`) serves Prometheus metrics when `METRICS_ENABLED`, only with `Authorization: Bearer <METRICS_TOKEN>`; 404 otherwise.
 
 ## Auth — `apps/accounts`

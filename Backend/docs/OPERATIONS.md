@@ -34,7 +34,8 @@ Suggested alerts:
 ## Backups and restore
 
 - **Primary:** the managed database's point-in-time recovery (keep at least 7 days).
-- **Second copy:** `scripts/backup_db.sh` daily from a scheduled job, with `BACKUP_S3_URI` pointing at a versioned, encrypted bucket in a different account or region. Keep 30 daily and 12 monthly copies (bucket lifecycle rule).
+- **Second copy:** `scripts/backup_db.sh` daily from a scheduled job, with `BACKUP_S3_URI` pointing at a versioned, encrypted bucket in a different account or region. A bucket lifecycle rule deletes copies (and old versions) after 35 days.
+- **Retention is a promise:** the account-deletion page tells people their data leaves backups within `BACKUP_RETENTION_DAYS` (35) and logs within `LOG_RETENTION_DAYS` (30). If you change the lifecycle rule, PITR window or log retention, change those settings to match. Monthly long-term copies would break the promise unless deleted accounts are scrubbed from them.
 - **Media:** S3 versioning (and cross-region replication if required). Media isn't in the database dumps.
 - **Restore drill:** monthly, run `scripts/restore_drill.sh` against a staging or restore server (`DRILL_STRICT=0` if the source is taking writes). Record the date and duration; the drill proves the dumps are usable and tells you how long a restore takes.
 

@@ -194,6 +194,13 @@
 - `restore_drill.sh` restores into a scratch database and compares every table's row count. A managed database's point-in-time recovery is the primary protection; these dumps are the portable, tested second copy.
 - Media lives in S3 with versioning (and replication if needed); it isn't in the database dumps.
 
+## ADR-031: Account deletion on the web
+- Google Play needs a web link where people can delete their account. `/account/delete/` is a server-rendered Django page (no JavaScript) outside the JSON API.
+- It uses the same rule as the app: the right login and password plus an explicit confirmation delete immediately through `delete_account`. Email confirmation would add friction without adding protection, since the password alone already allows deletion through the API. Suspended accounts can delete themselves; their moderation records stay, unlinked.
+- Wrong and unknown logins get the same answer with similar timing. Attempts are limited per IP and per login (hashed, so no emails are stored in Redis). The password is marked sensitive so it never reaches error reports.
+- Strict per-page CSP (no scripts; styles by nonce; no framing), `no-store` caching and CSRF. The global CSP stays empty so the API and admin are unaffected.
+- The page states what's kept and for how long, using `BACKUP_RETENTION_DAYS`, `LOG_RETENTION_DAYS` and the snapshot retention, so those settings must match the real infrastructure.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

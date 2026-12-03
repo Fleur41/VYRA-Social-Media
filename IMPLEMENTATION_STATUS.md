@@ -73,13 +73,15 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Docs: deployment plan, operations runbook, Play data-safety checklist, ADRs 025–030
 - 269 tests passing on PostgreSQL 17 and on SQLite; verified end to end in Docker (worker-built export, age rules, deletion)
 
+### ✅ Web account deletion
+- `/account/delete/`: a public page for Google Play's deletion link that explains what's deleted and kept, then deletes with login, password and confirmation (no JavaScript, strict CSP, CSRF, rate limits)
+
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification isn't built yet.
-- Google Play requires a web page for account-deletion requests; it isn't built yet (PLAY_DATA_SAFETY.md).
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Search across users and posts isn't built (only hashtag feeds, community and opportunity search).
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
