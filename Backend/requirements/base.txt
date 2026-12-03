@@ -30,3 +30,4 @@ celery==5.7.0
 packaging==26.4  # imported by kombu's redis transport; not pulled in transitively
 redis==8.2.0
 anthropic==2.16.0  # AURI provider (official SDK)
+PyJWT==2.15.1  # LiveKit access tokens (also used by simplejwt)
