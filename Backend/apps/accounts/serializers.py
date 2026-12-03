@@ -156,6 +156,21 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
 
+def _raise_if_suspended(login, password):
+    """With the right password, a suspended person learns they're suspended (and where to appeal)."""
+    from rest_framework.exceptions import PermissionDenied
+
+    from apps.moderation.services import suspended_account
+
+    user, suspension = suspended_account(login, password)
+    if user is not None:
+        until = suspension.expires_at.isoformat() if suspension.expires_at else "until lifted"
+        raise PermissionDenied(
+            f"This account is suspended ({until}). See moderation/suspension/ for details and to appeal.",
+            code="account_suspended",
+        )
+
+
 class LoginSerializer(serializers.Serializer):
     login = serializers.CharField(help_text="Username or email")
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
@@ -167,6 +182,7 @@ class LoginSerializer(serializers.Serializer):
             username = User.objects.filter(email__iexact=login).values_list("username", flat=True).first() or login
         user = authenticate(self.context.get("request"), username=username, password=attrs["password"])
         if user is None:
+            _raise_if_suspended(login, attrs["password"])
             # Same message whether the account exists or not.
             raise serializers.ValidationError({"detail": "Invalid login or password."}, code="invalid_credentials")
         attrs["user"] = user

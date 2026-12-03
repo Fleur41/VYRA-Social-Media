@@ -1,23 +1,40 @@
 from django.contrib import admin
-from django.utils import timezone
 
-from .models import Report
+from .models import Appeal, ModerationAction, Report
 
 
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
-    list_display = ("id", "reason", "status", "reporter", "reported_user", "created_at")
-    list_filter = ("status", "reason")
-    raw_id_fields = ("reporter", "post", "comment", "reported_user", "resolved_by")
-    actions = ["mark_actioned", "mark_dismissed"]
+    """Day-to-day review happens in the moderation queue API; the admin is for oversight."""
 
-    def _resolve(self, request, queryset, new_status):
-        queryset.update(status=new_status, resolved_at=timezone.now(), resolved_by=request.user)
+    list_display = ("id", "target_type", "reason", "status", "is_automatic", "reported_user", "created_at")
+    list_filter = ("status", "reason", "target_type", "is_automatic")
+    raw_id_fields = (
+        "reporter",
+        "post",
+        "comment",
+        "reported_user",
+        "community",
+        "community_post",
+        "community_comment",
+        "live_session",
+        "live_comment",
+        "opportunity",
+        "auri_message",
+        "assigned_to",
+        "resolved_by",
+    )
 
-    @admin.action(description="Mark as actioned")
-    def mark_actioned(self, request, queryset):
-        self._resolve(request, queryset, Report.Status.ACTIONED)
 
-    @admin.action(description="Mark as dismissed")
-    def mark_dismissed(self, request, queryset):
-        self._resolve(request, queryset, Report.Status.DISMISSED)
+@admin.register(ModerationAction)
+class ModerationActionAdmin(admin.ModelAdmin):
+    list_display = ("id", "kind", "target_user", "reason", "moderator", "expires_at", "reversed_at", "created_at")
+    list_filter = ("kind", "reason")
+    raw_id_fields = ("report", "moderator", "target_user", "reversed_by")
+
+
+@admin.register(Appeal)
+class AppealAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "status", "decided_by", "created_at", "decided_at")
+    list_filter = ("status",)
+    raw_id_fields = ("action", "user", "decided_by")

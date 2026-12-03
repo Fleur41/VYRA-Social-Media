@@ -26,3 +26,4 @@ TRANSLATION_PROVIDER = "fake"
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 PUSH_PROVIDER = "fake"
 AURI_PROVIDER = "fake"
+LIVE_PROVIDER = "fake"

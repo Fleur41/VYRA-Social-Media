@@ -290,6 +290,10 @@ class MessageFeedbackView(APIView):
         reply.feedback = ser.validated_data["rating"]
         reply.feedback_note = ser.validated_data["note"]
         reply.save(update_fields=["feedback", "feedback_note", "updated_at"])
+        if reply.feedback == AuriMessage.Feedback.REPORT:
+            from apps.moderation.services import report_auri_reply
+
+            report_auri_reply(request.user, reply, reply.feedback_note)  # into the staff queue
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

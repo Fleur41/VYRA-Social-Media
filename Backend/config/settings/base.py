@@ -61,6 +61,9 @@ LOCAL_APPS = [
     "apps.calls",
     "apps.missions",
     "apps.auri",
+    "apps.communities",
+    "apps.opportunities",
+    "apps.live",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -210,6 +213,12 @@ REST_FRAMEWORK = {
         "messages": env("THROTTLE_MESSAGES", default="120/min"),
         "calls": env("THROTTLE_CALLS", default="30/hour"),
         "auri": env("THROTTLE_AURI", default="20/min"),
+        "communities": env("THROTTLE_COMMUNITIES", default="10/day"),
+        "community_posts": env("THROTTLE_COMMUNITY_POSTS", default="30/hour"),
+        "opportunities": env("THROTTLE_OPPORTUNITIES", default="10/day"),
+        "opportunity_responses": env("THROTTLE_OPPORTUNITY_RESPONSES", default="30/hour"),
+        "lives": env("THROTTLE_LIVES", default="20/day"),
+        "live_comments": env("THROTTLE_LIVE_COMMENTS", default="30/min"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -237,7 +246,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "LanguageEnum": "config.settings.base.LANGUAGES",
         "LanguageCodeEnum": "apps.translation.serializers.LANGUAGE_CODES",
-        "ReportTargetTypeEnum": "apps.moderation.serializers.REPORT_TARGET_TYPES",
+        "ReportTargetTypeEnum": "apps.moderation.models.Report.TargetType",
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
         "PostKindEnum": "apps.posts.models.Post.Kind",
         "ConversationKindEnum": "apps.messaging.models.Conversation.Kind",
@@ -253,6 +262,26 @@ SPECTACULAR_SETTINGS = {
         "TranslationRatingEnum": "apps.translation.models.TranslationFeedback.Rating",
         "MissionStepKindEnum": "apps.missions.models.MissionStep.Kind",
         "MissionEnrollmentStatusEnum": "apps.missions.models.MissionEnrollment.Status",
+        "PostVisibilityEnum": "apps.posts.models.Post.Visibility",
+        "CommunityVisibilityEnum": "apps.communities.models.Community.Visibility",
+        "CommunityRoleEnum": "apps.communities.models.Membership.Role",
+        "CommunityAssignableRoleEnum": "apps.communities.serializers.ASSIGNABLE_ROLES",
+        "CommunityMembershipStatusEnum": "apps.communities.models.Membership.Status",
+        "CommunityModActionEnum": "apps.communities.models.ModLogEntry.Action",
+        "OpportunityKindEnum": "apps.opportunities.models.Opportunity.Kind",
+        "OpportunityLocationTypeEnum": "apps.opportunities.models.Opportunity.LocationType",
+        "OpportunityStatusEnum": "apps.opportunities.models.Opportunity.Status",
+        "OpportunityResponseStatusEnum": "apps.opportunities.models.OpportunityResponse.Status",
+        "LiveAudienceEnum": "apps.live.models.LiveSession.Audience",
+        "StoryAudienceEnum": "apps.stories.models.Story.Audience",
+        "LiveStatusEnum": "apps.live.models.LiveSession.Status",
+        "LiveEndReasonEnum": "apps.live.models.LiveSession.EndReason",
+        "ReportReasonEnum": "apps.moderation.models.Report.Reason",
+        "ReportStatusEnum": "apps.moderation.models.Report.Status",
+        "ModerationActionKindEnum": "apps.moderation.models.ModerationAction.Kind",
+        "ModerationDecisionEnum": "apps.moderation.services.DECISIONS",
+        "AppealStatusEnum": "apps.moderation.models.Appeal.Status",
+        "AppealDecisionEnum": "apps.moderation.serializers.APPEAL_DECISIONS",
     },
 }
 
@@ -290,6 +319,26 @@ CELERY_BEAT_SCHEDULE = {
     "purge-unsaved-auri-history": {
         "task": "apps.auri.tasks.purge_unsaved_auri_history",
         "schedule": 60 * 60,
+    },
+    "send-opportunity-reminders": {
+        "task": "apps.opportunities.tasks.send_opportunity_reminders",
+        "schedule": crontab(minute=30),
+    },
+    "end-stale-lives": {
+        "task": "apps.live.tasks.end_stale_lives",
+        "schedule": 60 * 5,
+    },
+    "purge-live-chat": {
+        "task": "apps.live.tasks.purge_live_chat",
+        "schedule": crontab(minute=15, hour=3),
+    },
+    "lift-expired-suspensions": {
+        "task": "apps.moderation.tasks.lift_expired_suspensions",
+        "schedule": 60 * 10,
+    },
+    "purge-report-snapshots": {
+        "task": "apps.moderation.tasks.purge_report_snapshots",
+        "schedule": crontab(minute=45, hour=3),
     },
     "send-mission-reminders": {
         "task": "apps.missions.tasks.send_mission_reminders",
@@ -421,3 +470,30 @@ AURI_ACTION_TTL_SECONDS = env.int("AURI_ACTION_TTL_SECONDS", default=60 * 60)
 AURI_DAILY_REQUESTS = env.int("AURI_DAILY_REQUESTS", default=50)
 AURI_DAILY_TOKENS = env.int("AURI_DAILY_TOKENS", default=300_000)
 AURI_GLOBAL_DAILY_TOKENS = env.int("AURI_GLOBAL_DAILY_TOKENS", default=0)  # 0 = no global cap
+
+# ---------------------------------------------------------------------------
+# Communities
+# ---------------------------------------------------------------------------
+COMMUNITY_MAX_CREATED_PER_USER = env.int("COMMUNITY_MAX_CREATED_PER_USER", default=10)
+
+# Opportunities: opt-in reminders go out this many hours before the deadline (or start).
+OPPORTUNITY_REMINDER_LEAD_HOURS = env.int("OPPORTUNITY_REMINDER_LEAD_HOURS", default=24)
+
+# ---------------------------------------------------------------------------
+# Live: disabled (default) | livekit   (fake = dev/tests only)
+# Video goes through the media server (SFU), never through Django.
+# ---------------------------------------------------------------------------
+LIVE_PROVIDER = env("LIVE_PROVIDER", default="disabled")
+LIVEKIT_URL = env("LIVEKIT_URL", default="")  # e.g. wss://live.example.com
+LIVEKIT_API_KEY = env("LIVEKIT_API_KEY", default="")
+LIVEKIT_API_SECRET = env("LIVEKIT_API_SECRET", default="")
+LIVE_TOKEN_TTL_SECONDS = env.int("LIVE_TOKEN_TTL_SECONDS", default=600)
+LIVE_MAX_HOURS = env.int("LIVE_MAX_HOURS", default=4)
+LIVE_CHAT_RETENTION_DAYS = env.int("LIVE_CHAT_RETENTION_DAYS", default=30)
+
+# ---------------------------------------------------------------------------
+# Moderation
+# ---------------------------------------------------------------------------
+MODERATION_APPEAL_DAYS = env.int("MODERATION_APPEAL_DAYS", default=30)
+# Reported text is kept as evidence, then cleared this long after the report is resolved.
+MODERATION_SNAPSHOT_RETENTION_DAYS = env.int("MODERATION_SNAPSHOT_RETENTION_DAYS", default=90)
