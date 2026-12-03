@@ -192,8 +192,12 @@ class ConversationSerializer(serializers.ModelSerializer):
     def get_last_message(self, obj) -> MessageSerializer(allow_null=True):
         from .selectors import last_message
 
-        mine = self._mine(obj)
-        msg = last_message(obj, mine) if mine else None
+        preloaded = self.context.get("last_messages")
+        if preloaded is not None and hasattr(obj, "last_message_id"):
+            msg = preloaded.get(obj.last_message_id)  # list view: batch-loaded
+        else:
+            mine = self._mine(obj)
+            msg = last_message(obj, mine) if mine else None
         return MessageSerializer(msg, context=self.context).data if msg else None
 
 

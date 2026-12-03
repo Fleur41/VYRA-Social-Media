@@ -16,7 +16,7 @@ from apps.accounts.models import UserSettings
 
 from . import services
 from .models import Attachment, Conversation, Membership, Message
-from .selectors import conversations_for, get_membership, visible_messages
+from .selectors import conversations_for, get_membership, messages_by_id, visible_messages
 from .serializers import (
     AddMembersSerializer,
     AttachmentSerializer,
@@ -71,6 +71,11 @@ class ConversationListView(generics.ListAPIView):
 
     def get_serializer_context(self):
         return {**super().get_serializer_context(), **_ctx(self.request)}
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.get_queryset())
+        context = {**self.get_serializer_context(), "last_messages": messages_by_id(c.last_message_id for c in page)}
+        return self.get_paginated_response(self.get_serializer_class()(page, many=True, context=context).data)
 
 
 @extend_schema(tags=["messaging"], request=DirectStartSerializer, responses=ConversationSerializer)

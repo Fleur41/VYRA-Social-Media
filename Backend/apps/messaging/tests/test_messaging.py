@@ -251,3 +251,19 @@ def test_shared_post_preview_respects_viewer_permissions(make_user, client_for, 
     assert msg["shared_post"]["id"] == post["id"]  # sender can see it
     b_msgs = client_for(b).get(f"/api/v1/conversations/{conv['id']}/messages/").json()["results"]
     assert b_msgs[0]["shared_post"] is None  # recipient can't: shown as unavailable
+
+
+def test_inbox_preview_respects_hidden_and_cleared_messages(make_user, client_for):
+    diana, kevin = make_user("diana"), make_user("kevin")
+    d, k = client_for(diana), client_for(kevin)
+    k.post("/api/v1/users/diana/follow/")
+    conv = dm(d, "kevin")
+    send(d, conv["id"], "first")
+    second = send(d, conv["id"], "second").json()
+    assert k.post(f"/api/v1/messages/{second['id']}/hide/").status_code in (200, 204)
+    assert inbox(k)[0]["last_message"]["body"] == "first"  # hidden for kevin only
+    assert inbox(d)[0]["last_message"]["body"] == "second"
+    assert k.post(f"/api/v1/conversations/{conv['id']}/clear/").status_code in (200, 204)
+    assert inbox(k)[0]["last_message"] is None  # cleared chat: no preview
+    send(d, conv["id"], "third")
+    assert inbox(k)[0]["last_message"]["body"] == "third"
