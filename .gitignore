@@ -20,6 +20,7 @@ htmlcov/
 
 # Django local artifacts
 Backend/media/
+Backend/backups/
 Backend/staticfiles/
 Backend/.test-media/
 *.sqlite3
