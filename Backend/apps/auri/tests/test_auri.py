@@ -236,3 +236,19 @@ def test_why_this_post(make_user, client_for, create_post):
     client.patch("/api/v1/me/settings/", {"personalization_enabled": True, "interests": ["tech"]}, format="json")
     reasons = client.get(f"/api/v1/posts/{post['id']}/why/").json()["reasons"]
     assert "You follow @author" in reasons[0] and "#tech" in reasons[1]
+
+
+def test_trending_topics_tool_reads_public_trends(make_user, create_post, settings):
+    from apps.auri.models import AuriSession
+    from apps.auri.tools import run_tool
+    from apps.search.models import Topic
+
+    settings.TRENDING_MIN_ACCOUNTS = 2
+    Topic.objects.get_or_create(slug="music", defaults={"name": "Music", "hashtags": ["music"]})
+    user = make_user("me")
+    for name in ("fan1", "fan2"):
+        create_post(make_user(name), caption="Derby day #mashemeji")
+    ctx = {"user": user, "session": AuriSession.objects.create(user=user), "message": None, "actions": []}
+    content, is_error = run_tool(ctx, "trending_topics", {})
+    assert not is_error
+    assert '"#mashemeji"' in content and "Music" in content

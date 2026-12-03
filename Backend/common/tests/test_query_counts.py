@@ -23,6 +23,11 @@ ENDPOINTS = [
     "communities/hub/posts/",
     "opportunities/",
     "lives/?status=scheduled",
+    "explore/?refresh=1",
+    "explore/trending/?refresh=1",
+    "search/posts/?q=tag",
+    "search/users/?q=author",
+    "search/communities/?q=club",
 ]
 
 

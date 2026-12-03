@@ -33,6 +33,7 @@ DJANGO_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",  # trigram search lookups (apps/search); harmless on SQLite
 ]
 
 THIRD_PARTY_APPS = [
@@ -67,6 +68,7 @@ LOCAL_APPS = [
     "apps.opportunities",
     "apps.live",
     "apps.data_export",
+    "apps.search",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -227,6 +229,7 @@ REST_FRAMEWORK = {
         "opportunity_responses": env("THROTTLE_OPPORTUNITY_RESPONSES", default="30/hour"),
         "lives": env("THROTTLE_LIVES", default="20/day"),
         "live_comments": env("THROTTLE_LIVE_COMMENTS", default="30/min"),
+        "search": env("THROTTLE_SEARCH", default="120/min"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -557,3 +560,14 @@ SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@vyra.local")
 BACKUP_RETENTION_DAYS = env.int("BACKUP_RETENTION_DAYS", default=35)
 LOG_RETENTION_DAYS = env.int("LOG_RETENTION_DAYS", default=30)
 WEB_DELETE_MAX_ATTEMPTS = env.int("WEB_DELETE_MAX_ATTEMPTS", default=5)  # per IP and per login, per 15 minutes
+
+# ---------------------------------------------------------------------------
+# Search and explore (apps/search, ADR-032)
+# ---------------------------------------------------------------------------
+EXPLORE_WINDOW_DAYS = env.int("EXPLORE_WINDOW_DAYS", default=14)  # For You / topics consider posts this recent
+EXPLORE_CANDIDATES = env.int("EXPLORE_CANDIDATES", default=600)  # posts scored per ranking
+EXPLORE_CACHE_SECONDS = env.int("EXPLORE_CACHE_SECONDS", default=300)  # ranked order kept so pages are stable
+TRENDING_WINDOW_HOURS = env.int("TRENDING_WINDOW_HOURS", default=48)
+TRENDING_MIN_ACCOUNTS = env.int(
+    "TRENDING_MIN_ACCOUNTS", default=3
+)  # a hashtag trends only if this many accounts use it

@@ -2316,6 +2316,182 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/explore/:
+    get:
+      operationId: explore_list
+      description: 'Explore ''For You'': popular public posts from accounts you don''t
+        follow yet, ranked with your interests.'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Page 1 only: re-rank instead of using the cached order.'
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExplorePostList'
+          description: ''
+  /api/v1/explore/hashtags/:
+    get:
+      operationId: explore_hashtags_list
+      description: 'Hashtag tiles: used by the most different accounts recently, with
+        total post counts and a cover.'
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrendingHashtag'
+          description: ''
+  /api/v1/explore/reels/:
+    get:
+      operationId: explore_reels_list
+      description: Pages over a pre-ranked id list, re-checking visibility for every
+        page.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Page 1 only: re-rank instead of using the cached order.'
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExploreReelList'
+          description: ''
+  /api/v1/explore/topics/:
+    get:
+      operationId: explore_topics_list
+      description: Topic tabs after 'For You' and 'Trending', in display order.
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Topic'
+          description: ''
+  /api/v1/explore/topics/{slug}/:
+    get:
+      operationId: explore_topic_posts
+      description: 'A topic tab (Music, Gaming, ...): ranked posts carrying any of
+        the topic''s hashtags.'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Page 1 only: re-rank instead of using the cached order.'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExplorePostList'
+          description: ''
+  /api/v1/explore/trending/:
+    get:
+      operationId: explore_trending_list
+      description: 'Explore ''Trending'': what''s picking up fastest in the last TRENDING_WINDOW_HOURS
+        (not personalized).'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Page 1 only: re-rank instead of using the cached order.'
+      tags:
+      - explore
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExplorePostList'
+          description: ''
   /api/v1/feed/:
     get:
       operationId: feed_list
@@ -5167,6 +5343,161 @@ paths:
               schema:
                 $ref: '#/components/schemas/Report'
           description: ''
+  /api/v1/search/:
+    get:
+      operationId: search_retrieve
+      description: '''Top'' results for the search screen: a few people, hashtags,
+        communities and posts.'
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2-100 characters. '#tag' searches a hashtag, '@name' people.
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchTop'
+          description: ''
+  /api/v1/search/communities/:
+    get:
+      operationId: search_communities_list
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2-100 characters. '#tag' searches a hashtag, '@name' people.
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityList'
+          description: ''
+  /api/v1/search/hashtags/:
+    get:
+      operationId: search_hashtags_list
+      description: Hashtags with their public post counts (tags only used on private
+        posts never appear).
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2-100 characters. '#tag' searches a hashtag, '@name' people.
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHashtagResultList'
+          description: ''
+  /api/v1/search/posts/:
+    get:
+      operationId: search_posts_list
+      description: Posts you can see whose caption matches, or that carry the hashtag.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2-100 characters. '#tag' searches a hashtag, '@name' people.
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostList'
+          description: ''
+  /api/v1/search/users/:
+    get:
+      operationId: search_users_list
+      description: People. Typo-tolerant on PostgreSQL; exact matches and accounts
+        you follow first.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 2-100 characters. '#tag' searches a hashtag, '@name' people.
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserSummaryList'
+          description: ''
   /api/v1/stories/:
     post:
       operationId: stories_create
@@ -7143,6 +7474,216 @@ components:
       - reminder_hour_utc
       - reminders_enabled
       - status
+    ExplorePost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PostKindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+        repost_of:
+          allOf:
+          - $ref: '#/components/schemas/OriginalPost'
+          readOnly: true
+          nullable: true
+        hashtags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/PostVisibilityEnum'
+          readOnly: true
+        comments_enabled:
+          type: boolean
+          readOnly: true
+        allow_downloads:
+          type: boolean
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        repost_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        viewer_has_saved:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Why this is shown, e.g. "Trending now"
+      required:
+      - allow_downloads
+      - author
+      - caption
+      - comment_count
+      - comments_enabled
+      - created_at
+      - edited_at
+      - hashtags
+      - id
+      - is_archived
+      - is_own
+      - kind
+      - like_count
+      - location_name
+      - media
+      - reason
+      - repost_count
+      - repost_of
+      - viewer_has_liked
+      - viewer_has_saved
+      - visibility
+    ExploreReel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PostKindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+        repost_of:
+          allOf:
+          - $ref: '#/components/schemas/OriginalPost'
+          readOnly: true
+          nullable: true
+        hashtags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/PostVisibilityEnum'
+          readOnly: true
+        comments_enabled:
+          type: boolean
+          readOnly: true
+        allow_downloads:
+          type: boolean
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        repost_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        viewer_has_saved:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/Audio'
+          nullable: true
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Why this is shown
+      required:
+      - allow_downloads
+      - audio
+      - author
+      - caption
+      - comment_count
+      - comments_enabled
+      - created_at
+      - edited_at
+      - hashtags
+      - id
+      - is_archived
+      - is_own
+      - kind
+      - like_count
+      - location_name
+      - media
+      - reason
+      - repost_count
+      - repost_of
+      - viewer_has_liked
+      - viewer_has_saved
+      - visibility
     ExportRequestRequest:
       type: object
       properties:
@@ -7196,6 +7737,17 @@ components:
       required:
       - title
       - usernames
+    HashtagResult:
+      type: object
+      properties:
+        name:
+          type: string
+        post_count:
+          type: integer
+          description: Public posts with this tag
+      required:
+      - name
+      - post_count
     IceConfig:
       type: object
       properties:
@@ -8872,6 +9424,57 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Enrollment'
+    PaginatedExplorePostList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExplorePost'
+    PaginatedExploreReelList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExploreReel'
+    PaginatedHashtagResultList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HashtagResult'
     PaginatedLikerList:
       type: object
       required:
@@ -9261,12 +9864,10 @@ components:
           type: string
           nullable: true
           format: uri
-          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
         previous:
           type: string
           nullable: true
           format: uri
-          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
@@ -10449,6 +11050,35 @@ components:
       - opportunity
       - remind
       - saved_at
+    SearchTop:
+      type: object
+      description: 'The first screen of results: a few of each kind. Use the typed
+        endpoints for more.'
+      properties:
+        query:
+          type: string
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+        hashtags:
+          type: array
+          items:
+            $ref: '#/components/schemas/HashtagResult'
+        communities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Community'
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+      required:
+      - communities
+      - hashtags
+      - posts
+      - query
+      - users
     SecurityEvent:
       type: object
       properties:
@@ -10876,6 +11506,19 @@ components:
         * `funny` - funny
         * `inspiring` - inspiring
         * `minimal` - minimal
+    Topic:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+      required:
+      - name
+      - slug
     TransferRequest:
       type: object
       properties:
@@ -11012,6 +11655,31 @@ components:
       - latest_at
       - story_count
       - user
+    TrendingHashtag:
+      type: object
+      properties:
+        name:
+          type: string
+        post_count:
+          type: integer
+          description: Public posts with this tag, all time
+        recent_post_count:
+          type: integer
+          description: Public posts in the trending window
+        account_count:
+          type: integer
+          description: Different accounts using it in the trending window
+        cover_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Thumbnail of a popular post you can see; may be null
+      required:
+      - account_count
+      - cover_url
+      - name
+      - post_count
+      - recent_post_count
     Turn:
       type: object
       properties:

@@ -27,6 +27,12 @@ TOOLS = [
         "input_schema": _schema({"query": {"type": "string", "description": "Keyword or #hashtag"}}, ["query"]),
     },
     {
+        "name": "trending_topics",
+        "description": "What's trending on VYRA now: hashtags used by many different accounts recently, with "
+        "post counts, plus the Explore topic tabs.",
+        "input_schema": _schema({}, []),
+    },
+    {
         "name": "list_missions",
         "description": "List AURI Missions the user can join and their current mission progress.",
         "input_schema": _schema({}, []),
@@ -178,6 +184,20 @@ def list_missions(ctx):
     }
 
 
+def trending_topics(ctx):
+    from apps.search.explore import trending_hashtags
+    from apps.search.models import Topic
+
+    return {
+        "trending_hashtags": [
+            {"hashtag": f"#{t['name']}", "posts": t["post_count"], "accounts_recently": t["account_count"]}
+            for t in trending_hashtags(limit=10)
+        ],
+        "explore_topics": list(Topic.objects.filter(is_active=True).values_list("name", flat=True)),
+        "note": "Counts cover public posts only.",
+    }
+
+
 def get_my_profile(ctx):
     from apps.posts.models import Post
     from apps.social_graph.models import Follow
@@ -230,6 +250,7 @@ def propose_mission(ctx, slug):
 
 EXECUTORS = {
     "search_public_posts": search_public_posts,
+    "trending_topics": trending_topics,
     "list_missions": list_missions,
     "get_my_profile": get_my_profile,
     "propose_post": propose_post,
