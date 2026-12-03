@@ -25,6 +25,7 @@ def prod_env(**overrides):
         "REDIS_URL": "redis://redis.invalid:6379/0",
         "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "DEFAULT_FROM_EMAIL": "VYRA <no-reply@vyra.example>",
+        "SUPPORT_EMAIL": "support@vyra.example",
         "USE_S3": "true",
         "AWS_STORAGE_BUCKET_NAME": "vyra-media",
     }
@@ -92,6 +93,7 @@ def test_vyra_checks():
         "TRANSLATION_PROVIDER": "disabled",
         "METRICS_ENABLED": False,
         "DEFAULT_FROM_EMAIL": "VYRA <no-reply@vyra.example>",
+        "SUPPORT_EMAIL": "support@vyra.example",
         "SECRET_KEY": "a" * 50,
         "SIMPLE_JWT": {"SIGNING_KEY": "b" * 50},
         "USE_S3": True,
@@ -102,6 +104,7 @@ def test_vyra_checks():
     assert _ids(**{**ok, "LIVE_PROVIDER": "fake"}) == {"vyra.E001"}
     assert _ids(**{**ok, "METRICS_ENABLED": True, "METRICS_TOKEN": "short"}) == {"vyra.E002"}
     assert _ids(**{**ok, "DEFAULT_FROM_EMAIL": "VYRA <no-reply@vyra.local>"}) == {"vyra.E003"}
+    assert _ids(**{**ok, "SUPPORT_EMAIL": "support@vyra.local"}) == {"vyra.E003"}
     assert _ids(**{**ok, "SIMPLE_JWT": {"SIGNING_KEY": "a" * 50}}) == {"vyra.W001"}
     assert _ids(**{**ok, "USE_S3": False}) == {"vyra.W002"}
     locmem = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

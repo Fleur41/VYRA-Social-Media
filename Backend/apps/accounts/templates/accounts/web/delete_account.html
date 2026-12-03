@@ -1,0 +1,44 @@
+{% extends "accounts/web/base.html" %}
+{% block title %}Delete your VYRA account{% endblock %}
+{% block content %}
+<h1>Delete your VYRA account</h1>
+<p>You can delete your account in the app (<strong>Settings → Account → Delete account</strong>) or here. Deleting is permanent: there's no undo and the username can be taken by someone else.</p>
+<p class="notice">Want a copy first? In the app, go to <strong>Settings → Account → Download your data</strong> before you delete. Once the account is gone, we can't send you anything.</p>
+
+<h2>What's deleted right away</h2>
+<ul>
+  <li>Your profile, settings, email address, password and date of birth</li>
+  <li>Your posts, reels, stories, comments, likes, saves, follows and blocks, and the photos, videos and audio you uploaded</li>
+  <li>Your AURI conversations and drafts, missions, community posts and comments, opportunities you posted, lives and live chat</li>
+  <li>Files you attached to messages, your data exports and your devices (push notifications stop)</li>
+  <li>Every signed-in session</li>
+</ul>
+
+<h2>What's kept, and for how long</h2>
+<ul>
+  <li><strong>Messages you sent</strong> stay in the other people's chats, shown as from a deleted account, because they're part of their conversations too. Your attachments are removed.</li>
+  <li><strong>Communities you created</strong> stay for their members; ownership passes to the next most senior member.</li>
+  <li><strong>Safety records:</strong> reports you made and moderation decisions about your account are kept without your account details, so we can keep the platform safe. Copies of reported text are deleted {{ snapshot_days }} days after the report is resolved.</li>
+  <li><strong>Backups:</strong> your data stays in encrypted backups until they expire, at most {{ backup_days }} days. Backups are only used to recover from a failure.</li>
+  <li><strong>Server logs</strong> that contain only your account number (no content) are kept for up to {{ log_days }} days.</li>
+</ul>
+
+<div class="card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errors" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <label for="{{ form.login.id_for_label }}">{{ form.login.label }}</label>
+    {{ form.login }}
+    {% if form.login.errors %}<ul class="errors">{% for e in form.login.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+    {{ form.password }}
+    {% if form.password.errors %}<ul class="errors">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <label class="check">{{ form.confirm }} <span>{{ form.confirm.label }}</span></label>
+    {% if form.confirm.errors %}<ul class="errors">{% for e in form.confirm.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <button type="submit">Delete my account permanently</button>
+  </form>
+</div>
+
+<h2>Can't sign in?</h2>
+<p>Forgot your password? Reset it from the sign-in screen in the app, then come back here. If you can't reach your email either, write to <a href="mailto:{{ support_email }}">{{ support_email }}</a> from the address on the account, or tell us your username and we'll verify it's you before deleting anything.</p>
+{% endblock %}

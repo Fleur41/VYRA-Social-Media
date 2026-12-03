@@ -23,8 +23,9 @@ def check_vyra_deploy(app_configs, **kwargs):
         )
     if settings.METRICS_ENABLED and len(settings.METRICS_TOKEN) < 32:
         issues.append(Error("METRICS_TOKEN must be at least 32 characters when metrics are on.", id="vyra.E002"))
-    if settings.DEFAULT_FROM_EMAIL.rstrip(">").endswith(".local"):
-        issues.append(Error("DEFAULT_FROM_EMAIL uses a .local address.", id="vyra.E003"))
+    for name in ("DEFAULT_FROM_EMAIL", "SUPPORT_EMAIL"):
+        if getattr(settings, name).rstrip(">").endswith(".local"):
+            issues.append(Error(f"{name} uses a .local address.", id="vyra.E003"))
     if settings.SIMPLE_JWT["SIGNING_KEY"] == settings.SECRET_KEY:
         issues.append(
             Warning(

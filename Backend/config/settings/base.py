@@ -81,6 +81,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Sends a policy only for views that set one (the web account-deletion page); SECURE_CSP stays empty.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "common.middleware.RequestIDMiddleware",
     "common.observability.MetricsMiddleware",
 ]
@@ -99,6 +101,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.csp",
             ],
         },
     },
@@ -544,3 +547,13 @@ init_sentry(
     release=APP_RELEASE,
     traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
 )
+
+# ---------------------------------------------------------------------------
+# Web account deletion (/account/delete/, the link Google Play requires).
+# The retention numbers are shown to users: keep them in line with the real backup
+# lifecycle rule and log retention (docs/OPERATIONS.md).
+# ---------------------------------------------------------------------------
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@vyra.local")
+BACKUP_RETENTION_DAYS = env.int("BACKUP_RETENTION_DAYS", default=35)
+LOG_RETENTION_DAYS = env.int("LOG_RETENTION_DAYS", default=30)
+WEB_DELETE_MAX_ATTEMPTS = env.int("WEB_DELETE_MAX_ATTEMPTS", default=5)  # per IP and per login, per 15 minutes

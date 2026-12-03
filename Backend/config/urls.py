@@ -10,6 +10,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.accounts import urls as accounts_urls
+from apps.accounts import web as account_web
 from apps.interactions import urls as interactions_urls
 from apps.posts import urls as posts_urls
 from apps.social_graph import urls as social_graph_urls
@@ -59,6 +60,7 @@ api_v1 = [
 
 urlpatterns = [
     path("metrics", metrics_view, name="metrics"),
+    path("account/delete/", account_web.delete_account_page, name="web-account-delete"),
     path("admin/", admin.site.urls),
     path("api/v1/", include(api_v1)),
 ]

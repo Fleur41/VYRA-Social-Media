@@ -1,0 +1,7 @@
+{% extends "accounts/web/base.html" %}
+{% block title %}Your VYRA account is deleted{% endblock %}
+{% block content %}
+<h1>Your account is deleted</h1>
+<p>Your account and the content listed on the previous page have been removed. You've been signed out everywhere and you won't get any more notifications.</p>
+<p class="muted">Remaining copies in backups expire within {{ backup_days }} days. Questions? Write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+{% endblock %}
