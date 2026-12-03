@@ -42,8 +42,19 @@ def issue_tokens(user):
 
 
 @transaction.atomic
-def register_user(*, username, email, password, display_name="", request=None):
-    user = User.objects.create_user(username=username, email=email, password=password, display_name=display_name)
+def register_user(*, username, email, password, display_name="", birth_date=None, request=None):
+    from .age import is_teen
+
+    user = User(birth_date=birth_date)
+    teen = is_teen(user)
+    user = User.objects.create_user(
+        username=username,
+        email=email,
+        password=password,
+        display_name=display_name,
+        birth_date=birth_date,
+        is_private=teen,  # teens start private; they can change it later
+    )
     UserSettings.objects.create(user=user)
     record_event(user, SecurityEvent.Type.REGISTER, request)
     return user
@@ -88,11 +99,19 @@ def set_privacy(user, is_private, request=None):
 def delete_account(user):
     """
     Permanently delete the account. Related content (posts, comments, likes,
-    follows, notifications) cascades; media files are removed by post_delete
-    signals. Retention rules are documented in docs/PRIVACY.md.
+    follows, notifications, memberships...) cascades; media files are removed by
+    post_delete signals; counters on other people's content are recounted.
+    Retention rules are documented in docs/PRIVACY.md.
     """
+    from .signals import account_deleting
+
     revoke_all_sessions(user)
     if user.avatar:
         user.avatar.delete(save=False)
+    # Other apps note what will cascade away, then repair counters and hand over
+    # shared things (community ownership) once the user is gone.
+    cleanups = [fn for _, fn in account_deleting.send(sender=type(user), user=user) if callable(fn)]
     logger.info("account_deleted user=%s", user.pk)
     user.delete()
+    for cleanup in cleanups:
+        cleanup()

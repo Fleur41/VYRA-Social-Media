@@ -59,6 +59,7 @@ class UsageSerializer(serializers.Serializer):
 class StatusSerializer(serializers.Serializer):
     available = serializers.BooleanField(help_text="False when AI is not configured on the server.")
     enabled_for_you = serializers.BooleanField()
+    age_restricted = serializers.BooleanField(help_text="True when AURI_MIN_AGE keeps AURI off for this account.")
     provider = serializers.CharField(allow_null=True)
     model = serializers.CharField(allow_null=True)
     usage = UsageSerializer()

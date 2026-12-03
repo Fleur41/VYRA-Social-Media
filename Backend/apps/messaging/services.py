@@ -51,9 +51,13 @@ def _events():
 # Conversations
 # ---------------------------------------------------------------------------
 def _initial_status(recipient, sender):
-    """Active if the recipient follows the sender, otherwise a message request."""
+    """Active if the recipient follows the sender, otherwise a message request (never for teens)."""
     if is_following(recipient, sender):
         return Membership.Status.ACTIVE
+    from apps.accounts.age import is_teen
+
+    if is_teen(recipient):
+        raise PermissionDenied("This account only gets messages from people they follow.")
     prefs = getattr(recipient, "settings", None)
     if prefs is not None and not prefs.allow_message_requests:
         raise PermissionDenied("This account doesn't accept message requests.")

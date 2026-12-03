@@ -64,6 +64,7 @@ LOCAL_APPS = [
     "apps.communities",
     "apps.opportunities",
     "apps.live",
+    "apps.data_export",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -78,6 +79,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "common.middleware.RequestIDMiddleware",
+    "common.observability.MetricsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -340,6 +342,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.moderation.tasks.purge_report_snapshots",
         "schedule": crontab(minute=45, hour=3),
     },
+    "expire-data-exports": {
+        "task": "apps.data_export.tasks.expire_data_exports",
+        "schedule": crontab(minute=0, hour=4),
+    },
     "send-mission-reminders": {
         "task": "apps.missions.tasks.send_mission_reminders",
         "schedule": crontab(minute=0),
@@ -393,9 +399,14 @@ LOGGING = {
         "kv": {
             "format": "ts=%(asctime)s level=%(levelname)s logger=%(name)s request_id=%(request_id)s msg=%(message)s",
         },
+        "json": {"()": "common.logging.JsonFormatter"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "kv", "filters": ["request_id"]},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": env("LOG_FORMAT", default="kv"),  # kv | json
+            "filters": ["request_id"],
+        },
     },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
     "loggers": {
@@ -497,3 +508,36 @@ LIVE_CHAT_RETENTION_DAYS = env.int("LIVE_CHAT_RETENTION_DAYS", default=30)
 MODERATION_APPEAL_DAYS = env.int("MODERATION_APPEAL_DAYS", default=30)
 # Reported text is kept as evidence, then cleared this long after the report is resolved.
 MODERATION_SNAPSHOT_RETENTION_DAYS = env.int("MODERATION_SNAPSHOT_RETENTION_DAYS", default=90)
+
+# ---------------------------------------------------------------------------
+# Data export ("Download your data")
+# ---------------------------------------------------------------------------
+DATA_EXPORT_TTL_DAYS = env.int("DATA_EXPORT_TTL_DAYS", default=7)  # archive deleted after this
+DATA_EXPORT_COOLDOWN_HOURS = env.int("DATA_EXPORT_COOLDOWN_HOURS", default=24)
+
+# ---------------------------------------------------------------------------
+# Age rules (apps/accounts/age.py). Review per market: some require higher minimums.
+# ---------------------------------------------------------------------------
+MIN_SIGNUP_AGE = env.int("MIN_SIGNUP_AGE", default=13)
+ADULT_AGE = env.int("ADULT_AGE", default=18)  # under this: teen protections
+LIVE_MIN_AGE = env.int("LIVE_MIN_AGE", default=16)
+AURI_MIN_AGE = env.int("AURI_MIN_AGE", default=18)
+
+# ---------------------------------------------------------------------------
+# Observability (common/observability.py, docs/OPERATIONS.md)
+# ---------------------------------------------------------------------------
+SENTRY_DSN = env("SENTRY_DSN", default="")  # empty = no error tracking
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="development")
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)
+APP_RELEASE = env("APP_RELEASE", default="")  # e.g. the git SHA, set by the deploy
+METRICS_ENABLED = env.bool("METRICS_ENABLED", default=False)
+METRICS_TOKEN = env("METRICS_TOKEN", default="")  # Prometheus scrapes /metrics with this bearer token
+
+from common.observability import init_sentry  # noqa: E402
+
+init_sentry(
+    SENTRY_DSN,
+    environment=SENTRY_ENVIRONMENT,
+    release=APP_RELEASE,
+    traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
+)

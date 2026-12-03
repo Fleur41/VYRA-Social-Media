@@ -27,6 +27,10 @@ FAILED_TEXT = "AURI couldn't finish that reply. Please try again."
 TRUNCATED_NOTE = "\n\n(Reply cut short. Ask me to continue.)"
 
 
+class AuriAgeRestricted(Exception):
+    """The account is under AURI_MIN_AGE."""
+
+
 class AuriDisabled(Exception):
     """The user turned AURI off in settings."""
 
@@ -57,6 +61,12 @@ def _history(session, exclude_id=None):
 
 
 def _begin(user, session, text, retry_of):
+    from django.conf import settings
+
+    from apps.accounts.age import meets
+
+    if not meets(user, settings.AURI_MIN_AGE):
+        raise AuriAgeRestricted()
     prefs = getattr(user, "settings", None)
     if prefs is not None and not prefs.auri_enabled:
         raise AuriDisabled()

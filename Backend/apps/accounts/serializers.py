@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from common.fields import MediaURLField
 
+from .age import age_group, validate_birth_date
 from .models import UserSettings, username_validator
 
 User = get_user_model()
@@ -107,8 +108,26 @@ class MeSerializer(serializers.ModelSerializer):
             "followers_count",
             "following_count",
             "date_joined",
+            "birth_date",
+            "age_group",
         )
-        read_only_fields = ("id", "email", "email_verified", "avatar_url", "is_verified", "date_joined")
+        read_only_fields = ("id", "email", "email_verified", "avatar_url", "is_verified", "date_joined", "age_group")
+        extra_kwargs = {"birth_date": {"write_only": True, "required": False}}
+
+    age_group = serializers.SerializerMethodField(help_text="teen, adult or unknown (no birth date yet)")
+
+    def get_age_group(self, obj) -> str:
+        return age_group(obj)
+
+    def validate_birth_date(self, value):
+        """Accounts from before age collection can add a birth date once; changing it needs support."""
+        if self.instance is not None and self.instance.birth_date is not None:
+            raise serializers.ValidationError("Your date of birth is already set. Contact support to correct it.")
+        try:
+            validate_birth_date(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from None
+        return value
 
     def validate_username(self, value):
         value = value.strip().lower()
@@ -136,6 +155,14 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     display_name = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    birth_date = serializers.DateField(help_text="Used only for age rules; never shown to others.")
+
+    def validate_birth_date(self, value):
+        try:
+            validate_birth_date(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from None
+        return value
 
     def validate_username(self, value):
         value = value.strip().lower()

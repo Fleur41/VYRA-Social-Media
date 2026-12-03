@@ -46,6 +46,8 @@ class User(AbstractUser):
     location = models.CharField(max_length=80, blank=True)
     avatar = models.ImageField(upload_to=avatar_upload_to, blank=True)
     is_private = models.BooleanField(default=False)
+    # Collected at sign-up for age rules only (apps/accounts/age.py); never shown to others.
+    birth_date = models.DateField(null=True, blank=True)
     # Verification badges are granted by staff only, never by the user.
     is_verified = models.BooleanField(default=False)
     email_verified = models.BooleanField(default=False)
@@ -122,6 +124,7 @@ class SecurityEvent(TimeStampedModel):
         PASSWORD_RESET_REQUESTED = "password_reset_requested", "Password reset requested"
         PASSWORD_RESET = "password_reset", "Password reset"
         PRIVACY_CHANGED = "privacy_changed", "Account privacy changed"
+        DATA_EXPORT_REQUESTED = "data_export_requested", "Data export requested"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
     event_type = models.CharField(max_length=40, choices=Type.choices)

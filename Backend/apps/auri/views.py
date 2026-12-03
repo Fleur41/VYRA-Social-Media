@@ -2,6 +2,7 @@ import asyncio
 import json
 
 from asgiref.sync import async_to_sync, sync_to_async
+from django.conf import settings as django_settings
 from django.db.models import Prefetch
 from django.http import StreamingHttpResponse
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -11,13 +12,14 @@ from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.age import meets
 from apps.accounts.models import UserSettings
 from apps.posts.selectors import get_visible_post_or_none
 
 from . import actions as action_service
 from . import quotas
 from .models import AuriAction, AuriMessage, AuriSession
-from .orchestrator import AuriDisabled, run_turn
+from .orchestrator import AuriAgeRestricted, AuriDisabled, run_turn
 from .prompts import CAPTIONS_SYSTEM, IDEAS_SYSTEM, user_context
 from .providers import AIFailed, AIUnavailable, get_provider
 from .serializers import (
@@ -50,6 +52,12 @@ class AuriProviderError(APIException):
     default_detail = "AURI couldn't complete that. Please try again."
 
 
+class AuriAgeRestrictedError(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "auri_age_restricted"
+    default_detail = "AURI isn't available for your age group."
+
+
 class AuriDisabledError(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_code = "auri_disabled"
@@ -63,6 +71,8 @@ def _settings(user):
 
 def _preflight(user, count=False):
     """Fail fast (and honestly) before streaming starts or anything is stored."""
+    if not meets(user, django_settings.AURI_MIN_AGE):
+        raise AuriAgeRestrictedError()
     if not _settings(user).auri_enabled:
         raise AuriDisabledError()
     try:
@@ -85,8 +95,12 @@ def _with_actions(qs):
 
 
 def _turn(user, session, text=None, retry_of=None):
+    if not meets(user, django_settings.AURI_MIN_AGE):
+        raise AuriAgeRestrictedError()  # checked here too, before any async DB work starts
     try:
         user_msg, reply, _ = async_to_sync(run_turn)(user, session, text, retry_of=retry_of)
+    except AuriAgeRestricted as exc:
+        raise AuriAgeRestrictedError() from exc
     except AuriDisabled as exc:
         raise AuriDisabledError() from exc
     except AIUnavailable as exc:
@@ -355,7 +369,8 @@ class StatusView(APIView):
         return Response(
             {
                 "available": available,
-                "enabled_for_you": prefs.auri_enabled,
+                "enabled_for_you": prefs.auri_enabled and meets(request.user, django_settings.AURI_MIN_AGE),
+                "age_restricted": not meets(request.user, django_settings.AURI_MIN_AGE),
                 "provider": name,
                 "model": model,
                 "usage": quotas.usage_for(request.user),

@@ -14,7 +14,13 @@ PASSWORD = "Str0ng-pass-123"
 def register(client, username="simon_muriithi", email="simon@example.com", password=PASSWORD):
     return client.post(
         "/api/v1/auth/register/",
-        {"username": username, "email": email, "password": password, "display_name": "Simon"},
+        {
+            "username": username,
+            "email": email,
+            "password": password,
+            "display_name": "Simon",
+            "birth_date": "1995-04-12",
+        },
     )
 
 

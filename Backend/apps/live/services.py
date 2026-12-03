@@ -26,6 +26,10 @@ def _require_host(user, session):
 
 
 def create_session(host, *, title, audience=A.PUBLIC, community=None, scheduled_for=None, chat_enabled=True):
+    from apps.accounts.age import meets
+
+    if not meets(host, settings.LIVE_MIN_AGE):
+        raise PermissionDenied(f"You need to be at least {settings.LIVE_MIN_AGE} to go live.")
     if audience == A.COMMUNITY:
         if community is None:
             raise ValidationError({"community": ["Choose the community this live is for."]})
