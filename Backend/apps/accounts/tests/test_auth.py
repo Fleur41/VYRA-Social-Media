@@ -72,13 +72,13 @@ def test_login_is_rate_limited(anon, make_user, settings):
     }
     from rest_framework.throttling import ScopedRateThrottle
 
+    original = ScopedRateThrottle.THROTTLE_RATES
     ScopedRateThrottle.THROTTLE_RATES = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
     try:
         codes = [anon.post("/api/v1/auth/login/", {"login": "kevin", "password": "x"}).status_code for _ in range(4)]
     finally:
-        from rest_framework.settings import api_settings
-
-        ScopedRateThrottle.THROTTLE_RATES = api_settings.DEFAULT_THROTTLE_RATES
+        # Restore the class attribute itself: api_settings still holds the overridden rates at this point.
+        ScopedRateThrottle.THROTTLE_RATES = original
     assert codes[:3] == [400, 400, 400]
     assert codes[3] == 429
 
