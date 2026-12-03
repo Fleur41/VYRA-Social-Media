@@ -1,6 +1,6 @@
 # VYRA: implementation status
 
-_Last updated: 2026-12-04 (Phase 6 backend)_
+_Last updated: 2026-12-04 (Phase 7 backend)_
 
 ## Backend (Django REST Framework), `Backend/`
 
@@ -61,23 +61,39 @@ _Last updated: 2026-12-04 (Phase 6 backend)_
 - Posts and comments can be hidden by moderators (`removed_at`) and restored on appeal
 - 238 tests passing on PostgreSQL 17 and on SQLite
 
+### ✅ Phase 7: production hardening (backend)
+- Account deletion repairs counters on other people's content and hands community ownership to the next most senior member
+- Data export ("Download your data"): password-confirmed, built in the background, signed short-lived link, deleted after 7 days; leaves out other people's messages, internal notes and push tokens
+- Age safeguards: date of birth at sign-up (13+), teens private by default and messageable only by people they follow, live 16+, AURI 18+, all configurable
+- Observability: optional Sentry with personal data off, Prometheus metrics by route name behind a token, Redis in readiness, JSON logs
+- Security: VYRA deploy checks plus a `check --deploy` test on production settings, an anonymous-access test over every route, API docs staff-only in production, bandit in CI, `requests` upgraded for a known vulnerability
+- Performance: N+1 tests on 11 list endpoints (fixed the conversations list: 3 queries per chat → constant), a Locust scenario and a `seed_loadtest` command
+- Backups: `pg_dump` backup, checksum-verified restore and a restore drill, tested in Docker
+- Admin static files served by WhiteNoise in production
+- Docs: deployment plan, operations runbook, Play data-safety checklist, ADRs 025–030
+- 269 tests passing on PostgreSQL 17 and on SQLite; verified end to end in Docker (worker-built export, age rules, deletion)
+
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
-- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification and data export aren't built yet.
+- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification isn't built yet.
+- Google Play requires a web page for account-deletion requests; it isn't built yet (PLAY_DATA_SAFETY.md).
+- Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
+- Search across users and posts isn't built (only hashtag feeds, community and opportunity search).
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
 - Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded, and followers aren't notified when someone goes live.
 - Communities don't send notifications (join approvals, new posts) yet, and community posts are text plus a link (no media).
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
-- Moderation has no automatic content classifiers (images, text toxicity) and no age-appropriate safeguards yet.
+- Moderation has no automatic content classifiers (images, text toxicity).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - Feeds (home, reels) are ordered by recency only.
 
 ### ⏭ Next
-- Phase 7: production hardening (load and security tests, monitoring, backups, data export)
+- Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
+- Android app (`Mobile/`): starts when the user gives the go-ahead
 
 ## Android: `Mobile/`
 - Not started. It begins after the backend MVP.

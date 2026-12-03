@@ -162,6 +162,38 @@
 - Appeals: one per decision, within `MODERATION_APPEAL_DAYS`. A different moderator must decide; overturning restores the content or lifts the suspension. Suspended people can't sign in, so the public `moderation/suspension/` endpoints accept their password to show the decision and take an appeal, and login answers `account_suspended` only when the password is right.
 - Pushes about decisions carry no content ("There's an update about your account").
 
+## ADR-025: Account deletion repairs what it leaves behind
+- `delete_account` sends `account_deleting` before the user row goes. Each app's `deletion.py` notes which shared rows are affected (posts liked, audio reused, communities owned) and returns a cleanup that runs after the cascade, in the same transaction.
+- Cleanups recount denormalised counters from the source tables rather than decrementing, so they're correct even if a counter had drifted.
+- A community whose owner leaves goes to the most senior active member (admin, then moderator, then member; oldest first), with a mod-log entry. A community with no one left is deleted.
+
+## ADR-026: Age rules from a self-declared date of birth
+- Sign-up requires `birth_date`. Under `MIN_SIGNUP_AGE` (13) is refused before anything is stored. The date is used only by `apps/accounts/age.py` and is never returned or shown; clients get `age_group`.
+- Teens (under `ADULT_AGE`) start private and only get messages from people they follow (no message requests). Live needs `LIVE_MIN_AGE` (16); AURI needs `AURI_MIN_AGE` (18). All four are settings so they can follow local law.
+- Accounts created before age collection are `unknown` and treated as adults, because blocking existing users needs a product and legal decision. They can add a birth date once; corrections go through support so the rules can't be stepped around.
+- Age is self-declared. Verification or estimation would need a provider and its own privacy review.
+
+## ADR-027: Data export as a background ZIP with a signed link
+- `POST me/export/` needs the password, then a Celery task writes a ZIP of JSON files plus the person's media. The archive is stored privately and served through a pre-signed S3 URL or a Django-signed token (separate salt from downloads), both short-lived.
+- What's in it is decided per area in `collectors.py`: everything the person made or that describes their account. Conversations include member names and only the person's own messages. Moderation decisions match what the app shows (no internal notes or reporters). Device push tokens are credentials and are left out.
+- One export at a time, at most one a day; archives are deleted after `DATA_EXPORT_TTL_DAYS` (7) by a beat task, and immediately when the row goes (including account deletion). Admin shows status only, never the archive.
+
+## ADR-028: Observability without personal data
+- Sentry is optional (`SENTRY_DSN`). The 3.x `data_collection` option turns off user info, cookies, query strings, request bodies, database query data, stack-frame variables and AI inputs/outputs; `before_send`/`before_send_span` strip anything left and hide signed tokens in URLs. Tracing is off unless `SENTRY_TRACES_SAMPLE_RATE` is set.
+- Prometheus metrics count requests and latency by method, route **name** and status. Raw paths would carry usernames, ids and tokens. `/metrics` needs a bearer token and 404s otherwise. With several uvicorn workers, set `PROMETHEUS_MULTIPROC_DIR`.
+- Readiness checks Postgres and Redis, since throttles, quotas, the channel layer and Celery all need Redis.
+
+## ADR-029: Production guardrails are tested, not remembered
+- `common/checks.py` adds deploy checks (fake providers, short metrics token, `.local` sender, JWT key equal to `SECRET_KEY`, local media storage, per-process cache or channel layer). A test runs `check --deploy --fail-level WARNING` against `config.settings.prod` in a clean environment.
+- `prod.py` pins `DEBUG = False` whatever the environment says. HSTS preload is opt-in because it's hard to undo.
+- An allowlist test walks every route: anything not deliberately public must answer 401 to anonymous GET, POST, PATCH and DELETE. The OpenAPI schema and Swagger UI are staff-only in production.
+- CI runs `pip-audit` and `bandit`. List endpoints have an N+1 test: query counts must not grow with page size.
+
+## ADR-030: Backups are pg_dump plus a restore drill
+- `scripts/backup_db.sh` writes a custom-format dump, checks it is readable, writes a SHA-256 file and can copy both to an encrypted bucket. `restore_db.sh` verifies the checksum and restores in one transaction, and refuses unless `RESTORE_CONFIRM` names the target.
+- `restore_drill.sh` restores into a scratch database and compares every table's row count. A managed database's point-in-time recovery is the primary protection; these dumps are the portable, tested second copy.
+- Media lives in S3 with versioning (and replication if needed); it isn't in the database dumps.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

@@ -18,12 +18,14 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | Method | Path | Notes |
 |---|---|---|
 | GET | `health/live/` | **public** – process is up |
-| GET | `health/ready/` | **public** – DB reachable (503 otherwise) |
+| GET | `health/ready/` | **public** – database and Redis reachable (503 otherwise) |
+
+`GET /metrics` (outside `/api/v1/`) serves Prometheus metrics when `METRICS_ENABLED`, only with `Authorization: Bearer <METRICS_TOKEN>`; 404 otherwise.
 
 ## Auth — `apps/accounts`
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `auth/register/` | `username, email, password, display_name?` | **public** → `{user, tokens}` |
+| POST | `auth/register/` | `username, email, password, birth_date (YYYY-MM-DD), display_name?` | **public** → `{user, tokens}`. 400 under `MIN_SIGNUP_AGE` (13); nothing is stored. Teens start private |
 | POST | `auth/login/` | `login` (username or email), `password` | **public** → `{user, tokens}` |
 | POST | `auth/token/refresh/` | `refresh` | **public** → new `{access, refresh}`; old refresh revoked |
 | POST | `auth/logout/` | `refresh` | revoke this device |
@@ -35,11 +37,16 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 ## My account — `apps/accounts`
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `me/` | profile incl. counts; PATCH `username, display_name, bio, website, location, is_private` |
+| GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
 | GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | POST | `me/delete/` | `password` → permanent deletion |
+| GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
+| POST | `me/export/` | `password` → 202, prepared in the background (push when ready). 409 while one is in progress, 429 within 24 h of the last |
+| GET | `exports/{token}/` | **public**, signed, short-lived ZIP download (local storage; S3 uses pre-signed URLs) |
+
+Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 18) only get messages from people they follow (others get 403, no message requests); going live needs `LIVE_MIN_AGE` (16); AURI needs `AURI_MIN_AGE` (18), otherwise 403 `auri_age_restricted`.
 
 ## Users & social graph — `apps/accounts`, `apps/social_graph`
 | Method | Path | Notes |
@@ -267,7 +274,7 @@ Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in soc
 ## AURI — `apps/auri`
 | Method | Path | Notes |
 |---|---|---|
-| GET | `auri/status/` | `{available, enabled_for_you, provider, model, usage, save_history, personalization_enabled}`, for the AI status chip |
+| GET | `auri/status/` | `{available, enabled_for_you, age_restricted, provider, model, usage, save_history, personalization_enabled}`, for the AI status chip |
 | GET | `auri/context/` | exactly what AURI is told about you, plus what it never sees |
 | GET / POST | `auri/sessions/` | conversations, newest first |
 | GET / PATCH / DELETE | `auri/sessions/{id}/` | rename or delete |

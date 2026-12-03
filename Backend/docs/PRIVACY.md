@@ -1,4 +1,4 @@
-# Privacy and security checklist (backend, Phases 1–6)
+# Privacy and security checklist (backend, Phases 1–7)
 
 | Area | Status |
 |---|---|
@@ -14,7 +14,9 @@
 | Private S3 bucket with signed, expiring media URLs (configuration) | ✅ (needs production bucket) |
 | Account deletion: user, posts, media files, comments, likes, follows, notifications removed | ✅ |
 | Reports filed by a deleted user stay for moderation, with the reporter set to null | ✅ by design |
-| Data export endpoint | ⏳ Phase 7 |
+| Data export ("Download your data"): password re-entry, a ZIP built in the background, a signed short-lived link, deleted after 7 days or when the account is deleted | ✅ |
+| Exports leave out other people's messages, internal moderation notes, reporters and device push tokens | ✅ |
+| Account deletion repairs counters on other people's content and hands community ownership to the next most senior member | ✅ |
 | Malware scanning of uploads | ⏳ needs a provider |
 | Moderation appeals: one per decision within 30 days, reviewed by a different moderator; suspended people can appeal without signing in | ✅ |
 | Expired stories never served; media purged within 15 minutes of expiry | ✅ |
@@ -59,4 +61,11 @@
 | Lives aren't recorded (stated on every session); live chat is deleted 30 days after the live ends | ✅ |
 | Hosts can remove viewers and delete chat; blocked users can't see or join each other's lives | ✅ |
 | Live provider data processing (LiveKit Cloud, if used) needs disclosure in the privacy policy | ⏳ legal copy |
-| Age-appropriate safeguards (age gate, teen defaults) | ⏳ Phase 7 (needs a date-of-birth policy) |
+| Date of birth required at sign-up; under 13 refused and nothing stored; birth date never shown to others | ✅ |
+| Teens (13–17): private by default, messages only from people they follow, live at 16+, no AURI (18+); all limits configurable per market | ✅ |
+| Accounts from before age collection are `unknown` until they add a birth date (treated as adults; see ADR-026) | ⚠️ policy decision |
+| Self-declared age only; no age verification or estimation | ⏳ needs a provider and policy |
+| Error tracking (Sentry) is optional and sends no request bodies, cookies, query strings, user details or AI prompts/replies; signed tokens are scrubbed from URLs | ✅ |
+| Metrics are labelled by route name, never raw paths or user ids, and served only with a bearer token | ✅ |
+| API schema and docs are staff-only in production | ✅ |
+| Encrypted, checksummed database backups with a tested restore (`scripts/restore_drill.sh`) | ✅ (needs a backup bucket) |

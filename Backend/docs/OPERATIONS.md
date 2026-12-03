@@ -1,0 +1,84 @@
+# Operations runbook (backend)
+
+## Monitoring
+
+**Health.** `GET /api/v1/health/live/` (process up) and `GET /api/v1/health/ready/` (Postgres and Redis reachable; 503 otherwise). Point the load balancer at `ready`.
+
+**Metrics.** `GET /metrics` with `Authorization: Bearer $METRICS_TOKEN` when `METRICS_ENABLED=true`. With several uvicorn workers set `PROMETHEUS_MULTIPROC_DIR` to an empty directory that's cleared when the container starts.
+
+| Metric | Labels |
+|---|---|
+| `vyra_http_requests_total` | `method`, `route` (URL name, never the raw path), `status` |
+| `vyra_http_request_duration_seconds` | `method`, `route` |
+
+Suggested alerts:
+
+| Alert | Condition |
+|---|---|
+| Error rate | 5xx > 1% of requests for 5 minutes |
+| Latency | p95 of `vyra_http_request_duration_seconds` > 1 s for 10 minutes (reads should sit well under 500 ms) |
+| Readiness | any instance failing `health/ready` for 2 minutes |
+| Celery | queue length growing for 15 minutes, or no beat heartbeat (e.g. no `expire_data_exports` run in 25 h) |
+| AI budget | AURI 429/503 rate rising (quota or global budget reached) |
+| Database | connections > 80% of max, disk > 80%, replication lag |
+
+**Errors.** Sentry when `SENTRY_DSN` is set. Events carry the release (`APP_RELEASE`), environment and request id, and no personal data (ADR-028). Logs are one line per event (`LOG_FORMAT=json` in production) with `request_id`, which is also returned in the `X-Request-ID` header; ask users for it when they report a problem.
+
+## After a deploy
+
+1. `health/ready` is 200 on every instance.
+2. Sentry: no new issue types for the release.
+3. Dashboards: 5xx rate and p95 latency back to their usual level.
+4. A test account can sign in, load the feed, send a message and receive a push.
+
+## Backups and restore
+
+- **Primary:** the managed database's point-in-time recovery (keep at least 7 days).
+- **Second copy:** `scripts/backup_db.sh` daily from a scheduled job, with `BACKUP_S3_URI` pointing at a versioned, encrypted bucket in a different account or region. Keep 30 daily and 12 monthly copies (bucket lifecycle rule).
+- **Media:** S3 versioning (and cross-region replication if required). Media isn't in the database dumps.
+- **Restore drill:** monthly, run `scripts/restore_drill.sh` against a staging or restore server (`DRILL_STRICT=0` if the source is taking writes). Record the date and duration; the drill proves the dumps are usable and tells you how long a restore takes.
+
+Restoring production (data loss or corruption):
+
+1. Declare an incident. Put the API in maintenance (scale API, workers and beat to zero).
+2. Prefer point-in-time recovery to just before the problem. Otherwise pick the dump: `aws s3 cp s3://.../vyra-<stamp>.dump .` plus its `.sha256`.
+3. `PGDATABASE=vyra RESTORE_CONFIRM=vyra scripts/restore_db.sh vyra-<stamp>.dump` (checksum verified; one transaction).
+4. `python manage.py migrate` with the image that matches the dump's schema, then roll forward.
+5. Bring back beat last. Everything written after the backup is lost; say so in the incident notes.
+
+## Rotating secrets
+
+| Secret | How | Effect |
+|---|---|---|
+| `JWT_SIGNING_KEY` | Set a new value, redeploy | Every access and refresh token becomes invalid: everyone signs in again. Do it after a suspected leak. |
+| `DJANGO_SECRET_KEY` | Set a new value, redeploy | Password-reset links, signed download and export links and admin sessions stop working. JWTs are unaffected when `JWT_SIGNING_KEY` is separate. |
+| `METRICS_TOKEN` | Update the API and Prometheus together | Scrapes fail in between. |
+| `TURN_SECRET` | Update coturn and the API together | Calls in setup fail during the switch; credentials are short-lived. |
+| `LIVEKIT_API_SECRET`, `ANTHROPIC_API_KEY`, FCM service account, SMTP, S3 keys | Create the new credential at the provider, deploy it, then revoke the old one | No downtime when done in that order. |
+| Database password | Add the new password (or user), deploy, then remove the old one | — |
+
+Signing out one person (lost phone): staff can suspend and lift, or the person uses "Sign out everywhere" (`auth/logout-all/`), which also changes their session version.
+
+## Common incidents
+
+| Symptom | Check |
+|---|---|
+| 503 `ai_unavailable` from AURI | `AURI_PROVIDER`/key; provider status page; global budget reached (`AURI_GLOBAL_DAILY_TOKENS`) |
+| 503 `live_unavailable` | `LIVE_PROVIDER`, `LIVEKIT_*`, LiveKit status |
+| Videos stuck "processing" | Worker running? ffmpeg present? Queue length; worker `/tmp` disk |
+| No pushes | `PUSH_PROVIDER=fcm`, service account, worker logs for `push_` lines |
+| Everyone getting 429 | A proxy not forwarding the client IP (`--proxy-headers`, load balancer `X-Forwarded-For`), or Redis cleared and refilled by a retry storm |
+| Exports never ready | Worker logs `data_export_failed` (the export row shows the exception type only) |
+| Scheduled jobs running twice | More than one beat process |
+
+## Load testing (staging only)
+
+```
+LOADTEST_PASSWORD=... python manage.py seed_loadtest --users 200 --staging
+pip install -r requirements/load.txt
+LOADTEST_PASSWORD=... LOADTEST_USERS=200 locust -f loadtest/locustfile.py --host https://staging... \
+    --users 200 --spawn-rate 10 --run-time 10m --headless
+python manage.py seed_loadtest --delete --staging
+```
+
+Raise `THROTTLE_LOGIN` (and `THROTTLE_USER`) on staging for the run, since every simulated user comes from one IP. Targets: p95 < 500 ms for reads, < 1 s for writes, error rate < 1%. A local smoke run (50 users, laptop, Docker Postgres) on 2026-12-04 had 0 failures and a 49 ms overall p95; that checks the script, not capacity.

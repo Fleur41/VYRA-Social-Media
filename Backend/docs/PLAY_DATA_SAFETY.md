@@ -1,0 +1,60 @@
+# Google Play data safety: backend checklist
+
+This is the backend's half of the Play Console "Data safety" form. The final answers also depend on the Android app and every SDK it ships (for example Firebase Messaging and Crashlytics, if used), so review this again when the app exists and before submitting. It isn't legal advice.
+
+Play's definitions that matter here:
+- **Collected** = sent off the device to our servers. Data processed only on the device, or processed ephemerally and not stored, isn't "collected".
+- **Shared** = transferred to a third party. Processors acting for us (service providers) and transfers the user starts and expects (posting publicly) don't count as sharing.
+
+## Data collected
+
+| Play category → type | What VYRA stores | Required? | Purposes |
+|---|---|---|---|
+| Personal info → Name | Display name | Optional | App functionality |
+| Personal info → Email address | Account email | Required | Account management, app functionality (password reset) |
+| Personal info → User IDs | Username, account id | Required | App functionality, account management |
+| Personal info → Other info | Date of birth (age rules only, never shown); bio, website | DOB required; others optional | App functionality (age safeguards), account management |
+| Location → Approximate location | Only free text the user types (profile location, post place name, listing city); no GPS or coordinates | Optional | App functionality. *Decision:* free text may be declared as "Other info" instead; confirm with the Play guidance at submission. |
+| Messages → Other in-app messages | Direct and group messages, community posts and comments, live chat | Optional | App functionality |
+| Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images) | Optional | App functionality |
+| Audio files → Voice or sound recordings; Other audio | Voice notes; original audio from reels | Optional | App functionality |
+| Files and docs | Message attachments (documents) | Optional | App functionality |
+| App activity → App interactions | Likes, saves, follows, story views, downloads log, mission progress | Optional | App functionality, personalization (only with personalization on) |
+| App activity → Other user-generated content | Posts, comments, opportunities, AURI conversations (deleted after 24 h if history is off) | Optional | App functionality |
+| App activity → In-app search history | Not stored (search runs per request) | — | Not collected |
+| App info and performance → Crash logs, Diagnostics | Server-side error reports (Sentry) without personal data; plus whatever the Android crash SDK sends | — | Analytics (stability) |
+| Device or other IDs | FCM push token, platform, app version, locale | Optional (push) | App functionality (notifications) |
+| Contacts, Calendar, Financial info, Health and fitness, Web browsing | Not collected | — | — |
+
+Calls: audio and video go peer-to-peer (or through TURN) and are never stored; call metadata (who, when, status) is stored. Live video goes through the SFU and isn't recorded.
+
+## Service providers (processors, not "sharing")
+
+| Provider | Data | When |
+|---|---|---|
+| Anthropic (AURI) | The user's AURI messages and the context shown in `auri/context/` | Only when the user uses AURI (18+) |
+| LiveKit | Live video and participant identity | Only during lives |
+| Translation provider (if configured) | The text the user asked to translate | Only when the user taps translate |
+| Firebase Cloud Messaging | Push token and content-free notification text | When push is on |
+| Sentry (if configured) | Error details without personal data | On server errors |
+| Cloud host, database, object storage, email | Everything above, as our infrastructure | Always |
+
+All of these need to be named in the privacy policy.
+
+## Security practices (form answers)
+
+| Question | Answer | Notes |
+|---|---|---|
+| Data encrypted in transit | Yes | HTTPS/WSS only; HSTS in production |
+| Users can request data deletion | Yes | In app: Settings → Delete account (`POST me/delete/`). Play also requires a **web link** for deletion requests: ⏳ not built yet (a page that signs in and calls the same endpoint, or a request form handled by support) |
+| Users can download their data | Yes (not a form question, but say it in the policy) | `me/export/` |
+| Committed to Play Families policy | Not applicable unless targeting children. VYRA's minimum age is 13; declare the target audience as 13+ and describe the teen safeguards (private by default, messages only from people they follow, live 16+, AURI 18+) |
+| Independent security review | No (optional) | |
+
+## Before submitting
+
+- [ ] Re-check every row against the Android app's manifest and SDK list
+- [ ] Web account-deletion page live and linked in the Play Console
+- [ ] Privacy policy URL live, matching this table and naming the providers
+- [ ] Target audience and content questionnaire (13+, user-generated content, messaging, live)
+- [ ] UGC policy: in-app reporting (posts, comments, users, communities, lives, listings, AURI replies), blocking, and the moderation queue are all in place ✅

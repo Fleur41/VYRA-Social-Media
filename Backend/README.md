@@ -5,12 +5,15 @@
 - **API reference:** [`docs/API.md`](docs/API.md). The live Swagger UI is at `/api/v1/docs/`.
 - **Architecture decisions:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **Privacy checklist:** [`docs/PRIVACY.md`](docs/PRIVACY.md)
+- **Deployment plan:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); **runbook** (monitoring, backups, secret rotation): [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+- **Google Play data safety:** [`docs/PLAY_DATA_SAFETY.md`](docs/PLAY_DATA_SAFETY.md)
 
 ## Layout
 ```
 Backend/
 ├── config/            settings (base/dev/test/prod), urls, celery, wsgi/asgi
-├── common/            base models, error schema, pagination, validators, health
+├── common/            base models, error schema, pagination, validators, health,
+│                      deploy checks, observability (Sentry, metrics), seed_loadtest
 ├── apps/
 │   ├── accounts/      users, auth/JWT, settings, profiles, security events
 │   ├── social_graph/  follow / requests / block / mute / close friends
@@ -22,9 +25,13 @@ Backend/
 │   ├── stories/       24h stories, tray, viewers, reactions
 │   ├── translation/   provider-agnostic translation, cache, feedback
 │   ├── downloads/     creator-permitted downloads, long-press actions
-│   └── visual_search/ "find similar" (perceptual-hash MVP)
-├── docs/              API.md, ARCHITECTURE.md, PRIVACY.md, openapi.yml
-└── requirements/      base.txt, dev.txt
+│   ├── visual_search/ "find similar" (perceptual-hash MVP)
+│   ├── messaging/, calls/, auri/, missions/, communities/, opportunities/, live/
+│   └── data_export/   "Download your data" ZIP archives
+├── docs/              API, ARCHITECTURE, PRIVACY, DEPLOYMENT, OPERATIONS, PLAY_DATA_SAFETY, openapi.yml
+├── scripts/           backup_db.sh, restore_db.sh, restore_drill.sh
+├── loadtest/          locustfile.py (staging only)
+└── requirements/      base.txt, dev.txt, load.txt
 ```
 
 ## Run locally
@@ -55,7 +62,8 @@ DATABASE_URL=postgres://vyra:vyra@localhost:5433/vyra pytest   # against Postgre
 ruff check . && ruff format --check .
 python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yml
 ```
-CI (`.github/workflows/backend.yml`) runs lint, a migration check, schema validation, tests on PostgreSQL 17 and `pip-audit`.
+CI (`.github/workflows/backend.yml`) runs lint, a migration check, schema validation, tests on PostgreSQL 17, `pip-audit` and `bandit`.
+The suite includes production-settings checks (`check --deploy`), an anonymous-access test over every route, and N+1 query tests for list endpoints.
 
 ## Media processing
 Video processing needs `ffmpeg`/`ffprobe`. They're included in the Docker image; locally, install them with `brew install ffmpeg`.

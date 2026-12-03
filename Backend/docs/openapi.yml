@@ -2991,6 +2991,50 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/me/export/:
+    get:
+      operationId: me_export_retrieve
+      description: Your latest export; 204 if none.
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+          description: ''
+        '204':
+          description: No response body
+    post:
+      operationId: me_export_create
+      description: Download your data. Ask with your password; it's prepared in the
+        background (push when ready).
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExportRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExportRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+          description: ''
   /api/v1/me/follow-requests/:
     get:
       operationId: me_follow_requests_list
@@ -6824,6 +6868,65 @@ components:
       required:
       - login
       - password
+    DataExport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DataExportStatusEnum'
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+          readOnly: true
+        link_expires_in:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - completed_at
+      - created_at
+      - download_url
+      - expires_at
+      - id
+      - link_expires_in
+      - size_bytes
+      - status
+    DataExportStatusEnum:
+      enum:
+      - pending
+      - running
+      - ready
+      - failed
+      - expired
+      type: string
+      description: |-
+        * `pending` - Queued
+        * `running` - Preparing
+        * `ready` - Ready to download
+        * `failed` - Failed
+        * `expired` - Expired
     Device:
       type: object
       properties:
@@ -7040,6 +7143,15 @@ components:
       - reminder_hour_utc
       - reminders_enabled
       - status
+    ExportRequestRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
     FeedbackRequest:
       type: object
       properties:
@@ -7530,7 +7642,12 @@ components:
           type: string
           format: date-time
           readOnly: true
+        age_group:
+          type: string
+          readOnly: true
+          description: teen, adult or unknown (no birth date yet)
       required:
+      - age_group
       - avatar_url
       - date_joined
       - email
@@ -9310,6 +9427,11 @@ components:
           maxLength: 80
         is_private:
           type: boolean
+        birth_date:
+          type: string
+          format: date
+          writeOnly: true
+          nullable: true
     PatchedOpportunityWriteRequest:
       type: object
       properties:
@@ -9995,7 +10117,12 @@ components:
           type: string
           default: ''
           maxLength: 50
+        birth_date:
+          type: string
+          format: date
+          description: Used only for age rules; never shown to others.
       required:
+      - birth_date
       - email
       - password
       - username
@@ -10467,6 +10594,9 @@ components:
           description: False when AI is not configured on the server.
         enabled_for_you:
           type: boolean
+        age_restricted:
+          type: boolean
+          description: True when AURI_MIN_AGE keeps AURI off for this account.
         provider:
           type: string
           nullable: true
@@ -10480,6 +10610,7 @@ components:
         personalization_enabled:
           type: boolean
       required:
+      - age_restricted
       - available
       - enabled_for_you
       - model
