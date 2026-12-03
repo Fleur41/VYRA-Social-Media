@@ -101,7 +101,7 @@
 - A conversation can have only one live call (a DB constraint). Unanswered calls become `missed` after `CALL_RING_SECONDS` (a beat task every 15 seconds).
 - Calls are only possible in accepted chats: no cold calls from message requests.
 - TURN credentials follow the coturn REST scheme (HMAC of `expiry:user_id`) and are short-lived. Without TURN, `turn_configured: false` tells the app that calls may fail on some networks. We don't pretend otherwise.
-- Group calls use a mesh of up to `CALL_MAX_PARTICIPANTS` (8). Larger calls and live streams need an SFU (for example LiveKit), which will plug in as a provider in a later phase.
+- Group calls use a mesh of up to `CALL_MAX_PARTICIPANTS` (8). Live streams use an SFU through the live provider (ADR-023); moving large group calls onto it is future work.
 
 ## ADR-017: AURI behind a provider adapter; Claude by default when configured
 - `AURI_PROVIDER` can be `disabled` (the default; it returns an honest 503 and stores nothing), `anthropic`, or `fake` (dev and tests only, guarded by `ALLOW_FAKE_PROVIDERS`; replies are labelled "[demo AURI]").
@@ -130,9 +130,42 @@
 - Suggestions match the user's selected interests, and only when personalization is on. The response says why (`matched_interests`) and whether it was personalized.
 - Reminders are opt-in, sent at most once a day at the chosen UTC hour (an hourly beat task), and contain only template text.
 
+## ADR-021: Communities moderate themselves, with an audit trail
+- `Membership` holds role (`owner`, `admin`, `moderator`, `member`) and status (`active`, `pending`, `banned`). A DB constraint allows one owner per community.
+- Everyone acts only on people below their own role, and can only grant roles below their own. Ownership moves only through an explicit transfer.
+- Moderator removals hide posts and comments (`removed_at`) instead of deleting them, so they can be restored. Authors delete their own content for real.
+- Every moderator action is written to `ModLogEntry`, which the community's moderators can read.
+- Private communities can be found by name, but posts, members and community lives are for active members only.
+- Platform moderation sits above this: VYRA staff can suspend a whole community (ADR-024).
+
+## ADR-022: Opportunities show provenance and are screened for scams
+- There's no job kind. Listings are collaborations, projects, learning events, meetups, creator partnerships and volunteering, and VYRA never claims to verify them.
+- Every listing shows who's behind it (account age, verification, community, link domain) next to a fixed safety notice. External links must use https.
+- A conservative regex check (`opportunities/safety.py`) looks for fees to apply, untraceable payments, requests for credentials and guaranteed income. A match holds the listing as `under_review` and files an automatic report through a signal in the same transaction. Staff then publish it (dismiss) or remove it. Editing out the trigger words doesn't release a held listing.
+- Responses are a short note only the organizer sees. Reminders are opt-in, one per saved listing, and contain only the title.
+
+## ADR-023: Live streaming through an SFU provider
+- `LIVE_PROVIDER` can be `disabled` (the default: an honest 503 and no state change), `livekit`, or `fake` (dev and tests only).
+- LiveKit access tokens are HS256 JWTs signed with the API secret. Hosts get `canPublish`; viewers subscribe only. `canPublishData` is off because chat goes through the VYRA API, where it's rate limited, stored and moderated. Tokens are short-lived (`LIVE_TOKEN_TTL_SECONDS`) and only needed to connect.
+- Room admin calls (`DeleteRoom` when a live ends, `RemoveParticipant` when a host removes a viewer) go through LiveKit's Twirp API after commit. They're best effort: failures are logged, and a removed viewer can't get a new token anyway.
+- The audience rules match posts (a private host's `public` live is for followers), plus `community` lives for active members. Blocked users and removed viewers get a 404.
+- One live per host (a DB constraint). Lives end after `LIVE_MAX_HOURS`; scheduled lives that never start end a day later (a beat task every 5 minutes).
+- Lives aren't recorded, and the API says so on every session. Chat is deleted `LIVE_CHAT_RETENTION_DAYS` (30) after a live ends. Recording through LiveKit Egress would need consent copy and storage rules first.
+- Live events go to the host and current viewers through the per-user socket groups. That is fine for small and medium audiences. Very large lives should move chat to a dedicated broadcast group or LiveKit data channels.
+
+## ADR-024: Platform moderation queue, enforcement and appeals
+- Reports cover posts, comments, accounts, communities and their posts and comments, lives and live chat, opportunities, and AURI replies. AURI feedback `report` files one automatically.
+- Each report stores `target_type`, `target_id` and a `content_snapshot` of the text when it was reported, so the evidence survives edits and deletion. Snapshots are cleared `MODERATION_SNAPSHOT_RETENTION_DAYS` (90) after resolution. For AURI, only the reply is captured, never the user's prompt.
+- The staff queue (`is_staff` or `moderation.review_report`) never shows who reported something. A decision resolves every open report on the same target.
+- Enforcement is a `ModerationAction`: `remove_content` (reversible hiding through `removed_at` on posts and comments, removal for listings, suspension for communities), `warn`, `suspend`, `end_live`. The affected person sees the decision, the moderator's note and the removed text in `me/moderation/`, but never internal notes or reporters.
+- Suspension sets `is_active = false`, which every content query already honours, so the account's content disappears. It also revokes every session and ends any live. Suspensions can be temporary (a beat task lifts them) or last until lifted. Staff accounts can't be suspended from the queue.
+- Appeals: one per decision, within `MODERATION_APPEAL_DAYS`. A different moderator must decide; overturning restores the content or lifts the suspension. Suspended people can't sign in, so the public `moderation/suspension/` endpoints accept their password to show the decision and take an appeal, and login answers `account_suspended` only when the password is right.
+- Pushes about decisions carry no content ("There's an update about your account").
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.
 - `CONN_MAX_AGE` keeps database connections open between requests. Add PgBouncer at scale.
 - WebSockets run on uvicorn workers with the Redis channel layer. Scale socket servers horizontally; the per-user groups work across instances.
-- Call media is peer-to-peer (or TURN). Live streams and large group calls will need an SFU, not Django.
+- Call media is peer-to-peer (or TURN). Live video runs on the SFU (LiveKit), which scales separately from Django; Django only issues tokens and stores metadata.
+- Live chat fan-out goes per viewer through the socket groups (ADR-023). Move to a broadcast group per live for very large audiences.

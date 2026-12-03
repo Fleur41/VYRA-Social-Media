@@ -1,6 +1,6 @@
 # VYRA: implementation status
 
-_Last updated: 2026-12-03 (Phase 5 backend)_
+_Last updated: 2026-12-04 (Phase 6 backend)_
 
 ## Backend (Django REST Framework), `Backend/`
 
@@ -53,6 +53,14 @@ _Last updated: 2026-12-03 (Phase 5 backend)_
 - Story reactions expanded to 24 emoji
 - 199 tests passing on PostgreSQL 17 and on SQLite; verified in Docker (uvicorn SSE, migrations, beat tasks)
 
+### ✅ Phase 6: communities, opportunities, live and moderation (backend)
+- Communities: discovery (search, topics), public and private (join requests), roles (owner, admin, moderator, member) with a strict hierarchy, ownership transfer, remove and ban, posts, comments, pins, reversible moderator removals and a per-community mod log
+- Opportunities and events: six kinds (no job listings), provenance on every listing, a safety notice, https-only links, IANA time zones, search filters, saves with opt-in reminders, responses only the organizer sees, and a scam-pattern check that holds listings for staff review
+- Live: provider adapter (`disabled` by default, `livekit`, labelled `fake` for tests) with short-lived JWTs (viewers can't publish), audiences (public, followers, community), host controls (remove viewers, delete chat, chat on/off), live chat over the socket, auto-end, a not-recorded notice and 30-day chat retention
+- Moderation: reports for every new target plus AURI replies (feedback `report` now reaches the queue), content snapshots with 90-day retention, a staff queue with claim and group resolution, enforcement (remove content, warn, suspend, end live), appeals reviewed by a different moderator, and suspension status and appeals without signing in
+- Posts and comments can be hidden by moderators (`removed_at`) and restored on appeal
+- 238 tests passing on PostgreSQL 17 and on SQLite
+
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
@@ -61,12 +69,14 @@ _Last updated: 2026-12-03 (Phase 5 backend)_
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification and data export aren't built yet.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
-- Reported AURI replies aren't in a moderator queue yet (Phase 6).
+- Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded, and followers aren't notified when someone goes live.
+- Communities don't send notifications (join approvals, new posts) yet, and community posts are text plus a link (no media).
+- The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
+- Moderation has no automatic content classifiers (images, text toxicity) and no age-appropriate safeguards yet.
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - Feeds (home, reels) are ordered by recency only.
 
 ### ⏭ Next
-- Phase 6: communities, events and opportunities, live streaming via a provider/SFU, moderation (including the AURI report queue)
 - Phase 7: production hardening (load and security tests, monitoring, backups, data export)
 
 ## Android: `Mobile/`

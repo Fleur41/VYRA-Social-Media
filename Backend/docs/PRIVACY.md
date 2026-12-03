@@ -1,4 +1,4 @@
-# Privacy and security checklist (backend, Phases 1–5)
+# Privacy and security checklist (backend, Phases 1–6)
 
 | Area | Status |
 |---|---|
@@ -16,7 +16,7 @@
 | Reports filed by a deleted user stay for moderation, with the reporter set to null | ✅ by design |
 | Data export endpoint | ⏳ Phase 7 |
 | Malware scanning of uploads | ⏳ needs a provider |
-| Moderation appeals | ⏳ Phase 6 |
+| Moderation appeals: one per decision within 30 days, reviewed by a different moderator; suspended people can appeal without signing in | ✅ |
 | Expired stories never served; media purged within 15 minutes of expiry | ✅ |
 | Story viewer lists and view counts visible only to the author | ✅ |
 | Downloads only with creator permission, through expiring links, with an audit log | ✅ |
@@ -43,6 +43,20 @@
 | AURI history: users can clear or delete it; with `auri_save_history` off, conversations are deleted 24 hours after the last activity | ✅ |
 | AI logs and admin hold ids, statuses and token counts only, never prompt or reply text | ✅ |
 | AI quotas per user, a global daily budget and a rate limit; the provider key stays on the server | ✅ |
-| AURI replies can be reported (feedback `report`) for review | ✅ (moderator review queue: Phase 6) |
+| AURI replies can be reported (feedback `report`) and land in the staff queue; only the reply is captured, never the prompt | ✅ |
 | Missions: progress comes only from real activity; reminders are opt-in and contain no private content | ✅ |
 | Prompts and replies are sent to the configured AI provider (Anthropic) for processing; this needs disclosure in the privacy policy | ⏳ legal copy |
+| Reports never reveal the reporter, to the reported person or in the staff queue | ✅ |
+| Reported text is snapshotted as evidence and cleared 90 days after the report is resolved | ✅ |
+| Moderation decisions are shown to the affected person with the reason; internal notes stay with staff; pushes carry no content | ✅ |
+| Suspension signs out every device, hides the account's content and ends its live; staff can't be suspended from the queue | ✅ |
+| Community moderators act only on people below their role; every action is in the community mod log | ✅ |
+| Private communities: posts, members and community lives are members-only | ✅ |
+| Opportunities show who posted them, carry a safety notice and never promise employment; scam-pattern listings are held for review | ✅ |
+| Opportunity responses are visible only to the organizer; reminders are opt-in and contain only the title | ✅ |
+| Location on listings is optional, coarse free text; no coordinates | ✅ |
+| Live video goes through the media server (SFU), never Django; tokens are short-lived and viewers can't publish | ✅ |
+| Lives aren't recorded (stated on every session); live chat is deleted 30 days after the live ends | ✅ |
+| Hosts can remove viewers and delete chat; blocked users can't see or join each other's lives | ✅ |
+| Live provider data processing (LiveKit Cloud, if used) needs disclosure in the privacy policy | ⏳ legal copy |
+| Age-appropriate safeguards (age gate, teen defaults) | ⏳ Phase 7 (needs a date-of-birth policy) |

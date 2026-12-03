@@ -12,7 +12,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 - **IDs** are UUIDs. Users are addressed by `username` in URLs.
 - Hidden or unauthorized resources return **404** (never reveal private content exists); disallowed actions on visible resources return **403**.
 - Every response carries `X-Request-ID` (send your own to correlate client logs).
-- Rate limited (429): login/refresh 10/min, register 5/min, password reset 5/h, uploads 30/h, comments 60/min, follows 60/min, reports 20/h, translation 60/h, downloads 30/h, visual search 30/h.
+- Rate limited (429): login/refresh 10/min, register 5/min, password reset 5/h, uploads 30/h, comments 60/min, follows 60/min, reports 20/h, translation 60/h, downloads 30/h, visual search 30/h, communities 10/day, community posts 30/h, opportunities 10/day, opportunity responses 30/h, lives 20/day, live chat 30/min.
 
 ## Health — `common/health.py`
 | Method | Path | Notes |
@@ -97,7 +97,23 @@ Visibility: `public` (everyone, or followers if the account is private), `follow
 ## Moderation — `apps/moderation`
 | Method | Path | Notes |
 |---|---|---|
-| GET / POST | `reports/` | POST `target_type (post/comment/user), target_id (uuid or username), reason, details?` |
+| GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only). Reporting the same open target twice returns the first report. 400 if you can't see the target |
+| GET | `me/moderation/` | decisions about my account or content: `kind, reason, note, content, expires_at, reversed_at, appeal, can_appeal` (never who reported) |
+| POST | `me/moderation/{action_id}/appeal/` | `{message}`; once per decision, within `MODERATION_APPEAL_DAYS` (30); 409 otherwise |
+| POST | `moderation/suspension/` | **public**, `{login, password}` → `{suspended, action}`; 404 if the details don't match a suspended account. Throttle: `auth_login` |
+| POST | `moderation/suspension/appeal/` | **public**, `{login, password, message}` → 201 |
+
+A suspended account's login returns `403 account_suspended` (only with the right password).
+
+### Staff queue (`is_staff` or the `moderation.review_report` permission; 403 otherwise)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `moderation/queue/?status=&target_type=&reason=` | oldest first; default `open` + `reviewing`. Items carry `content_snapshot`, `reported_user`, `open_reports_on_target`, `prior_actions_against_user`, `target_exists`; never the reporter |
+| GET | `moderation/queue/{id}/` | |
+| POST | `moderation/queue/{id}/claim/` | → `reviewing`, assigned to you |
+| POST | `moderation/queue/{id}/resolve/` | `{decision, note?, internal_note?, suspend_days?}` → `{report, action}`. Decisions: `dismiss` (also publishes a listing held by the scam check), `confirm` (right, but nothing to enforce, e.g. AURI replies), `remove_content`, `warn`, `suspend` (signs out every device; empty `suspend_days` = until lifted; not for staff), `end_live`. Resolves every open report on the same target; 409 if already resolved |
+| GET | `moderation/appeals/?status=open` | with the original decision and its internal note |
+| POST | `moderation/appeals/{id}/decide/` | `{decision: uphold\|overturn, note?}`; overturning restores the content or lifts the suspension. 403 if you made the original decision |
 
 ## Reels — `apps/reels`
 A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, reports and translation use the post endpoints.
@@ -181,6 +197,61 @@ Message translation: `POST translate/ {target_type: "message", target_id, target
 | POST | `calls/{id}/accept/` · `decline/` · `leave/` | `leave` by the caller while ringing gives `missed` |
 | GET | `calls/ice-servers/` | `{ice_servers, turn_configured, ttl_seconds}` for `RTCPeerConnection` |
 
+## Communities — `apps/communities`
+Roles: `owner` > `admin` > `moderator` > `member`. Public communities are readable by everyone; private ones can be found, but posts and members are members-only (403 `Join this community...`).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `communities/?q=&topic=&mine=true` | discover; POST `{slug, name, description?, rules?, topics[≤5]?, visibility: public\|private}` → you're the owner. Throttle: `communities` |
+| GET / PATCH / DELETE | `communities/{slug}/` | `viewer_membership {role, status}` or null. PATCH: admins; making a private community public admits pending requests. DELETE: owner |
+| POST | `communities/{slug}/join/` · `leave/` | public → `active`, private → `pending`; banned → 403; the owner can't leave (409) |
+| GET | `communities/{slug}/members/?role=` | |
+| GET | `communities/{slug}/requests/` | moderators+ |
+| POST | `communities/{slug}/requests/{username}/approve/` · `decline/` | moderators+ |
+| POST | `communities/{slug}/members/{username}/role/` | `{role: admin\|moderator\|member}`; only below your own role |
+| POST | `communities/{slug}/members/{username}/remove/` | `{ban?, reason?}`; moderators+, only people below you |
+| GET / DELETE | `communities/{slug}/bans/` · `bans/{username}/` | list bans · unban |
+| POST | `communities/{slug}/transfer/` | owner: `{username}`; you become an admin |
+| GET | `communities/{slug}/mod-log/` | moderators+: every moderation action |
+| GET / POST | `communities/{slug}/posts/?include_removed=` | members post `{body, link_url?}`. Throttle: `community_posts` |
+| GET | `communities/{slug}/posts/pinned/` | up to 3 |
+| GET / PATCH / DELETE | `community-posts/{id}/` | edit/delete: the author |
+| POST | `community-posts/{id}/remove/` · `restore/` | moderators+, `{reason?}` |
+| POST / DELETE | `community-posts/{id}/pin/` | moderators+; 409 past 3 pins |
+| GET / POST | `community-posts/{id}/comments/` | oldest first; members comment |
+| DELETE | `community-comments/{id}/` | the author |
+| POST | `community-comments/{id}/remove/` | moderators+ |
+
+## Opportunities and events — `apps/opportunities`
+Kinds: `collaboration, project, learning, event, creator_partnership, volunteer` (no job listings). Each listing carries `provenance {organizer, organizer_joined_at, organizer_verified, community, external_domain}` and a fixed `safety_notice`. Listings whose text matches a scam pattern (fees to apply, untraceable payments, requests for credentials, guaranteed income) are saved as `under_review`, visible only to the organizer, and filed in the staff queue.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `opportunities/` | filters: `q, kind, location_type, topic, community, is_paid, starts_after, starts_before, include_past, status (open\|closed)`. POST `{kind, title, description, topics?, community?, location_type, location_text (unless remote), timezone (IANA), starts_at (events), ends_at?, apply_by?, is_paid, compensation?, external_url (https)?, accessibility_notes?}`. Throttle: `opportunities` |
+| GET / PATCH / DELETE | `opportunities/{id}/` | organizer edits; a held listing stays held after edits |
+| POST | `opportunities/{id}/close/` · `reopen/` | organizer |
+| POST / DELETE | `opportunities/{id}/save/` | `{remind?}`: one push `OPPORTUNITY_REMINDER_LEAD_HOURS` (24) before the deadline, or the start |
+| POST / DELETE | `opportunities/{id}/respond/` | `{message?}`, only the organizer sees it; 409 when closed or past `apply_by`. Throttle: `opportunity_responses` |
+| GET | `opportunities/{id}/responses/` | organizer only |
+| GET | `me/opportunities/` · `me/opportunities/saved/` · `me/opportunities/responses/` | |
+
+## Live — `apps/live`
+Video goes through the media server (LiveKit), never Django. `LIVE_PROVIDER=disabled` (default) gives `503 live_unavailable` on start and join, and nothing changes. Lives aren't recorded; every session carries `recording {recorded: false, chat_retention_days, notice}`. Audiences: `public` (followers only for private accounts), `followers`, `community` (active members).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `lives/?status=live\|scheduled&community=&host=` | POST `{title, audience?, community? (slug, for community lives), scheduled_for?, chat_enabled?}` → `scheduled`. Throttle: `lives` |
+| GET / PATCH / DELETE | `lives/{id}/` | PATCH (host) `{title?, chat_enabled?}`; DELETE cancels a live that hasn't started |
+| POST | `lives/{id}/start/` | host → `{session, credentials {url, token, expires_in}}` (publish). One live per host (409) |
+| POST | `lives/{id}/join/` | → watch-only credentials; 409 unless on air |
+| POST | `lives/{id}/leave/` · `end/` | `end`: host |
+| GET | `lives/{id}/viewers/` | host only |
+| POST | `lives/{id}/viewers/{username}/remove/` | host: kicks them from the room; they can't rejoin |
+| GET / POST | `lives/{id}/comments/` | chat (on air, chat enabled). Throttle: `live_comments` |
+| DELETE | `live-comments/{id}/` | author or host |
+
+Lives end automatically after `LIVE_MAX_HOURS` (4); scheduled lives that never start end a day later.
+
 ## Real-time — WebSocket `ws(s)://<host>/ws/?token=<access JWT>`
 Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a fresh token).
 
@@ -189,7 +260,7 @@ Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a
 | client → server | `{"action":"ping"}` → `pong` |
 | client → server | `{"action":"typing","conversation_id","is_typing"}` (active members only) |
 | client → server | `{"action":"call.signal","call_id","to","signal":"offer\|answer\|ice_candidate","payload":{...}}` |
-| server → client | `connected`, `message.new`, `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `error` |
+| server → client | `connected`, `message.new`, `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `live.updated`, `live.comment`, `live.comment_removed`, `live.removed`, `error` |
 
 Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.
 

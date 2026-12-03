@@ -986,6 +986,872 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCommentList'
           description: ''
+  /api/v1/communities/:
+    get:
+      operationId: communities_list
+      description: Discover communities, or create one (you become its owner).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: Only communities you belong to
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search name and description
+      - in: query
+        name: topic
+        schema:
+          type: string
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityList'
+          description: ''
+    post:
+      operationId: communities_create
+      description: Discover communities, or create one (you become its owner).
+      parameters:
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: Only communities you belong to
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search name and description
+      - in: query
+        name: topic
+        schema:
+          type: string
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommunityWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommunityWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+  /api/v1/communities/{slug}/:
+    get:
+      operationId: communities_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+    patch:
+      operationId: communities_partial_update
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+    delete:
+      operationId: communities_destroy
+      description: Owner only. Deletes every post and membership.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communities/{slug}/bans/:
+    get:
+      operationId: communities_bans_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBannedCommunityMemberList'
+          description: ''
+  /api/v1/communities/{slug}/bans/{username}/:
+    delete:
+      operationId: communities_bans_destroy
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communities/{slug}/join/:
+    post:
+      operationId: communities_join_create
+      description: Join a public community, or ask to join a private one (status `pending`).
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+  /api/v1/communities/{slug}/leave/:
+    post:
+      operationId: communities_leave_create
+      description: Leave, or withdraw a pending request. Owners must transfer ownership
+        first.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+  /api/v1/communities/{slug}/members/:
+    get:
+      operationId: communities_members_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - admin
+          - member
+          - moderator
+          - owner
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityMemberList'
+          description: ''
+  /api/v1/communities/{slug}/members/{username}/remove/:
+    post:
+      operationId: communities_members_remove_create
+      description: Remove someone below your role; with `ban`, they can't rejoin until
+        unbanned.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RemoveMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RemoveMemberRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communities/{slug}/members/{username}/role/:
+    post:
+      operationId: communities_members_role_create
+      description: Owners can make admins and moderators; admins can make moderators.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityMember'
+          description: ''
+  /api/v1/communities/{slug}/mod-log/:
+    get:
+      operationId: communities_mod_log_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedModLogEntryList'
+          description: ''
+  /api/v1/communities/{slug}/posts/:
+    get:
+      operationId: communities_posts_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: include_removed
+        schema:
+          type: boolean
+        description: 'Moderators: also list removed posts'
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityPostList'
+          description: ''
+    post:
+      operationId: communities_posts_create
+      parameters:
+      - in: query
+        name: include_removed
+        schema:
+          type: boolean
+        description: 'Moderators: also list removed posts'
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityPostWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommunityPostWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommunityPostWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
+  /api/v1/communities/{slug}/posts/pinned/:
+    get:
+      operationId: communities_posts_pinned_list
+      description: Pinned posts (at most 3), shown above the feed.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommunityPost'
+          description: ''
+  /api/v1/communities/{slug}/requests/:
+    get:
+      operationId: communities_requests_list
+      description: Pending join requests (moderators and above).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityMemberList'
+          description: ''
+  /api/v1/communities/{slug}/requests/{username}/approve/:
+    post:
+      operationId: communities_requests_approve_create
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communities/{slug}/requests/{username}/decline/:
+    post:
+      operationId: communities_requests_decline_create
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communities/{slug}/transfer/:
+    post:
+      operationId: communities_transfer_create
+      description: Hand the community to another member. You stay on as an admin.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+          description: ''
+  /api/v1/community-comments/{comment_id}/:
+    delete:
+      operationId: community_comments_destroy
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/community-comments/{comment_id}/remove/:
+    post:
+      operationId: community_comments_remove_create
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/community-posts/{post_id}/:
+    get:
+      operationId: community_posts_retrieve
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
+    patch:
+      operationId: community_posts_partial_update
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityPostWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityPostWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCommunityPostWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
+    delete:
+      operationId: community_posts_destroy
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/community-posts/{post_id}/comments/:
+    get:
+      operationId: community_posts_comments_list
+      description: Comments, oldest first.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunityCommentList'
+          description: ''
+    post:
+      operationId: community_posts_comments_create
+      description: Comments, oldest first.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityCommentWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommunityCommentWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommunityCommentWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityComment'
+          description: ''
+  /api/v1/community-posts/{post_id}/pin/:
+    post:
+      operationId: community_posts_pin_create
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
+    delete:
+      operationId: community_posts_pin_destroy
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/community-posts/{post_id}/remove/:
+    post:
+      operationId: community_posts_remove_create
+      description: 'Moderators: hide a post from the community. It stays in the mod
+        log and can be restored.'
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
+  /api/v1/community-posts/{post_id}/restore/:
+    post:
+      operationId: community_posts_restore_create
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - communities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+          description: ''
   /api/v1/conversations/:
     get:
       operationId: conversations_list
@@ -1564,6 +2430,395 @@ paths:
                 items:
                   $ref: '#/components/schemas/Language'
           description: ''
+  /api/v1/live-comments/{comment_id}/:
+    delete:
+      operationId: live_comments_destroy
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/lives/:
+    get:
+      operationId: lives_list
+      description: Lives on air now (or coming up), or set one up. Going live is a
+        separate step (start).
+      parameters:
+      - in: query
+        name: community
+        schema:
+          type: string
+        description: Community slug
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: host
+        schema:
+          type: string
+        description: Username
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - live
+          - scheduled
+        description: 'Default: live'
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLiveSessionList'
+          description: ''
+    post:
+      operationId: lives_create
+      description: Lives on air now (or coming up), or set one up. Going live is a
+        separate step (start).
+      parameters:
+      - in: query
+        name: community
+        schema:
+          type: string
+        description: Community slug
+      - in: query
+        name: host
+        schema:
+          type: string
+        description: Username
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - live
+          - scheduled
+        description: 'Default: live'
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiveCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LiveCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LiveCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+          description: ''
+  /api/v1/lives/{session_id}/:
+    get:
+      operationId: lives_retrieve
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+          description: ''
+    patch:
+      operationId: lives_partial_update
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLiveUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLiveUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLiveUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+          description: ''
+    delete:
+      operationId: lives_destroy
+      description: Cancel a live that hasn't started.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/lives/{session_id}/comments/:
+    get:
+      operationId: lives_comments_list
+      description: Live chat, oldest first. New comments also arrive as `live.comment`
+        socket events.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLiveCommentList'
+          description: ''
+    post:
+      operationId: lives_comments_create
+      description: Live chat, oldest first. New comments also arrive as `live.comment`
+        socket events.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiveCommentWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LiveCommentWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LiveCommentWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveComment'
+          description: ''
+  /api/v1/lives/{session_id}/end/:
+    post:
+      operationId: lives_end_create
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+          description: ''
+  /api/v1/lives/{session_id}/join/:
+    post:
+      operationId: lives_join_create
+      description: Watch. Returns watch-only credentials; viewers can't publish audio
+        or video.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveJoin'
+          description: ''
+  /api/v1/lives/{session_id}/leave/:
+    post:
+      operationId: lives_leave_create
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/lives/{session_id}/start/:
+    post:
+      operationId: lives_start_create
+      description: 'Host: go live (or reconnect). Returns publisher credentials for
+        the media server.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveJoin'
+          description: ''
+  /api/v1/lives/{session_id}/viewers/:
+    get:
+      operationId: lives_viewers_list
+      description: 'Host only: who''s watching now.'
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLiveViewerList'
+          description: ''
+  /api/v1/lives/{session_id}/viewers/{username}/remove/:
+    post:
+      operationId: lives_viewers_remove_create
+      description: 'Host: remove someone from this live. They can''t rejoin it.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -1988,6 +3243,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/Enrollment'
           description: ''
+  /api/v1/me/moderation/:
+    get:
+      operationId: me_moderation_list
+      description: Decisions about my account or content, with the reason and whether
+        I can still appeal.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - moderation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMyActionList'
+          description: ''
+  /api/v1/me/moderation/{action_id}/appeal/:
+    post:
+      operationId: me_moderation_appeal_create
+      description: Appeal a decision once, within MODERATION_APPEAL_DAYS. A different
+        moderator reviews it.
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - moderation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppealCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AppealCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AppealCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppealStatus'
+          description: ''
   /api/v1/me/muted/:
     get:
       operationId: me_muted_list
@@ -2014,6 +3333,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedEdgeMutedList'
+          description: ''
+  /api/v1/me/opportunities/:
+    get:
+      operationId: me_opportunities_list
+      description: Listings you organize, in every state (including under review or
+        removed).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOpportunityList'
+          description: ''
+  /api/v1/me/opportunities/responses/:
+    get:
+      operationId: me_opportunities_responses_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMyResponseList'
+          description: ''
+  /api/v1/me/opportunities/saved/:
+    get:
+      operationId: me_opportunities_saved_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSavedOpportunityList'
           description: ''
   /api/v1/me/saved/:
     get:
@@ -2385,6 +3787,281 @@ paths:
               schema:
                 $ref: '#/components/schemas/Suggestions'
           description: ''
+  /api/v1/moderation/appeals/:
+    get:
+      operationId: moderation_appeals_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - open
+          - overturned
+          - upheld
+        description: 'Default: open'
+      tags:
+      - moderation-staff
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStaffAppealList'
+          description: ''
+  /api/v1/moderation/appeals/{appeal_id}/decide/:
+    post:
+      operationId: moderation_appeals_decide_create
+      description: Uphold or overturn. Overturning restores removed content or lifts
+        the suspension.
+      parameters:
+      - in: path
+        name: appeal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - moderation-staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppealDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AppealDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AppealDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAppeal'
+          description: ''
+  /api/v1/moderation/queue/:
+    get:
+      operationId: moderation_queue_list
+      description: The moderation queue, oldest first. Reporters' identities are never
+        included.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: reason
+        schema:
+          type: string
+          enum:
+          - harassment
+          - harmful_ai
+          - hate
+          - impersonation
+          - ip
+          - nudity
+          - other
+          - scam
+          - self_harm
+          - spam
+          - violence
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - actioned
+          - dismissed
+          - open
+          - reviewing
+        description: 'Default: open and reviewing'
+      - in: query
+        name: target_type
+        schema:
+          type: string
+          enum:
+          - auri_message
+          - comment
+          - community
+          - community_comment
+          - community_post
+          - live
+          - live_comment
+          - opportunity
+          - post
+          - user
+      tags:
+      - moderation-staff
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQueueItemList'
+          description: ''
+  /api/v1/moderation/queue/{report_id}/:
+    get:
+      operationId: moderation_queue_retrieve
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - moderation-staff
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueItem'
+          description: ''
+  /api/v1/moderation/queue/{report_id}/claim/:
+    post:
+      operationId: moderation_queue_claim_create
+      description: Mark a report as under review by you, so other moderators skip
+        it.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - moderation-staff
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueItem'
+          description: ''
+  /api/v1/moderation/queue/{report_id}/resolve/:
+    post:
+      operationId: moderation_queue_resolve_create
+      description: Decide a report. `note` is shown to the affected person; `internal_note`
+        stays with staff.
+      parameters:
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - moderation-staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveResult'
+          description: ''
+  /api/v1/moderation/suspension/:
+    post:
+      operationId: moderation_suspension_create
+      description: '**public** – a suspended person can''t sign in; with their password
+        they can see why here.'
+      tags:
+      - moderation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuspensionStatus'
+          description: ''
+  /api/v1/moderation/suspension/appeal/:
+    post:
+      operationId: moderation_suspension_appeal_create
+      description: '**public** – appeal a suspension without signing in.'
+      tags:
+      - moderation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspensionAppealRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SuspensionAppealRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SuspensionAppealRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppealStatus'
+          description: ''
   /api/v1/notifications/:
     get:
       operationId: notifications_list
@@ -2453,6 +4130,419 @@ paths:
               schema:
                 $ref: '#/components/schemas/UnreadCount'
           description: ''
+  /api/v1/opportunities/:
+    get:
+      operationId: opportunities_list
+      description: Find opportunities and events, or post one.
+      parameters:
+      - in: query
+        name: community
+        schema:
+          type: string
+        description: Community slug
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: include_past
+        schema:
+          type: boolean
+      - in: query
+        name: is_paid
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - collaboration
+          - creator_partnership
+          - event
+          - learning
+          - project
+          - volunteer
+      - in: query
+        name: location_type
+        schema:
+          type: string
+          enum:
+          - hybrid
+          - in_person
+          - remote
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: starts_after
+        schema:
+          type: string
+        description: ISO 8601 date-time
+      - in: query
+        name: starts_before
+        schema:
+          type: string
+        description: ISO 8601 date-time
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - open
+        description: 'Default: open'
+      - in: query
+        name: topic
+        schema:
+          type: string
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOpportunityList'
+          description: ''
+    post:
+      operationId: opportunities_create
+      description: Find opportunities and events, or post one.
+      parameters:
+      - in: query
+        name: community
+        schema:
+          type: string
+        description: Community slug
+      - in: query
+        name: include_past
+        schema:
+          type: boolean
+      - in: query
+        name: is_paid
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - collaboration
+          - creator_partnership
+          - event
+          - learning
+          - project
+          - volunteer
+      - in: query
+        name: location_type
+        schema:
+          type: string
+          enum:
+          - hybrid
+          - in_person
+          - remote
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: starts_after
+        schema:
+          type: string
+        description: ISO 8601 date-time
+      - in: query
+        name: starts_before
+        schema:
+          type: string
+        description: ISO 8601 date-time
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - open
+        description: 'Default: open'
+      - in: query
+        name: topic
+        schema:
+          type: string
+      tags:
+      - opportunities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OpportunityWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OpportunityWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+  /api/v1/opportunities/{opportunity_id}/:
+    get:
+      operationId: opportunities_retrieve
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+    patch:
+      operationId: opportunities_partial_update
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOpportunityWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOpportunityWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOpportunityWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+    delete:
+      operationId: opportunities_destroy
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/opportunities/{opportunity_id}/close/:
+    post:
+      operationId: opportunities_close_create
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+  /api/v1/opportunities/{opportunity_id}/reopen/:
+    post:
+      operationId: opportunities_reopen_create
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+  /api/v1/opportunities/{opportunity_id}/respond/:
+    post:
+      operationId: opportunities_respond_create
+      description: Tell the organizer you're interested. Only they see your note.
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RespondRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RespondRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+    delete:
+      operationId: opportunities_respond_destroy
+      description: Withdraw your response.
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/opportunities/{opportunity_id}/responses/:
+    get:
+      operationId: opportunities_responses_list
+      description: 'Organizer only: who responded, with their notes.'
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOpportunityResponseList'
+          description: ''
+  /api/v1/opportunities/{opportunity_id}/save/:
+    post:
+      operationId: opportunities_save_create
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SaveRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+          description: ''
+    delete:
+      operationId: opportunities_save_destroy
+      parameters:
+      - in: path
+        name: opportunity_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - opportunities
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/posts/:
     post:
       operationId: posts_create
@@ -2980,7 +5070,8 @@ paths:
   /api/v1/reports/:
     get:
       operationId: reports_list
-      description: List my reports or report a post, comment or user.
+      description: List my reports or report content or an account. Reporting the
+        same thing twice returns the first report.
       parameters:
       - name: cursor
         required: false
@@ -3007,7 +5098,8 @@ paths:
           description: ''
     post:
       operationId: reports_create
-      description: List my reports or report a post, comment or user.
+      description: List my reports or report content or an account. Reporting the
+        same thing twice returns the first report.
       tags:
       - moderation
       requestBody:
@@ -3619,26 +5711,57 @@ components:
           minLength: 1
       required:
       - password
-    ActionEnum:
-      enum:
-      - save
-      - download_media
-      - download_audio
-      - translate_caption
-      - find_similar
-      - share
-      - report
-      - not_interested
-      type: string
-      description: |-
-        * `save` - save
-        * `download_media` - download_media
-        * `download_audio` - download_audio
-        * `translate_caption` - translate_caption
-        * `find_similar` - find_similar
-        * `share` - share
-        * `report` - report
-        * `not_interested` - not_interested
+    Action:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ModerationActionKindEnum'
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReportReasonEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        reversed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - expires_at
+      - id
+      - kind
+      - note
+      - reason
+      - reversed_at
+      - target_id
+      - target_type
     AddMembersRequest:
       type: object
       properties:
@@ -3651,6 +5774,72 @@ components:
           minItems: 1
       required:
       - usernames
+    AppealCreateRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - message
+    AppealDecisionEnum:
+      enum:
+      - uphold
+      - overturn
+      type: string
+      description: |-
+        * `uphold` - uphold
+        * `overturn` - overturn
+    AppealDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/AppealDecisionEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - decision
+    AppealStatus:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AppealStatusEnum'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        decision_note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - decided_at
+      - decision_note
+      - message
+      - status
+    AppealStatusEnum:
+      enum:
+      - open
+      - upheld
+      - overturned
+      type: string
+      description: |-
+        * `open` - Waiting for review
+        * `upheld` - Decision upheld
+        * `overturned` - Decision overturned
     Attachment:
       type: object
       properties:
@@ -3733,14 +5922,6 @@ components:
           minimum: 0
       required:
       - file
-    AudienceEnum:
-      enum:
-      - followers
-      - close_friends
-      type: string
-      description: |-
-        * `followers` - Followers
-        * `close_friends` - Close friends
     Audio:
       type: object
       properties:
@@ -3992,6 +6173,34 @@ components:
           format: binary
       required:
       - avatar
+    BannedCommunityMember:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/CommunityRoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CommunityMembershipStatusEnum'
+          readOnly: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ban_reason:
+          type: string
+          readOnly: true
+      required:
+      - ban_reason
+      - joined_at
+      - role
+      - status
+      - user
     Call:
       type: object
       properties:
@@ -4212,6 +6421,316 @@ components:
           nullable: true
       required:
       - body
+    Community:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        rules:
+          type: string
+          readOnly: true
+        topics:
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/CommunityVisibilityEnum'
+          readOnly: true
+        member_count:
+          type: integer
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        viewer_membership:
+          allOf:
+          - $ref: '#/components/schemas/ViewerMembership'
+          nullable: true
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - description
+      - id
+      - member_count
+      - name
+      - rules
+      - slug
+      - topics
+      - viewer_membership
+      - visibility
+    CommunityAssignableRoleEnum:
+      enum:
+      - admin
+      - moderator
+      - member
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `moderator` - Moderator
+        * `member` - Member
+    CommunityComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        post_id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - post_id
+    CommunityCommentWriteRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - body
+    CommunityMember:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/CommunityRoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CommunityMembershipStatusEnum'
+          readOnly: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - joined_at
+      - role
+      - status
+      - user
+    CommunityMembershipStatusEnum:
+      enum:
+      - active
+      - pending
+      - banned
+      type: string
+      description: |-
+        * `active` - Member
+        * `pending` - Requested to join
+        * `banned` - Banned
+    CommunityModActionEnum:
+      enum:
+      - approve_member
+      - decline_member
+      - remove_member
+      - ban_member
+      - unban_member
+      - change_role
+      - transfer_ownership
+      - remove_post
+      - restore_post
+      - pin_post
+      - unpin_post
+      - remove_comment
+      - update_settings
+      type: string
+      description: |-
+        * `approve_member` - Approved a join request
+        * `decline_member` - Declined a join request
+        * `remove_member` - Removed a member
+        * `ban_member` - Banned a member
+        * `unban_member` - Lifted a ban
+        * `change_role` - Changed a role
+        * `transfer_ownership` - Transferred ownership
+        * `remove_post` - Removed a post
+        * `restore_post` - Restored a post
+        * `pin_post` - Pinned a post
+        * `unpin_post` - Unpinned a post
+        * `remove_comment` - Removed a comment
+        * `update_settings` - Updated community settings
+    CommunityPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        community:
+          allOf:
+          - $ref: '#/components/schemas/CommunitySummary'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link_url:
+          type: string
+          format: uri
+          readOnly: true
+        is_pinned:
+          type: boolean
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_removed:
+          type: boolean
+          readOnly: true
+        removal_reason:
+          type: string
+          readOnly: true
+      required:
+      - author
+      - body
+      - comment_count
+      - community
+      - created_at
+      - edited_at
+      - id
+      - is_pinned
+      - is_removed
+      - link_url
+      - removal_reason
+    CommunityPostWriteRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        link_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+      required:
+      - body
+    CommunityRoleEnum:
+      enum:
+      - owner
+      - admin
+      - moderator
+      - member
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `admin` - Admin
+        * `moderator` - Moderator
+        * `member` - Member
+    CommunitySummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/CommunityVisibilityEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - slug
+      - visibility
+    CommunityVisibilityEnum:
+      enum:
+      - public
+      - private
+      type: string
+      description: |-
+        * `public` - Public
+        * `private` - Private
+    CommunityWriteRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 500
+        rules:
+          type: string
+          maxLength: 2000
+        topics:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          maxItems: 5
+        visibility:
+          $ref: '#/components/schemas/CommunityVisibilityEnum'
+      required:
+      - name
+      - slug
     Context:
       type: object
       properties:
@@ -4291,6 +6810,20 @@ components:
       description: |-
         * `direct` - Direct
         * `group` - Group
+    CredentialsRequest:
+      type: object
+      properties:
+        login:
+          type: string
+          minLength: 1
+          description: Username or email
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - login
+      - password
     Device:
       type: object
       properties:
@@ -4633,6 +7166,19 @@ components:
           description: Processed in memory and not stored.
       required:
       - image
+    JoinCredentials:
+      type: object
+      properties:
+        url:
+          type: string
+        token:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - expires_in
+      - token
+      - url
     JoinRequest:
       type: object
       properties:
@@ -4717,6 +7263,202 @@ components:
           format: date-time
       required:
       - liked_at
+      - user
+    LiveAudienceEnum:
+      enum:
+      - public
+      - followers
+      - community
+      type: string
+      description: |-
+        * `public` - Everyone
+        * `followers` - Followers
+        * `community` - Community members
+    LiveComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        session_id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - session_id
+    LiveCommentWriteRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - body
+    LiveCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        audience:
+          $ref: '#/components/schemas/LiveAudienceEnum'
+        community:
+          type: string
+          nullable: true
+          minLength: 1
+          pattern: ^[-a-zA-Z0-9_]+$
+        scheduled_for:
+          type: string
+          format: date-time
+          nullable: true
+        chat_enabled:
+          type: boolean
+      required:
+      - title
+    LiveEndReasonEnum:
+      enum:
+      - host
+      - moderator
+      - timeout
+      - not_started
+      type: string
+      description: |-
+        * `host` - Ended by the host
+        * `moderator` - Ended by VYRA moderators
+        * `timeout` - Reached the time limit
+        * `not_started` - Never started
+    LiveJoin:
+      type: object
+      description: The session plus short-lived credentials for the media server.
+      properties:
+        session:
+          $ref: '#/components/schemas/LiveSession'
+        credentials:
+          $ref: '#/components/schemas/JoinCredentials'
+      required:
+      - credentials
+      - session
+    LiveSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        host:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        audience:
+          allOf:
+          - $ref: '#/components/schemas/LiveAudienceEnum'
+          readOnly: true
+        community:
+          allOf:
+          - $ref: '#/components/schemas/CommunitySummary'
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LiveStatusEnum'
+          readOnly: true
+          default: scheduled
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/LiveEndReasonEnum'
+          readOnly: true
+        chat_enabled:
+          type: boolean
+          readOnly: true
+        viewer_count:
+          type: integer
+          readOnly: true
+        peak_viewers:
+          type: integer
+          readOnly: true
+        recording:
+          allOf:
+          - $ref: '#/components/schemas/RecordingNotice'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - audience
+      - chat_enabled
+      - community
+      - created_at
+      - end_reason
+      - ended_at
+      - host
+      - id
+      - peak_viewers
+      - recording
+      - scheduled_for
+      - started_at
+      - status
+      - title
+      - viewer_count
+    LiveStatusEnum:
+      enum:
+      - scheduled
+      - live
+      - ended
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `live` - Live
+        * `ended` - Ended
+    LiveViewer:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - joined_at
       - user
     LoginRequest:
       type: object
@@ -5190,6 +7932,173 @@ components:
       - steps
       - summary
       - title
+    ModLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/CommunityModActionEnum'
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        target_user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+        details:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor
+      - created_at
+      - details
+      - id
+      - reason
+      - target_id
+      - target_user
+    ModerationActionKindEnum:
+      enum:
+      - remove_content
+      - warn
+      - suspend
+      - end_live
+      type: string
+      description: |-
+        * `remove_content` - Content removed
+        * `warn` - Warning
+        * `suspend` - Account suspended
+        * `end_live` - Live ended
+    ModerationDecisionEnum:
+      enum:
+      - dismiss
+      - confirm
+      - remove_content
+      - warn
+      - suspend
+      - end_live
+      type: string
+      description: |-
+        * `dismiss` - dismiss
+        * `confirm` - confirm
+        * `remove_content` - remove_content
+        * `warn` - warn
+        * `suspend` - suspend
+        * `end_live` - end_live
+    MyAction:
+      type: object
+      description: 'A decision about my account or content: never shows who reported
+        it or internal notes.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ModerationActionKindEnum'
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReportReasonEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        reversed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        appeal:
+          allOf:
+          - $ref: '#/components/schemas/AppealStatus'
+          nullable: true
+          readOnly: true
+        can_appeal:
+          type: boolean
+          readOnly: true
+      required:
+      - appeal
+      - can_appeal
+      - content
+      - created_at
+      - expires_at
+      - id
+      - kind
+      - note
+      - reason
+      - reversed_at
+      - target_id
+      - target_type
+    MyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        opportunity:
+          allOf:
+          - $ref: '#/components/schemas/Opportunity'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OpportunityResponseStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - message
+      - opportunity
+      - status
     Notification:
       type: object
       properties:
@@ -5234,6 +8143,265 @@ components:
       - message
       - post_id
       - verb
+    Opportunity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/OpportunityKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        topics:
+          readOnly: true
+        location_type:
+          allOf:
+          - $ref: '#/components/schemas/OpportunityLocationTypeEnum'
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        apply_by:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_paid:
+          type: boolean
+          readOnly: true
+        compensation:
+          type: string
+          readOnly: true
+        external_url:
+          type: string
+          format: uri
+          readOnly: true
+        accessibility_notes:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OpportunityStatusEnum'
+          readOnly: true
+        removal_reason:
+          type: string
+          readOnly: true
+        response_count:
+          type: integer
+          readOnly: true
+        save_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        provenance:
+          allOf:
+          - $ref: '#/components/schemas/Provenance'
+          readOnly: true
+        safety_notice:
+          type: string
+          readOnly: true
+        viewer_saved:
+          type: boolean
+          readOnly: true
+          default: false
+        viewer_responded:
+          type: boolean
+          readOnly: true
+          default: false
+      required:
+      - accessibility_notes
+      - apply_by
+      - compensation
+      - created_at
+      - description
+      - ends_at
+      - external_url
+      - id
+      - is_paid
+      - kind
+      - location_text
+      - location_type
+      - provenance
+      - removal_reason
+      - response_count
+      - safety_notice
+      - save_count
+      - starts_at
+      - status
+      - timezone
+      - title
+      - topics
+      - updated_at
+      - viewer_responded
+      - viewer_saved
+    OpportunityKindEnum:
+      enum:
+      - collaboration
+      - project
+      - learning
+      - event
+      - creator_partnership
+      - volunteer
+      type: string
+      description: |-
+        * `collaboration` - Collaboration
+        * `project` - Project
+        * `learning` - Learning event
+        * `event` - Event or meetup
+        * `creator_partnership` - Creator partnership
+        * `volunteer` - Volunteering
+    OpportunityLocationTypeEnum:
+      enum:
+      - remote
+      - in_person
+      - hybrid
+      type: string
+      description: |-
+        * `remote` - Remote
+        * `in_person` - In person
+        * `hybrid` - Hybrid
+    OpportunityResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OpportunityResponseStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - message
+      - status
+      - user
+    OpportunityResponseStatusEnum:
+      enum:
+      - sent
+      - withdrawn
+      type: string
+      description: |-
+        * `sent` - Sent
+        * `withdrawn` - Withdrawn
+    OpportunityStatusEnum:
+      enum:
+      - open
+      - closed
+      - under_review
+      - removed
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
+        * `under_review` - Waiting for review
+        * `removed` - Removed by moderators
+    OpportunityWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/OpportunityKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        topics:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          maxItems: 5
+        community:
+          type: string
+          writeOnly: true
+          nullable: true
+          minLength: 1
+          pattern: ^[-a-zA-Z0-9_]+$
+        location_type:
+          $ref: '#/components/schemas/OpportunityLocationTypeEnum'
+        location_text:
+          type: string
+          maxLength: 120
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        apply_by:
+          type: string
+          format: date-time
+          nullable: true
+        is_paid:
+          type: boolean
+        compensation:
+          type: string
+          maxLength: 120
+        external_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        accessibility_notes:
+          type: string
+          maxLength: 500
+      required:
+      - description
+      - kind
+      - title
     OriginalPost:
       type: object
       description: The attributed original inside a repost.
@@ -5321,6 +8489,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuriSession'
+    PaginatedBannedCommunityMemberList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BannedCommunityMember'
     PaginatedCallList:
       type: object
       required:
@@ -5359,6 +8546,82 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Comment'
+    PaginatedCommunityCommentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityComment'
+    PaginatedCommunityList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Community'
+    PaginatedCommunityMemberList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityMember'
+    PaginatedCommunityPostList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityPost'
     PaginatedConversationList:
       type: object
       required:
@@ -5511,6 +8774,63 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Liker'
+    PaginatedLiveCommentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveComment'
+    PaginatedLiveSessionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveSession'
+    PaginatedLiveViewerList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveViewer'
     PaginatedMessageList:
       type: object
       required:
@@ -5530,6 +8850,63 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Message'
+    PaginatedModLogEntryList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModLogEntry'
+    PaginatedMyActionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyAction'
+    PaginatedMyResponseList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyResponse'
     PaginatedNotificationList:
       type: object
       required:
@@ -5549,6 +8926,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Notification'
+    PaginatedOpportunityList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Opportunity'
+    PaginatedOpportunityResponseList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunityResponse'
     PaginatedPostList:
       type: object
       required:
@@ -5568,6 +8983,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Post'
+    PaginatedQueueItemList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueItem'
     PaginatedReelList:
       type: object
       required:
@@ -5606,6 +9040,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Report'
+    PaginatedSavedOpportunityList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedOpportunity'
     PaginatedSecurityEventList:
       type: object
       required:
@@ -5625,6 +9078,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SecurityEvent'
+    PaginatedStaffAppealList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAppeal'
     PaginatedStoryList:
       type: object
       required:
@@ -5760,6 +9232,42 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
+    PatchedCommunityPostWriteRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        link_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+    PatchedCommunityUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 500
+        rules:
+          type: string
+          maxLength: 2000
+        topics:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          maxItems: 5
+        visibility:
+          $ref: '#/components/schemas/CommunityVisibilityEnum'
     PatchedGroupUpdateRequest:
       type: object
       properties:
@@ -5767,6 +9275,15 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+    PatchedLiveUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        chat_enabled:
+          type: boolean
     PatchedMeRequest:
       type: object
       properties:
@@ -5793,6 +9310,68 @@ components:
           maxLength: 80
         is_private:
           type: boolean
+    PatchedOpportunityWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/OpportunityKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        topics:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          maxItems: 5
+        community:
+          type: string
+          writeOnly: true
+          nullable: true
+          minLength: 1
+          pattern: ^[-a-zA-Z0-9_]+$
+        location_type:
+          $ref: '#/components/schemas/OpportunityLocationTypeEnum'
+        location_text:
+          type: string
+          maxLength: 120
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        apply_by:
+          type: string
+          format: date-time
+          nullable: true
+        is_paid:
+          type: boolean
+        compensation:
+          type: string
+          maxLength: 120
+        external_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        accessibility_notes:
+          type: string
+          maxLength: 500
     PatchedPostUpdateRequest:
       type: object
       properties:
@@ -5800,7 +9379,7 @@ components:
           type: string
           maxLength: 2200
         visibility:
-          $ref: '#/components/schemas/VisibilityEnum'
+          $ref: '#/components/schemas/PostVisibilityEnum'
         comments_enabled:
           type: boolean
         allow_downloads:
@@ -5904,7 +9483,7 @@ components:
           readOnly: true
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityEnum'
+          - $ref: '#/components/schemas/PostVisibilityEnum'
           readOnly: true
         comments_enabled:
           type: boolean
@@ -5970,7 +9549,7 @@ components:
       type: object
       properties:
         action:
-          $ref: '#/components/schemas/ActionEnum'
+          $ref: '#/components/schemas/PostActionActionEnum'
         enabled:
           type: boolean
         reason:
@@ -5980,6 +9559,26 @@ components:
       - action
       - enabled
       - reason
+    PostActionActionEnum:
+      enum:
+      - save
+      - download_media
+      - download_audio
+      - translate_caption
+      - find_similar
+      - share
+      - report
+      - not_interested
+      type: string
+      description: |-
+        * `save` - save
+        * `download_media` - download_media
+        * `download_audio` - download_audio
+        * `translate_caption` - translate_caption
+        * `find_similar` - find_similar
+        * `share` - share
+        * `report` - report
+        * `not_interested` - not_interested
     PostCreateRequest:
       type: object
       properties:
@@ -5993,7 +9592,7 @@ components:
             format: uuid
           maxItems: 10
         visibility:
-          $ref: '#/components/schemas/VisibilityEnum'
+          $ref: '#/components/schemas/PostVisibilityEnum'
         comments_enabled:
           type: boolean
         allow_downloads:
@@ -6009,6 +9608,16 @@ components:
       description: |-
         * `post` - Post
         * `reel` - Reel
+    PostVisibilityEnum:
+      enum:
+      - public
+      - followers
+      - close_friends
+      type: string
+      description: |-
+        * `public` - Public
+        * `followers` - Followers
+        * `close_friends` - Close friends
     ProcessingStatusEnum:
       enum:
       - pending
@@ -6085,6 +9694,106 @@ components:
       - relationship
       - username
       - website
+    Provenance:
+      type: object
+      properties:
+        organizer:
+          $ref: '#/components/schemas/UserSummary'
+        organizer_joined_at:
+          type: string
+          format: date-time
+        organizer_verified:
+          type: boolean
+        community:
+          allOf:
+          - $ref: '#/components/schemas/CommunitySummary'
+          nullable: true
+        external_domain:
+          type: string
+          nullable: true
+      required:
+      - community
+      - external_domain
+      - organizer
+      - organizer_joined_at
+      - organizer_verified
+    QueueItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReportReasonEnum'
+          readOnly: true
+        details:
+          type: string
+          readOnly: true
+        content_snapshot:
+          type: string
+          readOnly: true
+        is_automatic:
+          type: boolean
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReportStatusEnum'
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          nullable: true
+        reported_user:
+          allOf:
+          - $ref: '#/components/schemas/ReportedUser'
+          readOnly: true
+          nullable: true
+        open_reports_on_target:
+          type: integer
+          readOnly: true
+        prior_actions_against_user:
+          type: integer
+          readOnly: true
+        target_exists:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to
+      - content_snapshot
+      - created_at
+      - details
+      - id
+      - is_automatic
+      - open_reports_on_target
+      - prior_actions_against_user
+      - reason
+      - reported_user
+      - resolved_at
+      - status
+      - target_exists
+      - target_id
+      - target_type
     Reaction:
       type: object
       properties:
@@ -6107,30 +9816,26 @@ components:
           maxLength: 16
       required:
       - emoji
-    ReasonEnum:
-      enum:
-      - spam
-      - harassment
-      - hate
-      - violence
-      - nudity
-      - scam
-      - impersonation
-      - ip
-      - self_harm
-      - other
-      type: string
-      description: |-
-        * `spam` - Spam
-        * `harassment` - Harassment or bullying
-        * `hate` - Hate speech
-        * `violence` - Violence or dangerous content
-        * `nudity` - Nudity or sexual content
-        * `scam` - Scam or fraud
-        * `impersonation` - Impersonation
-        * `ip` - Intellectual property
-        * `self_harm` - Self-harm
-        * `other` - Other
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 200
+    RecordingNotice:
+      type: object
+      properties:
+        recorded:
+          type: boolean
+        chat_retention_days:
+          type: integer
+        notice:
+          type: string
+      required:
+      - chat_retention_days
+      - notice
+      - recorded
     Reel:
       type: object
       properties:
@@ -6166,7 +9871,7 @@ components:
           readOnly: true
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityEnum'
+          - $ref: '#/components/schemas/PostVisibilityEnum'
           readOnly: true
         comments_enabled:
           type: boolean
@@ -6253,7 +9958,7 @@ components:
           default: true
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityEnum'
+          - $ref: '#/components/schemas/PostVisibilityEnum'
           default: public
         comments_enabled:
           type: boolean
@@ -6313,6 +10018,16 @@ components:
       - is_blocked
       - is_close_friend
       - is_muted
+    RemoveMemberRequest:
+      type: object
+      properties:
+        ban:
+          type: boolean
+          default: false
+        reason:
+          type: string
+          default: ''
+          maxLength: 200
     ReplyPreview:
       type: object
       properties:
@@ -6342,14 +10057,24 @@ components:
       - sender
     Report:
       type: object
+      description: What a reporter sees about their own report.
       properties:
         id:
           type: string
           format: uuid
           readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
         reason:
           allOf:
-          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/ReportReasonEnum'
           readOnly: true
         details:
           type: string
@@ -6368,16 +10093,19 @@ components:
       - id
       - reason
       - status
+      - target_id
+      - target_type
     ReportCreateRequest:
       type: object
       properties:
         target_type:
-          $ref: '#/components/schemas/ReportTargetTypeEnum'
+          $ref: '#/components/schemas/ReportCreateTargetTypeEnum'
         target_id:
           type: string
           minLength: 1
+          description: A UUID, or a username when target_type is 'user'
         reason:
-          $ref: '#/components/schemas/ReasonEnum'
+          $ref: '#/components/schemas/ReportReasonEnum'
         details:
           type: string
           default: ''
@@ -6386,6 +10114,56 @@ components:
       - reason
       - target_id
       - target_type
+    ReportCreateTargetTypeEnum:
+      enum:
+      - post
+      - comment
+      - user
+      - community
+      - community_post
+      - community_comment
+      - live
+      - live_comment
+      - opportunity
+      - auri_message
+      type: string
+      description: |-
+        * `post` - post
+        * `comment` - comment
+        * `user` - user
+        * `community` - community
+        * `community_post` - community_post
+        * `community_comment` - community_comment
+        * `live` - live
+        * `live_comment` - live_comment
+        * `opportunity` - opportunity
+        * `auri_message` - auri_message
+    ReportReasonEnum:
+      enum:
+      - spam
+      - harassment
+      - hate
+      - violence
+      - nudity
+      - scam
+      - impersonation
+      - ip
+      - self_harm
+      - harmful_ai
+      - other
+      type: string
+      description: |-
+        * `spam` - Spam
+        * `harassment` - Harassment or bullying
+        * `hate` - Hate speech
+        * `violence` - Violence or dangerous content
+        * `nudity` - Nudity or sexual content
+        * `scam` - Scam or fraud
+        * `impersonation` - Impersonation
+        * `ip` - Intellectual property
+        * `self_harm` - Self-harm
+        * `harmful_ai` - Harmful or wrong AI reply
+        * `other` - Other
     ReportStatusEnum:
       enum:
       - open
@@ -6403,11 +10181,57 @@ components:
       - post
       - comment
       - user
+      - community
+      - community_post
+      - community_comment
+      - live
+      - live_comment
+      - opportunity
+      - auri_message
       type: string
       description: |-
-        * `post` - post
-        * `comment` - comment
-        * `user` - user
+        * `post` - Post
+        * `comment` - Comment
+        * `user` - Account
+        * `community` - Community
+        * `community_post` - Community post
+        * `community_comment` - Community comment
+        * `live` - Live
+        * `live_comment` - Live chat message
+        * `opportunity` - Opportunity
+        * `auri_message` - AURI reply
+    ReportedUser:
+      type: object
+      description: Compact user shape embedded in posts, comments, notifications and
+        lists.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        avatar_url:
+          type: string
+          format: uri
+          readOnly: true
+        is_verified:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - avatar_url
+      - display_name
+      - id
+      - is_active
+      - is_verified
+      - username
     RepostRequest:
       type: object
       properties:
@@ -6415,6 +10239,39 @@ components:
           type: string
           default: ''
           maxLength: 2200
+    ResolveRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/ModerationDecisionEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+        internal_note:
+          type: string
+          default: ''
+          maxLength: 1000
+        suspend_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+          description: Empty = until lifted
+      required:
+      - decision
+    ResolveResult:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/QueueItem'
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Action'
+          nullable: true
+      required:
+      - action
+      - report
     Resource:
       type: object
       properties:
@@ -6426,6 +10283,45 @@ components:
       required:
       - title
       - url
+    RespondRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          default: ''
+          maxLength: 1000
+    RoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/CommunityAssignableRoleEnum'
+      required:
+      - role
+    SaveRequest:
+      type: object
+      properties:
+        remind:
+          type: boolean
+          default: false
+          description: Push a reminder before the deadline or start
+    SavedOpportunity:
+      type: object
+      properties:
+        opportunity:
+          allOf:
+          - $ref: '#/components/schemas/Opportunity'
+          readOnly: true
+        remind:
+          type: boolean
+          readOnly: true
+        saved_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - opportunity
+      - remind
+      - saved_at
     SecurityEvent:
       type: object
       properties:
@@ -6510,6 +10406,47 @@ components:
       - matched_media_id
       - post
       - similarity
+    StaffAppeal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Action'
+          readOnly: true
+        internal_note:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AppealStatusEnum'
+          readOnly: true
+        decision_note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - created_at
+      - decision_note
+      - id
+      - internal_note
+      - message
+      - status
+      - user
     StateEnum:
       enum:
       - invited
@@ -6596,7 +10533,7 @@ components:
           readOnly: true
         audience:
           allOf:
-          - $ref: '#/components/schemas/AudienceEnum'
+          - $ref: '#/components/schemas/StoryAudienceEnum'
           readOnly: true
         allow_reactions:
           type: boolean
@@ -6633,6 +10570,14 @@ components:
       - media_url
       - view_count
       - viewer_has_seen
+    StoryAudienceEnum:
+      enum:
+      - followers
+      - close_friends
+      type: string
+      description: |-
+        * `followers` - Followers
+        * `close_friends` - Close friends
     StoryCreateRequest:
       type: object
       properties:
@@ -6649,7 +10594,7 @@ components:
           maxLength: 500
         audience:
           allOf:
-          - $ref: '#/components/schemas/AudienceEnum'
+          - $ref: '#/components/schemas/StoryAudienceEnum'
           default: followers
         allow_reactions:
           type: boolean
@@ -6735,6 +10680,37 @@ components:
       - explanation
       - personalized
       - results
+    SuspensionAppealRequest:
+      type: object
+      properties:
+        login:
+          type: string
+          minLength: 1
+          description: Username or email
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - login
+      - message
+      - password
+    SuspensionStatus:
+      type: object
+      properties:
+        suspended:
+          type: boolean
+        action:
+          allOf:
+          - $ref: '#/components/schemas/MyAction'
+          nullable: true
+      required:
+      - action
+      - suspended
     ThemeEnum:
       enum:
       - dark
@@ -6769,6 +10745,14 @@ components:
         * `funny` - funny
         * `inspiring` - inspiring
         * `minimal` - minimal
+    TransferRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+      required:
+      - username
     TranslateRequestRequest:
       type: object
       properties:
@@ -7025,16 +11009,16 @@ components:
         * `comment` - commented on your post
         * `reply` - replied to your comment
         * `repost` - reposted your post
-    VisibilityEnum:
-      enum:
-      - public
-      - followers
-      - close_friends
-      type: string
-      description: |-
-        * `public` - Public
-        * `followers` - Followers
-        * `close_friends` - Close friends
+    ViewerMembership:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/CommunityRoleEnum'
+        status:
+          $ref: '#/components/schemas/CommunityMembershipStatusEnum'
+      required:
+      - role
+      - status
     Why:
       type: object
       properties:
