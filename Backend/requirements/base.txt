@@ -23,7 +23,7 @@ uvicorn[standard]==0.55.0
 
 # Push notifications (FCM HTTP v1 service-account auth)
 google-auth==2.63.2
-requests==2.32.5  # google-auth token refresh transport (FCM)
+requests==2.34.2  # google-auth token refresh transport (FCM)
 
 # Background jobs
 celery==5.7.0
@@ -35,3 +35,6 @@ PyJWT==2.15.1  # LiveKit access tokens (also used by simplejwt)
 # Observability (both optional at runtime: off unless configured)
 sentry-sdk==3.0.2
 prometheus-client==0.26.0
+
+# Serves admin static files in production (config/settings/prod.py)
+whitenoise==6.12.0

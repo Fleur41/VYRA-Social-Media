@@ -1,0 +1,2 @@
+# Load testing only (loadtest/locustfile.py); not installed on servers.
+locust==2.48.0
