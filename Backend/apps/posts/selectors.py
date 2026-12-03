@@ -22,11 +22,11 @@ def _visibility_q(viewer, prefix=""):
 
 
 def visible_posts_for(viewer):
-    """All non-archived posts `viewer` is allowed to see (authors' own archive excluded)."""
+    """All non-archived posts `viewer` is allowed to see (own archive and moderator-removed posts excluded)."""
     blocked = blocked_user_ids(viewer)
     original_ok = Q(repost_of__isnull=True) | (
         _visibility_q(viewer, "repost_of__")
-        & Q(repost_of__is_archived=False, repost_of__author__is_active=True)
+        & Q(repost_of__is_archived=False, repost_of__removed_at__isnull=True, repost_of__author__is_active=True)
         & ~Q(repost_of__author_id__in=blocked)
     )
     # Videos still processing (or failed) are only visible to their author.
@@ -37,7 +37,7 @@ def visible_posts_for(viewer):
     if viewer and viewer.is_authenticated:
         not_ready_for_viewer &= ~Q(author=viewer)
     return (
-        Post.objects.filter(is_archived=False, author__is_active=True)
+        Post.objects.filter(is_archived=False, removed_at__isnull=True, author__is_active=True)
         .exclude(author_id__in=blocked)
         .filter(_visibility_q(viewer))
         .exclude(not_ready_for_viewer)

@@ -22,6 +22,8 @@ class Comment(TimeStampedModel):
     body = models.TextField(max_length=1000)
     reply_count = models.PositiveIntegerField(default=0)
     edited_at = models.DateTimeField(null=True, blank=True)
+    # Set when VYRA moderators remove the comment: hidden everywhere, kept for appeals (apps/moderation).
+    removed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [

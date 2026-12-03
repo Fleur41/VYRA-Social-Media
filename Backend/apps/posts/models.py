@@ -45,6 +45,8 @@ class Post(TimeStampedModel):
     hashtags = models.ManyToManyField(Hashtag, blank=True, related_name="posts")
     is_archived = models.BooleanField(default=False)
     edited_at = models.DateTimeField(null=True, blank=True)
+    # Set when VYRA moderators remove the post: hidden everywhere, kept for appeals (apps/moderation).
+    removed_at = models.DateTimeField(null=True, blank=True)
 
     # Denormalised counters, updated atomically with F() in services.
     like_count = models.PositiveIntegerField(default=0)

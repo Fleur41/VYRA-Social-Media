@@ -30,7 +30,7 @@ def get_post_for_viewer(request, post_id, *, include_own_archived=True):
     viewer = request.user
     qs = visible_posts_for(viewer)
     if include_own_archived:
-        own = Post.objects.filter(author=viewer, pk=post_id)
+        own = Post.objects.filter(author=viewer, pk=post_id, removed_at__isnull=True)
         post = with_viewer_state(qs.filter(pk=post_id), viewer).first() or with_viewer_state(own, viewer).first()
     else:
         post = with_viewer_state(qs.filter(pk=post_id), viewer).first()
@@ -159,7 +159,7 @@ class ArchiveView(_PostList):
 
     def base_queryset(self):
         return (
-            Post.objects.filter(author=self.request.user, is_archived=True)
+            Post.objects.filter(author=self.request.user, is_archived=True, removed_at__isnull=True)
             .select_related("author", "repost_of", "repost_of__author")
             .prefetch_related("media", "repost_of__media")
         )

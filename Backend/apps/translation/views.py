@@ -39,7 +39,7 @@ def _source_text(request, source_type, source_id):
             raise NotFound("Message not found.")
         return message.body
     comment = (
-        Comment.objects.filter(pk=source_id, author__is_active=True)
+        Comment.objects.filter(pk=source_id, author__is_active=True, removed_at__isnull=True)
         .exclude(author_id__in=blocked_user_ids(request.user))
         .first()
     )

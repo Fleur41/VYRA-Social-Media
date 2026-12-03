@@ -25,7 +25,7 @@ def with_profile_counts(qs):
 
     accepted = Follow.objects.filter(status=Follow.Status.ACCEPTED)
     return qs.annotate(
-        posts_count=_count_subquery(Post.objects.filter(is_archived=False), "author"),
+        posts_count=_count_subquery(Post.objects.filter(is_archived=False, removed_at__isnull=True), "author"),
         followers_count=_count_subquery(accepted, "following"),
         following_count=_count_subquery(accepted, "follower"),
     )
