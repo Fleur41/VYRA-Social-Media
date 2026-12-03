@@ -1,0 +1,49 @@
+"""
+VYRA-specific production checks, run by `manage.py check --deploy` (CI runs it
+against config.settings.prod; see common/tests/test_deploy_checks.py).
+"""
+
+from django.conf import settings
+from django.core.checks import Error, Tags, Warning, register
+
+PROVIDER_SETTINGS = ("AURI_PROVIDER", "LIVE_PROVIDER", "PUSH_PROVIDER", "TRANSLATION_PROVIDER")
+
+
+@register(Tags.security, deploy=True)
+def check_vyra_deploy(app_configs, **kwargs):
+    issues = []
+    fake = [name for name in PROVIDER_SETTINGS if getattr(settings, name, "") == "fake"]
+    if settings.ALLOW_FAKE_PROVIDERS or fake:
+        issues.append(
+            Error(
+                "Fake providers are enabled.",
+                hint=f"Use real providers or 'disabled' ({', '.join(fake) or 'ALLOW_FAKE_PROVIDERS'}).",
+                id="vyra.E001",
+            )
+        )
+    if settings.METRICS_ENABLED and len(settings.METRICS_TOKEN) < 32:
+        issues.append(Error("METRICS_TOKEN must be at least 32 characters when metrics are on.", id="vyra.E002"))
+    if settings.DEFAULT_FROM_EMAIL.rstrip(">").endswith(".local"):
+        issues.append(Error("DEFAULT_FROM_EMAIL uses a .local address.", id="vyra.E003"))
+    if settings.SIMPLE_JWT["SIGNING_KEY"] == settings.SECRET_KEY:
+        issues.append(
+            Warning(
+                "JWT_SIGNING_KEY is the Django SECRET_KEY.",
+                hint="Set a separate JWT_SIGNING_KEY so either can be rotated on its own (docs/OPERATIONS.md).",
+                id="vyra.W001",
+            )
+        )
+    if not settings.USE_S3:
+        issues.append(
+            Warning(
+                "Media is stored on the local filesystem.",
+                hint="Set USE_S3=true: local media isn't shared between instances or covered by database backups.",
+                id="vyra.W002",
+            )
+        )
+    for alias, cache in settings.CACHES.items():
+        if "locmem" in cache["BACKEND"] or "dummy" in cache["BACKEND"]:
+            issues.append(Error(f"Cache '{alias}' is per-process; throttles and quotas need Redis.", id="vyra.E004"))
+    if "InMemory" in settings.CHANNEL_LAYERS["default"]["BACKEND"]:
+        issues.append(Error("The in-memory channel layer can't deliver across processes.", id="vyra.E005"))
+    return issues

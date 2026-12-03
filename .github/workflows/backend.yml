@@ -35,7 +35,7 @@ jobs:
           cache-dependency-path: Backend/requirements/*.txt
       - name: Install ffmpeg (video processing tests)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: pip install -r requirements/dev.txt pip-audit
+      - run: pip install -r requirements/dev.txt pip-audit bandit==1.9.4
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: Migrations are up to date
@@ -46,3 +46,5 @@ jobs:
         run: pytest
       - name: Dependency vulnerability scan
         run: pip-audit -r requirements/base.txt
+      - name: Static security scan
+        run: bandit -r apps common config -x '*/tests/*,*/migrations/*' -q

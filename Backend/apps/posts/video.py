@@ -8,7 +8,9 @@ storage (S3) is copied to a temp file first, because ffmpeg needs a local path.
 import json
 import os
 import shutil
-import subprocess
+
+# Bandit B404/B603 reviewed: only ffmpeg/ffprobe, fixed argv, no shell, server-created temp paths.
+import subprocess  # nosec B404
 import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -56,7 +58,7 @@ def local_copy(field_file, suffix=""):
 def probe(path):
     cmd = ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", path]
     try:
-        result = subprocess.run(cmd, capture_output=True, timeout=FFPROBE_TIMEOUT, check=True)
+        result = subprocess.run(cmd, capture_output=True, timeout=FFPROBE_TIMEOUT, check=True)  # nosec B603
         data = json.loads(result.stdout)
     except (subprocess.SubprocessError, json.JSONDecodeError) as exc:
         raise VideoProcessingError("File is not a readable video.") from exc
@@ -103,7 +105,7 @@ def extract_thumbnail(path, at_seconds):
         out,
     ]
     try:
-        subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, check=True)
+        subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, check=True)  # nosec B603
         with open(out, "rb") as fh:
             data = fh.read()
     except subprocess.SubprocessError as exc:
@@ -121,7 +123,7 @@ def extract_audio(path):
     os.close(fd)
     cmd = ["ffmpeg", "-v", "error", "-y", "-i", path, "-vn", "-c:a", "aac", "-b:a", "128k", out]
     try:
-        subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, check=True)
+        subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, check=True)  # nosec B603
         with open(out, "rb") as fh:
             return fh.read()
     except subprocess.SubprocessError as exc:

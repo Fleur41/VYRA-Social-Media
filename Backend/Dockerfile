@@ -14,6 +14,10 @@ COPY requirements/ requirements/
 RUN pip install -r requirements/base.txt
 
 COPY . .
+# Admin static files, hashed and compressed for WhiteNoise. Build-time values only: nothing
+# connects to a database or reads secrets here.
+RUN DJANGO_READ_DOT_ENV=false DJANGO_SECRET_KEY=collectstatic-only DATABASE_URL=sqlite:///:memory: \
+    python manage.py collectstatic --noinput --settings=config.settings.prod
 
 RUN useradd --create-home vyra && chown -R vyra /app
 USER vyra
