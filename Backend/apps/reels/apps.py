@@ -7,4 +7,4 @@ class ReelsConfig(AppConfig):
     verbose_name = "Reels"
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import deletion, signals  # noqa: F401  (file cleanup; counter repair on account deletion)

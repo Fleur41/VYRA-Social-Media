@@ -7,4 +7,4 @@ class StoriesConfig(AppConfig):
     verbose_name = "Stories"
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import deletion, signals  # noqa: F401  (file cleanup; counter repair on account deletion)
