@@ -104,3 +104,14 @@ def test_suspended_or_deleted_accounts_cant_download(make_user, client_for, anon
     me.is_active = False
     me.save(update_fields=["is_active"])
     assert anon.get(status["download_url"]).status_code == 404
+
+
+def test_deleting_the_account_deletes_the_archive(make_user, client_for, export_for):
+    me = make_user("me")
+    export_for(me)
+    export = DataExport.objects.get()
+    storage, name = export.file.storage, export.file.name
+    assert storage.exists(name)
+    assert client_for(me).post(f"{API}/me/delete/", PASSWORD).status_code == 204
+    assert not DataExport.objects.exists()
+    assert not storage.exists(name)
