@@ -83,6 +83,11 @@ class UserSettings(models.Model):
         LIGHT = "light", "Light"
         SYSTEM = "system", "System"
 
+    class Audience(models.TextChoices):
+        EVERYONE = "everyone", "Everyone"
+        FOLLOWING = "following", "People you follow"
+        NOBODY = "nobody", "No one"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="settings")
     theme = models.CharField(max_length=10, choices=Theme.choices, default=Theme.DARK)
     # App UI language and content-translation target are separate on purpose.
@@ -98,6 +103,10 @@ class UserSettings(models.Model):
     notify_follows = models.BooleanField(default=True)
     notify_mentions = models.BooleanField(default=True)
     notify_messages = models.BooleanField(default=True)
+    # Who may @mention you or tag you in posts. "following" = accounts you follow.
+    allow_mentions_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
+    allow_tags_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
+    review_tags = models.BooleanField(default=False)  # on -> tags wait for your approval before showing
     # Off -> others don't see when you've read their messages (and you don't see theirs).
     read_receipts_enabled = models.BooleanField(default=True)
     # Who may message you directly: everyone (others' messages land in requests) or nobody new.

@@ -8,6 +8,10 @@ _PREFERENCE_FOR_VERB = {
     Notification.Verb.FOLLOW: "notify_follows",
     Notification.Verb.FOLLOW_REQUEST: "notify_follows",
     Notification.Verb.FOLLOW_ACCEPTED: "notify_follows",
+    Notification.Verb.MENTION: "notify_mentions",
+    Notification.Verb.COMMENT_MENTION: "notify_mentions",
+    Notification.Verb.TAG: "notify_mentions",
+    Notification.Verb.TAG_REQUEST: "notify_mentions",
 }
 
 

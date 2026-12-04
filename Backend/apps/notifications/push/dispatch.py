@@ -15,6 +15,10 @@ _SOCIAL_TEXT = {
     Notification.Verb.COMMENT: "@{actor} commented on your post",
     Notification.Verb.REPLY: "@{actor} replied to your comment",
     Notification.Verb.REPOST: "@{actor} reposted your post",
+    Notification.Verb.MENTION: "@{actor} mentioned you in a post",
+    Notification.Verb.COMMENT_MENTION: "@{actor} mentioned you in a comment",
+    Notification.Verb.TAG: "@{actor} tagged you in a post",
+    Notification.Verb.TAG_REQUEST: "@{actor} wants to tag you in a post",
 }
 
 

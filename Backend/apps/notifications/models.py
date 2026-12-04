@@ -15,6 +15,10 @@ class Notification(TimeStampedModel):
         COMMENT = "comment", "commented on your post"
         REPLY = "reply", "replied to your comment"
         REPOST = "repost", "reposted your post"
+        MENTION = "mention", "mentioned you in a post"
+        COMMENT_MENTION = "comment_mention", "mentioned you in a comment"
+        TAG = "tag", "tagged you in a post"
+        TAG_REQUEST = "tag_request", "wants to tag you in a post"
 
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
