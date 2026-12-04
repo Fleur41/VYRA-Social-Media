@@ -41,7 +41,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 |---|---|---|
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
-| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed |
+| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags` |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | POST | `me/delete/` | `password` → permanent deletion |
 | GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
@@ -72,8 +72,8 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 |---|---|---|
 | POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending` |
 | GET / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / discard an unattached upload |
-| POST | `posts/` | `caption, media_ids[], visibility, comments_enabled, allow_downloads, location_name` (step 2) |
-| GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive |
+| POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
+| GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
 | POST | `posts/{id}/repost/` | `caption?`; only public posts of public accounts |
 | GET | `feed/` | me + people I follow, newest first; muted & hidden excluded |
 | GET | `users/{username}/posts/` | profile grid |
@@ -81,6 +81,8 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | GET | `hashtags/{name}/posts/` | |
 
 Visibility: `public` (everyone, or followers if the account is private), `followers`, `close_friends`.
+
+Posts include `mentions: [{id, username}]` (the @names to turn into links) and `tags: [{user, media_id, x, y}]` (approved tags; `x`/`y` are 0–1 on that photo, or null). Comments include `mentions` too.
 
 ## Interactions — `apps/interactions`
 | Method | Path | Notes |
@@ -97,7 +99,7 @@ Visibility: `public` (everyone, or followers if the account is private), `follow
 ## Notifications — `apps/notifications`
 | Method | Path | Notes |
 |---|---|---|
-| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost |
+| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost, mention, comment_mention, tag, tag_request (the last four follow `notify_mentions`) |
 | GET | `notifications/unread-count/` | `{unread}` |
 | POST | `notifications/{id}/read/` · `notifications/read-all/` | |
 | POST | `devices/` | register an FCM token `{token, platform (android/ios/web), app_version?, locale?}` |
@@ -308,6 +310,20 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+
+## Mentions and tags — `apps/tagging`
+@mentions in captions and comments are linked and notified only when the person allows it (`allow_mentions_from`), hasn't blocked you and can see the post; otherwise the text stays plain and you aren't told why. Editing only notifies people newly mentioned, and removing a mention withdraws its notification. Narrowing a post's audience drops mentions of people who can no longer see it.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `mentions/suggest/?q=&for=mention\|tag` | up to 10 accounts that accept a mention (or tag) from you, people you follow first |
+| GET / PUT | `posts/{id}/tags/` | GET: approved tags (the author and the tagged person also see `pending`). PUT (author only): `{tags: [{username, media_id?, x?, y?}]}` replaces the list; up to 20 people |
+| DELETE | `posts/{id}/tags/me/` | remove yourself. Final: the author can't tag you on that post again |
+| POST | `posts/{id}/tags/me/approve/` | approve a pending tag (when `review_tags` is on) |
+| GET | `me/tags/pending/` | tags waiting for your approval |
+| GET | `users/{username}/tagged/` | the profile's Tagged tab: approved tags on posts you can see; same privacy as the profile grid |
+
+Every refused tag gives the same 400 error, `"You can't tag @name."`, whether the account doesn't exist, has blocked you, doesn't accept tags from you, can't see the post or removed themselves. That way tagging can't be used to probe someone's settings.
 
 ## Search — `apps/search`
 Ranked lists use page numbers (`?page=`, `page_size` ≤ 50, at most 50 pages) and return `{next, previous, results}` without a total count. All search endpoints need `q` (2–100 characters) and are rate limited (`THROTTLE_SEARCH`, 120/min). On PostgreSQL matching is typo-tolerant (pg_trgm); elsewhere it's substring matching.

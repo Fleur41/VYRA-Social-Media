@@ -80,8 +80,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Search: typo-tolerant search (PostgreSQL trigram) across people, hashtags, communities and posts, with top results and paginated lists
 - ✅ Explore: For You, Trending, popular reels, staff-curated topic tabs and trending hashtag tiles, with explainable ranking (engagement, recency, interests, diversity) and a reason on every item
 - ✅ AURI `trending_topics` tool
-- ⏭ Next: mentions and tagging, home and reels feed ranking with a reset control, story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
-- 298 tests passing on PostgreSQL 17
+- ✅ Mentions and tagging: linked @mentions in captions and comments, people tags on photos (with positions), consent settings, tag review, remove yourself, Tagged tab, @ autocomplete, notifications that respect `notify_mentions`, data export
+- ⏭ Next: home and reels feed ranking with a reset control, story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
+- 311 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.

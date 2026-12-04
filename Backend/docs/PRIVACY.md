@@ -67,6 +67,7 @@
 | Teens (13–17): private by default, messages only from people they follow, live at 16+, no AURI (18+); all limits configurable per market | ✅ |
 | Accounts from before age collection are `unknown` until they add a birth date (treated as adults; see ADR-026) | ⚠️ policy decision |
 | Self-declared age only; no age verification or estimation | ⏳ needs a provider and policy |
+| Mentions and tags need the person's consent (everyone / people they follow / no one, optional tag review), never reach people who can't see the post, and can be removed by the tagged person for good | ✅ |
 | Search and Explore use the same visibility rules as feeds; hashtag counts and trending count public posts only; recent searches aren't stored on the server | ✅ |
 | Explore explains each recommendation and uses interests only with personalization on | ✅ |
 | Error tracking (Sentry) is optional and sends no request bodies, cookies, query strings, user details or AI prompts/replies; signed tokens are scrubbed from URLs | ✅ |

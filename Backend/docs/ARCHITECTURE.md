@@ -210,6 +210,13 @@
 - Topic tabs (Music, Gaming, ...) are staff-curated sets of hashtags (`Topic`, editable in the admin, seeded by a migration). Regional trending isn't built: the prompt allows it only with an opt-in.
 - Recent searches aren't stored on the server; the app keeps them on the device.
 
+## ADR-033: Mentions and tags are consented, not just parsed
+- The person mentioned or tagged decides: `allow_mentions_from` and `allow_tags_from` (everyone, people they follow, no one) and optional tag review. Blocks always win, and they must be able to see the post, so a mention never exposes a followers-only or close-friends post.
+- A `Mention` row exists only for a mention that was allowed. Clients link only the usernames returned in `mentions`; any other @text stays plain text. Captions and comments are re-synced on edit: only new mentions notify, and removed ones withdraw their notification. A narrower audience prunes mentions.
+- `PostTag` keeps `removed` rows so someone who untagged themselves can't be re-tagged on that post. Every refusal returns one identical message, so tagging can't reveal whether someone blocked you or what their settings are.
+- Mentions and tags are prefetched with posts (`POST_PREFETCH`); the blocked-id set is looked up once per response. The N+1 test covers feeds, comments and the Tagged tab with mentions and tags present.
+- Not built yet: mentions in stories and messages, and hiding individual tagged posts from your profile.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.
