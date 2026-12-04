@@ -6,8 +6,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 ## Roadmap
 
 ### 1. Finish the backend before launch
-- **Video transcoding:** streaming renditions (HLS) and lower-quality versions in a worker, which also
-  strips video metadata (threat model open risk 1).
+- ✅ **Video transcoding** (2026-12-04): metadata-free H.264 MP4 for every video, plus 720p and 480p
+  versions of post and reel videos (ADR-041). HLS follows the CDN.
 - **Staff hardening:** admin restricted by network or 2FA; named moderators.
 - **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
   device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
@@ -49,8 +49,8 @@ dashboards; alert at 50% and 80% of each monthly budget.
 |---|---|---|---|
 | **AURI (AI)** | tokens in and out per reply; tool rounds; conversation history sent each turn | `AURI_DAILY_REQUESTS` (50) and `AURI_DAILY_TOKENS` (300k) per person; `AURI_GLOBAL_DAILY_TOKENS` hard cap; `AURI_MAX_OUTPUT_TOKENS` (8000); `AURI_MAX_TOOL_ROUNDS` (4); `AURI_HISTORY_MESSAGES` (20); prompt caching of the system prompt; `AURI_EFFORT`; 18+ only | a smaller model for captions and ideas; lower effort by default; tighter daily caps for new accounts |
 | **Translation** | characters translated | cache per text, language and model version (each text is translated once per language); user-triggered only, never bulk; captions only when asked | per-user daily character cap; self-hosted LibreTranslate for common pairs |
-| **Media storage** | stored bytes, especially video; backups | size caps (10 MB images, 200 MB video, 25 MB files); expired stories purged every 15 min; orphan uploads purged after 24 h; exports deleted after 7 days; closed problem reports after a year; deleted accounts remove their files | transcoding to smaller renditions and dropping originals after processing; lifecycle rules moving old media to cheaper storage classes |
-| **Bandwidth (egress)** | media views, video above all | signed URLs (no hotlinking), thumbnails for previews, downloads throttled (30/hour) | a CDN in front of the bucket; adaptive streaming so phones fetch only the quality they need |
+| **Media storage** | stored bytes, especially video; backups; worker CPU for transcoding (`VIDEO_PRESET`, `VIDEO_CRF`) | size caps (10 MB images, 200 MB video, 25 MB files); expired stories purged every 15 min; orphan uploads purged after 24 h; exports deleted after 7 days; closed problem reports after a year; deleted accounts remove their files | (done: originals replaced by transcoded files, smaller versions for posts and reels) lifecycle rules moving old media to cheaper storage classes |
+| **Bandwidth (egress)** | media views, video above all | signed URLs (no hotlinking), thumbnails for previews, 720p and 480p versions the app can choose on slow or metered connections, downloads throttled (30/hour) | a CDN in front of the bucket; HLS adaptive streaming |
 | **Search and recommendations** | database CPU for trigram search and ranking | trigram indexes; ranking candidates capped per request; results cached per user with a version bump on settings changes; search throttled | read replica; dedicated search engine only when measured necessary |
 | **Visual search** | CPU for hashing and comparisons | perceptual hashing on our servers (no per-call fee); `VISUAL_SEARCH_CANDIDATES` (20,000) cap; throttled (30/hour); query photos never stored | an embedding index when it pays for itself |
 | **Real-time (chat, calls, live)** | open WebSockets; TURN relay bandwidth; SFU minutes | Redis channel layer across instances; group calls capped at 8 (mesh); TURN credentials short-lived; lives capped at `LIVE_MAX_HOURS` (4) and ended when stale; live 16+; no recording | an SFU for larger calls; hosting LiveKit ourselves at scale |

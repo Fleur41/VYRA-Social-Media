@@ -11,12 +11,12 @@ object. Code: `common/validators.py`, `apps/downloads/permissions.py`, each app'
 | Media | Who can view | Download / export | Find similar | Metadata cleaning | Deleted when |
 |---|---|---|---|---|---|
 | **Post photos** | the post's audience: public, followers or close friends (followers only on private accounts); never blocked people | only if the creator turned on `allow_downloads` (off by default); always for the author. Expiring link (`DOWNLOAD_LINK_TTL_SECONDS`, 5 min), re-checked at download time, logged | yes, matching public posts only | EXIF and GPS removed, image re-encoded upright | the post (or the account) is deleted; uploads never attached to a post after 24 h |
-| **Post and reel videos** | same as post photos | same as post photos | from the generated thumbnail | ⚠️ **not cleaned yet**: the file is stored as uploaded, so container metadata (which can include location) is kept. Thumbnails are new JPEGs without metadata. Fix planned with transcoding | same as post photos |
+| **Post and reel videos** | same as post photos | same as post photos | from the generated thumbnail | transcoded to H.264 MP4 with all metadata dropped (location, device, titles); the original upload is deleted; shown to others only once processed. Also 720p and 480p versions. Thumbnails are new JPEGs | same as post photos (versions included) |
 | **Reel original audio** | anyone who can see a reel using it | only original audio (`is_original`) whose creator allowed it (`allow_download`, off by default); licensed music is never exportable | – | – | the audio's creator deletes their account |
-| **Story photos and videos** | the story's audience (followers or close friends), minus people the author hid their story from; never after 24 h unless kept | no | no | photos as for posts; videos as uploaded (⚠️ same gap) | 24 h after posting, unless it's in a highlight, the author keeps a story archive, or a report on it is still open |
+| **Story photos and videos** | the story's audience (followers or close friends), minus people the author hid their story from; never after 24 h unless kept | no | no | photos as for posts; videos transcoded without metadata, visible to others only once processed | 24 h after posting, unless it's in a highlight, the author keeps a story archive, or a report on it is still open |
 | **Highlights** | the profile's audience; close-friends stories only for current close friends; nothing for people hidden from the author's stories | no | no | as stories | the author removes the story from every highlight (then normal expiry applies) or deletes the account |
 | **Avatars** | anyone who can see the profile | no | no | EXIF and GPS removed | replaced or account deleted |
-| **Message attachments and voice notes** | members of that chat only | the members can open them through signed links; no public link | no | photos cleaned as above; videos, files and voice notes as uploaded | unsent (any time within 15 min), removed by moderators, or the sender's account deleted |
+| **Message attachments and voice notes** | members of that chat only | the members can open them through signed links; no public link | no | photos cleaned as above; videos transcoded without metadata (others can open them only once processed); documents and voice notes stored as sent | unsent (any time within 15 min), removed by moderators, or the sender's account deleted |
 | **Problem report screenshots** | the person who sent it and VYRA staff in the admin | no | no | EXIF and GPS removed | the report is closed for `SUPPORT_RETENTION_DAYS` (365) or the account is deleted |
 | **Visual search query photo** | nobody | – | the photo itself is the query | – | never stored: hashed in memory |
 | **Data export archive** | the account owner, through a signed short-lived link after re-entering their password | it is the download | – | – | after `DATA_EXPORT_TTL_DAYS` (7) or when the account is deleted |
@@ -43,6 +43,6 @@ its export archives, and the stored files with them. Copies in backups expire wi
 `BACKUP_RETENTION_DAYS`.
 
 ## Open items
-1. Strip video metadata (`ffmpeg -map_metadata -1`), together with transcoding to streaming formats.
-2. Malware scanning of uploads once a provider is chosen.
-3. A CDN in front of the bucket; signed URLs keep working with a signed-CDN setup.
+1. Malware scanning of uploads once a provider is chosen.
+2. A CDN in front of the bucket (signed URLs keep working with a signed-CDN setup), then HLS.
+3. Metadata in documents sent in chats (PDF and Office author fields) is kept as sent.

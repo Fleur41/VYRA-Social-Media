@@ -89,11 +89,12 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Notifications for story reactions, community join requests and approvals, comments on community posts, going live, interest in listings and completed missions, each with a setting; mission points credited once per mission with `me/points/`
 - ✅ Stories: replies arrive as direct messages linked to the story, hide your story from specific people (stories and highlights), report a story (kept as evidence until decided, removable by moderators), and un-reacting withdraws the notification
 - ✅ Docs: threat model, AI and media permission matrices, roadmap and cost control, an architecture diagram in the root README, an extended Play submission checklist; refreshed backend README and architecture overview
-- ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (video transcoding with metadata stripping, staff 2FA, real providers in staging); the Android app starts on the product owner's go-ahead
-- 376 tests passing on PostgreSQL 17
+- ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (staff 2FA, real providers in staging); the Android app starts on the product owner's go-ahead
+- ✅ Video transcoding: every post, reel, story and message video becomes an H.264 MP4 without metadata (the original is deleted) before others can see it; 720p and 480p versions for posts and reels
+- 382 tests passing on PostgreSQL 17
 
 ### Known limitations
-- Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded, including their file metadata (which can contain location).
+- Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.

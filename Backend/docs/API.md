@@ -78,7 +78,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 ## Posts & feed — `apps/posts`
 | Method | Path | Notes |
 |---|---|---|
-| POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending` |
+| POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending`; the worker transcodes them to H.264 MP4 without metadata (shorter side ≤ 1080) and replaces the upload. Media objects carry `renditions: [{label, url, width, height, size}]`, largest first (720p and 480p when the source is bigger), so the app can pick a smaller file on slow or metered connections |
 | GET / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / discard an unattached upload |
 | POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
@@ -151,7 +151,7 @@ Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" aft
 Stories expire after 24 hours. Expired stories are never returned here, and they're purged every 15 minutes unless they're in a highlight or the author turned on `archive_stories`.
 | Method | Path | Notes |
 |---|---|---|
-| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions, allow_replies` |
+| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions, allow_replies`. Video stories (≤ `MAX_STORY_VIDEO_SECONDS`, 60) start `processing_status: pending` and are visible only to you until the worker has transcoded them |
 | GET | `stories/tray/` | Home circles: `[{user, has_unseen, latest_at, story_count}]`, me first |
 | GET | `users/{username}/stories/` | active stories, oldest first |
 | GET / DELETE | `stories/{id}/` | `view_count` is shown only to the author |
@@ -213,8 +213,8 @@ Response: `{results: [{similarity, matched_media_id, post}], related_hashtags, p
 | POST / DELETE | `conversations/{id}/mute/` | |
 | POST | `conversations/{id}/members/` | `{usernames}` (admins only) |
 | DELETE | `conversations/{id}/members/{username}/` | admins only |
-| POST | `messages/attachments/` | multipart `file`. Images (EXIF stripped), video, PDF/Office/zip; voice notes `kind=voice, duration_seconds` (≤ 5 min) |
-| GET | `messages/attachments/{id}/` | file stream, for members only |
+| POST | `messages/attachments/` | multipart `file`. Images (EXIF stripped), video, PDF/Office/zip; voice notes `kind=voice, duration_seconds` (≤ 5 min). Videos come back `processing_status: pending`; you can send them right away, and the worker transcodes them (metadata dropped). When done, members get a `message.updated` event |
+| GET | `messages/attachments/{id}/` | file stream, for members only. 409 for others while a video is `pending` or `failed`: they only ever get the processed file |
 | POST / DELETE | `messages/{id}/react/` | `{emoji}` (one of ❤️ 😂 😮 😢 🔥 👍 🙏 😍) |
 | POST | `messages/{id}/unsend/` | sender only, within 15 minutes |
 | POST | `messages/{id}/hide/` | delete for me |
@@ -293,7 +293,7 @@ Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a
 | client → server | `{"action":"ping"}` → `pong` |
 | client → server | `{"action":"typing","conversation_id","is_typing"}` (active members only) |
 | client → server | `{"action":"call.signal","call_id","to","signal":"offer\|answer\|ice_candidate","payload":{...}}` |
-| server → client | `connected`, `message.new`, `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `live.updated`, `live.comment`, `live.comment_removed`, `live.removed`, `error` |
+| server → client | `connected`, `message.new`, `message.updated` (a video attachment finished processing), `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `live.updated`, `live.comment`, `live.comment_removed`, `live.removed`, `error` |
 
 Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.
 

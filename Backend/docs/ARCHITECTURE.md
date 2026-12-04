@@ -38,7 +38,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 
 ## ADR-004: Media
 - Uploads happen in two steps: `POST media/` returns an id, then `POST posts/` attaches it. This fits WorkManager retries on Android.
-- Images are checked with Pillow and re-encoded, which strips EXIF data such as GPS location. Videos are probed with ffprobe and get a generated thumbnail, but the file itself is stored as uploaded, metadata included; stripping it comes with transcoding (THREAT_MODEL.md, open risk 1).
+- Images are checked with Pillow and re-encoded, which strips EXIF data such as GPS location. Videos are transcoded by the worker to H.264 MP4 without any metadata before anyone else can see them (ADR-041).
 - In production, files go to a private S3 bucket and are served through signed, expiring URLs (`USE_S3=true`).
 - A post's `allow_downloads` flag records the creator's download permission. Phase 3 enforces it in the download flow.
 
@@ -59,7 +59,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 - A video upload is saved with `processing_status=pending`, and Celery runs ffprobe and ffmpeg after the transaction commits. That stores the duration, the dimensions (rotation-aware), `has_audio`, a thumbnail and a visual fingerprint.
 - Posts whose media isn't `ready` are visible only to their author. Failed videos keep a `processing_error` the app can display.
 - If ffmpeg is missing, the task retries; it never marks a video as ready without checking it.
-- Next steps: transcoding to HLS, multiple renditions, and a managed media pipeline (for example MediaConvert or Mux) at scale.
+- Transcoding and renditions were added in ADR-041. Next: HLS behind a CDN, and a managed media pipeline (for example MediaConvert or Mux) at scale.
 
 ## ADR-009: Stories expire on read, not just on cleanup
 - Every story query filters on `expires_at > now`, so an expired story is never served, even if the cleanup task is late. A beat task purges expired rows and files every 15 minutes.
@@ -268,6 +268,13 @@ The full diagram is in the [root README](../../README.md#architecture).
 - A story reply is an ordinary direct message with `kind=story_reply` and a nullable link to the story, sent through `messaging.send_message`, so requests, teen rules, blocks, restrict, retries and pushes all apply unchanged. The story preview in a chat is re-checked against story visibility for each reader, so it disappears when the story expires, is deleted or is hidden from them; the message text stays.
 - "Hide story from" is a `social_graph.StoryHide` edge, applied in `visible_stories_for` (so story pages, tray, replies and reactions all respect it) and in highlight visibility. It overrides follower and close-friend access, and the hidden person isn't told.
 - Stories become a report target. Reporting needs a story you can see now, and a story with an open or in-review report is skipped by the 24-hour purge so the moderator sees the real media. Removal sets `removed_at` (excluded everywhere, including highlights); an overturned appeal clears it if the story hasn't been purged since.
+
+## ADR-041: Every uploaded video is transcoded, without metadata, before others see it
+- Post, reel, story and message videos go through one ffmpeg function (`posts/video.transcode`): H.264 + AAC MP4 with faststart, rotation applied to the pixels, and `-map_metadata -1 -map_chapters -1` so nothing the phone recorded (location, device, titles) survives. The processed file replaces the upload, and the original is deleted from storage.
+- The main file's shorter side is capped at the first `VIDEO_RENDITIONS` value (1080). Post and reel videos also get smaller versions (720p, 480p) when the source is bigger; stories and message videos get only the main file, since they're short-lived or private.
+- Until processing finishes, posts and stories are shown only to their author, and a message video can be sent but only the uploader can open it (others get 409, then a `message.updated` event). Failed videos are never shown to others.
+- Progressive MP4 rather than HLS: with a private bucket, HLS needs every segment signed or a signed-cookie CDN. MP4 with faststart streams fine in ExoPlayer, and the app picks a rendition by connection. HLS comes with the CDN.
+- Cost: `VIDEO_PRESET` (veryfast) and `VIDEO_CRF` (23) trade CPU against file size; transcoding runs only in Celery workers, which can be scaled separately.
 
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.

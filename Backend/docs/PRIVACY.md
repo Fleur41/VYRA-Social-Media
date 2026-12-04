@@ -10,7 +10,8 @@
 | Object-level authorization for posts, comments, likes, saves, reports, lists | ✅ |
 | Block, mute, private accounts, close friends | ✅ |
 | EXIF/GPS stripped from uploaded images | ✅ |
-| Metadata stripped from uploaded videos (phones can record location in the file) | ⏳ with transcoding; until then the privacy policy must not say all media is cleaned |
+| Metadata stripped from uploaded videos (phones can record location in the file): every video is transcoded without metadata and the original deleted before others can see it | ✅ |
+| Documents sent in chats (PDF, Office) keep their own author fields | ⚠️ stated in the privacy policy |
 | Location is optional, free-text and coarse; no GPS collected | ✅ |
 | Private S3 bucket with signed, expiring media URLs (configuration) | ✅ (needs production bucket) |
 | Account deletion: user, posts, media files, comments, likes, follows, notifications removed | ✅ |

@@ -50,7 +50,7 @@ private data.
 | **Authorization and privacy** ||||
 | B1 | Reading private posts, stories, chats by id | every query goes through visibility selectors; hidden objects return 404, not 403; an automated test hits every route anonymously | `*/selectors.py`, `common/tests/test_access_control.py` |
 | B2 | Learning you were blocked, restricted, hidden from or reported | blocked profiles look like missing accounts; restrict and story hiding are silent; reporters are never shown to anyone, including the moderation queue | `social_graph`, `moderation` |
-| B3 | Location tracking | no GPS stored; places are free text; photo EXIF/GPS stripped. ⚠️ Video file metadata is **not** stripped yet (see open risks) | `common/validators.py` |
+| B3 | Location tracking | no GPS stored; places are free text; photo EXIF/GPS stripped; every video transcoded with all metadata dropped before others can see it, and the original deleted | `common/validators.py`, `posts/video.py` (ADR-041) |
 | B4 | Leaks through notifications and logs | pushes carry ids and names, never post, comment, chat or listing text; logs and Sentry scrub tokens and query strings; AURI logs token counts, not prompts | `notifications/push`, `common/observability.py` |
 | B5 | Over-broad data in exports | exports leave out other people's messages, internal moderation notes, reporters and push tokens; password re-entry and a short-lived signed link | `data_export` |
 | B6 | Minors exposed to adults | age gate at sign-up (13+), teen accounts start private and only get messages from people they follow; live 16+, AURI 18+ | `accounts/age.py` |
@@ -66,7 +66,7 @@ private data.
 | D3 | AI cost blow-up | per-user request and token caps, optional global cap, output token cap, tool-round cap, timeout | `auri/quotas.py` |
 | D4 | Private data sent to the AI provider | only username, display name, language and (with consent) interests; never DMs or media | `auri/prompts.py` |
 | **Media** ||||
-| E1 | Oversized or fake files | size caps; images must decode in Pillow; videos probed with ffprobe | `common/validators.py`, `posts/video.py` |
+| E1 | Oversized or fake files | size caps; images must decode in Pillow; videos probed with ffprobe and re-encoded, so only a clean MP4 is ever served | `common/validators.py`, `posts/video.py` |
 | E2 | Hotlinking private media | private bucket, signed URLs that expire in 1 hour, issued after the visibility check | settings `STORAGES` |
 | E3 | Downloading what the creator didn't allow | downloads only with creator permission, re-checked when the link is used; licensed audio never exportable | `downloads` |
 | **Infrastructure** ||||
@@ -78,20 +78,17 @@ private data.
 | F6 | Abuse of the API schema | Swagger and the schema are staff-only in production | `config/settings/prod.py` |
 
 ## Open risks (ranked)
-1. **Video metadata isn't stripped.** Phone videos can carry the recording location. Fix with the
-   transcoding work (`ffmpeg -map_metadata -1`). Until then, the privacy policy must not promise
-   that all media is cleaned.
-2. **No malware scanning** of uploads (needs a provider). Files are never executed and are served
+1. **No malware scanning** of uploads (needs a provider). Files are never executed and are served
    from the bucket, not the API host.
-3. **Staff accounts have no second factor**, and the admin is at `/admin/`. Before launch: restrict
+2. **Staff accounts have no second factor**, and the admin is at `/admin/`. Before launch: restrict
    the admin by network or add 2FA, and keep staff few.
-4. **No automatic content classifiers** (nudity, hate, spam). Reports, throttles and the listing
+3. **No automatic content classifiers** (nudity, hate, spam). Reports, throttles and the listing
    heuristic are the only signals; moderation load grows with users.
-5. **Messages aren't end-to-end encrypted.** They're protected in transit and access-controlled on
+4. **Messages aren't end-to-end encrypted.** They're protected in transit and access-controlled on
    the server; staff with database access could read them. State this honestly in the privacy policy.
-6. **Self-declared age.** No verification; accounts from before age collection count as adults until
+5. **Self-declared age.** No verification; accounts from before age collection count as adults until
    they add a birth date.
-7. **Providers not yet exercised for real** (AURI, LiveKit, FCM, TURN, translation): the integrations
+6. **Providers not yet exercised for real** (AURI, LiveKit, FCM, TURN, translation): the integrations
    are tested against fakes only.
 
 ## How to keep this current

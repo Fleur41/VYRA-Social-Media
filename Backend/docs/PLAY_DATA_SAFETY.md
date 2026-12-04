@@ -16,7 +16,7 @@ Play's definitions that matter here:
 | Personal info → Other info | Date of birth (age rules only, never shown); bio, website | DOB required; others optional | App functionality (age safeguards), account management |
 | Location → Approximate location | Only free text the user types (profile location, post place name, listing city); no GPS or coordinates | Optional | App functionality. *Decision:* free text may be declared as "Other info" instead; confirm with the Play guidance at submission. |
 | Messages → Other in-app messages | Direct and group messages, community posts and comments, live chat | Optional | App functionality |
-| Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images; video files are stored as uploaded until transcoding strips their metadata) | Optional | App functionality |
+| Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images; videos transcoded without metadata) | Optional | App functionality |
 | Audio files → Voice or sound recordings; Other audio | Voice notes; original audio from reels | Optional | App functionality |
 | Files and docs | Message attachments (documents) | Optional | App functionality |
 | App activity → App interactions | Likes, saves, follows, story views, post views (kept 90 days), shares, time in the app per day (kept 90 days), downloads log, mission progress and points | Optional | App functionality, personalization (only with personalization on) |
