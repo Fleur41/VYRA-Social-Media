@@ -83,6 +83,10 @@ class UserSettings(models.Model):
         LIGHT = "light", "Light"
         SYSTEM = "system", "System"
 
+    class FeedOrder(models.TextChoices):
+        RANKED = "ranked", "Recommended order"
+        LATEST = "latest", "Newest first"
+
     class Audience(models.TextChoices):
         EVERYONE = "everyone", "Everyone"
         FOLLOWING = "following", "People you follow"
@@ -98,6 +102,10 @@ class UserSettings(models.Model):
     onboarding_completed = models.BooleanField(default=False)
     # Personalization is opt-in; private messages are never used for it.
     personalization_enabled = models.BooleanField(default=False)
+    # Home order: ranked (relevance + recency + diversity) or latest (newest first).
+    home_feed_order = models.CharField(max_length=10, choices=FeedOrder.choices, default=FeedOrder.RANKED)
+    # Activity before this moment is ignored by recommendations ("Reset recommendations").
+    recommendations_reset_at = models.DateTimeField(null=True, blank=True)
     notify_likes = models.BooleanField(default=True)
     notify_comments = models.BooleanField(default=True)
     notify_follows = models.BooleanField(default=True)

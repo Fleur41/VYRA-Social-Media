@@ -147,7 +147,7 @@ class UserSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserSettings
         exclude = ("id", "user")
-        read_only_fields = ("updated_at",)
+        read_only_fields = ("updated_at", "recommendations_reset_at")
 
 
 class RegisterSerializer(serializers.Serializer):
