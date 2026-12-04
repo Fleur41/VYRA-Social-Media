@@ -27,6 +27,7 @@ MODEL_FOR = {
     T.LIVE_COMMENT: "live.LiveComment",
     T.OPPORTUNITY: "opportunities.Opportunity",
     T.AURI_MESSAGE: "auri.AuriMessage",
+    T.MESSAGE: "messaging.Message",
 }
 REMOVED_BY_VYRA = "Removed by VYRA moderators."
 
@@ -123,6 +124,12 @@ def _remove(target_type, obj, moderator):
     elif target_type == T.OPPORTUNITY:
         obj.status, obj.removal_reason = obj.Status.REMOVED, REMOVED_BY_VYRA
         obj.save(update_fields=["status", "removal_reason", "updated_at"])
+    elif target_type == T.MESSAGE:
+        # Same as the sender unsending it: gone for everyone in the chat. The report's snapshot
+        # keeps the text for the appeal, so this one can't be restored in place.
+        from apps.messaging.services import remove_by_moderators
+
+        remove_by_moderators(obj)
     else:
         raise ValidationError({"decision": ["This kind of report has no content to remove."]})
 

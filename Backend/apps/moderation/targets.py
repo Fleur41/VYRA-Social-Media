@@ -28,6 +28,7 @@ FIELD_FOR = {
     T.LIVE_COMMENT: "live_comment",
     T.OPPORTUNITY: "opportunity",
     T.AURI_MESSAGE: "auri_message",
+    T.MESSAGE: "message",
 }
 
 
@@ -83,6 +84,22 @@ def _visible(viewer, target_type, target_id):
             live.get_session(viewer, obj.session_id)
     elif target_type == T.OPPORTUNITY:
         obj = opportunities.get_opportunity(viewer, pk)
+    elif target_type == T.MESSAGE:
+        # A message in a chat you're in (including requests), sent by someone else. Only this
+        # message goes to moderators: never the rest of the conversation.
+        from apps.messaging.models import Membership, Message
+
+        obj = (
+            Message.objects.filter(pk=pk, is_unsent=False, sender__isnull=False)
+            .exclude(kind=Message.Kind.SYSTEM)
+            .exclude(sender=viewer)
+            .filter(
+                conversation__memberships__user=viewer,
+                conversation__memberships__status__in=[Membership.Status.ACTIVE, Membership.Status.REQUEST],
+            )
+            .select_related("sender", "attachment")
+            .first()
+        )
     elif target_type == T.AURI_MESSAGE:
         # Only your own AURI replies, and only AURI's side of the conversation.
         obj = AuriMessage.objects.filter(pk=pk, session__user=viewer, role=AuriMessage.Role.ASSISTANT).first()
@@ -113,6 +130,13 @@ def describe(target_type, obj):
             return obj.organizer, "\n".join(filter(None, [obj.title, obj.description, obj.compensation]))
         case T.AURI_MESSAGE:
             return None, obj.content
+        case T.MESSAGE:
+            extra = []
+            if obj.attachment_id:
+                extra.append(f"[attachment: {obj.attachment.kind}]")
+            if obj.shared_post_id:
+                extra.append(f"[shared post {obj.shared_post_id}]")
+            return obj.sender, "\n".join(filter(None, [obj.body, *extra]))
     return None, ""
 
 

@@ -389,6 +389,17 @@ def unsend(message, user):
         return
     if timezone.now() - message.created_at > UNSEND_WINDOW:
         raise PermissionDenied("Messages can only be unsent within 15 minutes.")
+    _wipe(message)
+
+
+@transaction.atomic
+def remove_by_moderators(message):
+    """VYRA moderators remove a reported message: same effect as unsending, at any age."""
+    if not message.is_unsent:
+        _wipe(message)
+
+
+def _wipe(message):
     attachment = message.attachment
     message.body = ""
     message.is_unsent = True
