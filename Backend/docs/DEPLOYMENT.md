@@ -78,6 +78,7 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] FCM project and service account; LiveKit project; coturn; AI key with `AURI_GLOBAL_DAILY_TOKENS` set
 - [ ] SMTP provider with SPF, DKIM and DMARC on the sending domain
 - [ ] Privacy policy and terms published (Anthropic, LiveKit and other processors disclosed; age rules described)
+- [ ] Each document's current version added in the admin (Legal documents) so sign-up records acceptance; `EMAIL_VERIFY_URL` set to an App Link (or `https://<host>/account/verify-email/`)
 - [ ] `SUPPORT_EMAIL` set to a monitored inbox; `BACKUP_RETENTION_DAYS` and `LOG_RETENTION_DAYS` match the real backup lifecycle rule and log retention (they're shown on `/account/delete/`)
 - [ ] Moderators named, staff accounts with strong passwords; admin reachable only over HTTPS
 - [ ] Load test on staging at the expected launch traffic, with targets met

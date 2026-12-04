@@ -243,6 +243,13 @@
 - "Your activity" lists only the requester's own likes, comments, views and Not interested choices, re-filtered through post visibility, with bulk removal through the same services as single actions so counters and notifications stay correct.
 - Time spent is measured by the app (foreground time) and reported as a running daily total; the server keeps the maximum per day for 90 days. Daily limits and break reminders are settings that the app enforces on the device, so they work offline and need no server timers.
 
+## ADR-038: Trust basics: per-device sessions, signed email links, versioned legal acceptance
+- Each sign-in creates a `LoginSession`; its id rides in every token as `sid` and survives refresh rotation. Signing one device out marks the session revoked (refresh is refused at once) and sets a Redis flag for one access-token lifetime, so that device's access token is rejected too. Logout-all, password change/reset and suspension still bump `session_version`, which covers everything at once. Push devices point at their session, so signing a phone out also stops its notifications.
+- Email verification uses a signed token (no table) that binds the account id and the address, expires after `EMAIL_VERIFY_DAYS`, and stops working if the address changes. Nothing is gated on it yet; it proves ownership of the address password resets go to. The web page confirms only on a POST, so link scanners can't verify an address.
+- Legal documents are versioned rows; acceptance is a row per person and version, kept for the account's lifetime as proof. Sign-up requires `accept_terms` and records every current version that needs acceptance. A new version with `requires_acceptance` makes `me/legal/` report `acceptance_required` until accepted; the app shows the accept screen. The server doesn't block other API calls meanwhile, so an outdated app can't lock people out.
+- Message reports carry only the reported message, never the conversation, and only a member of that chat can report a message someone else sent. Removal reuses the unsend path (text, attachment and reactions cleared for everyone); the report snapshot is the evidence for appeals, so a removed message isn't restored in place.
+- Problem reports are support tickets, separate from moderation. The notification email names only the report id; details stay in the admin. Screenshots are re-encoded without metadata. Closed tickets are deleted after `SUPPORT_RETENTION_DAYS`.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

@@ -85,15 +85,16 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Story highlights (with an opt-in story archive and immediate clean-up of orphaned stories) and "Liked by" previews on posts
 - ✅ View and share counts: batched view reporting, shares from chats and the share sheet, author insights, already-seen posts ranked lower, 90-day view retention
 - ✅ Your activity (likes, comments, recently viewed, Not interested, with bulk removal; time spent with daily limit and break reminder settings) and Restrict (hidden comments with approval, chats to requests, hidden read receipts, no mentions or tags)
-- ⏭ Next: email verification, reporting messages, terms acceptance, notifications, mission points
-- 347 tests passing on PostgreSQL 17
+- ✅ Trust: email verification (signed links, app and web), reporting direct messages, versioned Terms/Privacy acceptance (required at sign-up, re-asked on new versions), report a problem with screenshots, and a device list with per-device sign-out
+- ⏭ Next: missing notifications and mission points
+- 364 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
-- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification isn't built yet.
+- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.

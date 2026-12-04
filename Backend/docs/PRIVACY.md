@@ -22,6 +22,11 @@
 | Malware scanning of uploads | ⏳ needs a provider |
 | Moderation appeals: one per decision within 30 days, reviewed by a different moderator; suspended people can appeal without signing in | ✅ |
 | Restrict: the restricted person isn't told, and their hidden comments and receipts are handled server-side | ✅ |
+| Where you're signed in: each device's name, platform, app version and last IP are shown only to you; you can sign any device out. Signed-out or unused sessions are deleted after 30 days | ✅ |
+| Email confirmation links are signed, expire after 3 days and stop working if the address changes | ✅ |
+| Acceptance of each Terms/Privacy version is recorded (version, time, IP) for as long as the account exists, and included in the data export | ✅ |
+| Message reports send only the reported message to moderators, never the rest of the chat | ✅ |
+| Problem reports: screenshots have metadata removed; the support email carries no details; closed reports are deleted after a year | ✅ |
 | Your activity: your likes, comments, views and Not interested choices are listed only to you, with bulk removal; time spent is a per-day total kept 90 days | ✅ |
 | Post views: who saw a post is never shown to anyone; view records are deleted after 90 days (counts stay); post view and share counts are visible only to the author, reel views to everyone | ✅ |
 | Expired stories never served as stories; media purged within 15 minutes of expiry unless you added the story to a highlight or turned on Story archive (off by default) | ✅ |

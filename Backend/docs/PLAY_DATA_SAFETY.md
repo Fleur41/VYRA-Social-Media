@@ -23,7 +23,8 @@ Play's definitions that matter here:
 | App activity → Other user-generated content | Posts, comments, opportunities, AURI conversations (deleted after 24 h if history is off) | Optional | App functionality |
 | App activity → In-app search history | Not stored (search runs per request) | — | Not collected |
 | App info and performance → Crash logs, Diagnostics | Server-side error reports (Sentry) without personal data; plus whatever the Android crash SDK sends | — | Analytics (stability) |
-| Device or other IDs | FCM push token, platform, app version, locale | Optional (push) | App functionality (notifications) |
+| App info and performance → Other app performance data | Problem reports the user sends: description, optional screenshot (metadata removed), app version, device model, OS version (deleted a year after closing) | Optional | App functionality (support) |
+| Device or other IDs | FCM push token, platform, app version, locale; per sign-in device name, platform, app version and last IP (deleted 30 days after sign-out or last use) | Push optional; sign-in sessions required | App functionality (notifications), account management and security (device list) |
 | Contacts, Calendar, Financial info, Health and fitness, Web browsing | Not collected | — | — |
 
 Calls: audio and video go peer-to-peer (or through TURN) and are never stored; call metadata (who, when, status) is stored. Live video goes through the SFU and isn't recorded.

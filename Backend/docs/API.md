@@ -27,7 +27,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 ## Auth — `apps/accounts`
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `auth/register/` | `username, email, password, birth_date (YYYY-MM-DD), display_name?` | **public** → `{user, tokens}`. 400 under `MIN_SIGNUP_AGE` (13); nothing is stored. Teens start private |
+| POST | `auth/register/` | `username, email, password, birth_date (YYYY-MM-DD), accept_terms (must be true), display_name?` | **public** → `{user, tokens}`. 400 under `MIN_SIGNUP_AGE` (13); nothing is stored. Teens start private. Records acceptance of the current legal documents and emails a confirmation link |
 | POST | `auth/login/` | `login` (username or email), `password` | **public** → `{user, tokens}` |
 | POST | `auth/token/refresh/` | `refresh` | **public** → new `{access, refresh}`; old refresh revoked |
 | POST | `auth/logout/` | `refresh` | revoke this device |
@@ -35,6 +35,10 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | POST | `auth/password/change/` | `current_password, new_password` | signs out other devices, returns fresh tokens |
 | POST | `auth/password/reset/` | `email` | **public**, always 202 |
 | POST | `auth/password/reset/confirm/` | `uid, token, new_password` | **public** |
+| POST | `auth/email/verify/` | – | email a new confirmation link → 202; 204 if already verified. 5/hour |
+| POST | `auth/email/verify/confirm/` | `token` | **public**; the app opens `EMAIL_VERIFY_URL?token=…` and posts it. 400 for a bad, expired (3 days) or outdated link. Also a web page at `/account/verify-email/?token=…` (confirms on a button press) |
+
+Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`/`ios`/`web`) and `X-App-Version` on login and register so the device list can name the device. Every token carries the session id (`sid`); refreshing keeps the same session.
 
 ## My account — `apps/accounts`
 | Method | Path | Notes |
@@ -43,6 +47,8 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
 | GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
+| GET | `me/sessions/` | where you're signed in: `device_name, platform, app_version, ip_address, created_at, last_seen_at, is_current`, most recent first |
+| DELETE | `me/sessions/{id}/` | sign that device out: refresh fails at once, its access token within the access lifetime, its push registration is removed. 404 for others' sessions |
 | POST | `me/delete/` | `password` → permanent deletion |
 | GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
 | POST | `me/export/` | `password` → 202, prepared in the background (push when ready). 409 while one is in progress, 429 within 24 h of the last |
@@ -110,7 +116,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 ## Moderation — `apps/moderation`
 | Method | Path | Notes |
 |---|---|---|
-| GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only). Reporting the same open target twice returns the first report. 400 if you can't see the target |
+| GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only), `message` (a message someone else sent in a chat or request you're in; only that message is sent to moderators, and removing it works like unsending). Reporting the same open target twice returns the first report. 400 if you can't see the target |
 | GET | `me/moderation/` | decisions about my account or content: `kind, reason, note, content, expires_at, reversed_at, appeal, can_appeal` (never who reported) |
 | POST | `me/moderation/{action_id}/appeal/` | `{message}`; once per decision, within `MODERATION_APPEAL_DAYS` (30); 409 otherwise |
 | POST | `moderation/suspension/` | **public**, `{login, password}` → `{suspended, action}`; 404 if the details don't match a suspended account. Throttle: `auth_login` |
@@ -337,6 +343,23 @@ Only ever about yourself. Lists leave out posts you can no longer see.
 | GET / DELETE | `me/activity/viewed/` | posts you saw recently (90 days); DELETE forgets them (feeds stop sinking them; view counts don't change) |
 | GET | `me/activity/not-interested/` | posts you marked Not interested; undo with `DELETE posts/{id}/hide/` |
 | GET / POST | `me/activity/time/` | last 7 days of time in the app, today, daily average and your limits. POST `{date, seconds}`: the app's running total for its local date (today or yesterday); the highest value wins, so retries are safe. Kept 90 days |
+
+## Legal documents — `apps/legal`
+Staff publish each version of the Terms, Privacy Policy and Community Guidelines in the admin (text lives at `url`).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `legal/` | **public**: current version of each document (for the sign-up screen and Settings) |
+| GET | `me/legal/` | `{acceptance_required, pending[], current[]}`. When `acceptance_required`, show the accept screen with each pending document's `summary_of_changes` |
+| POST | `me/legal/accept/` | `{document_ids}` (current versions only) → the same status |
+
+## Report a problem — `apps/support`
+For bugs and account issues. Abuse goes through `reports/`.
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `support/problems/` | multipart or JSON: `category` (`bug` · `account` · `privacy` · `feedback` · `other`), `description` (10–2000), `screenshot?` (EXIF removed), `app_version?, device_model?, os_version?` → 201. 10/hour |
+| GET | `me/problems/` | your reports with `status` and the team's `reply`. Closed reports are deleted after a year |
 
 ## Views, shares and insights — `apps/insights`
 | Method | Path | Notes |
