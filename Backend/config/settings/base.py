@@ -73,6 +73,7 @@ LOCAL_APPS = [
     "apps.recommendations",
     "apps.highlights",
     "apps.insights",
+    "apps.activity",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -323,6 +324,10 @@ CELERY_BEAT_SCHEDULE = {
     "flush-expired-tokens-daily": {
         "task": "apps.accounts.tasks.flush_expired_tokens",
         "schedule": 60 * 60 * 24,
+    },
+    "purge-daily-usage": {
+        "task": "apps.activity.tasks.purge_daily_usage",
+        "schedule": crontab(hour=3, minute=50),
     },
     "purge-post-views": {
         "task": "apps.insights.tasks.purge_post_views",
@@ -594,3 +599,4 @@ VIEW_RETENTION_DAYS = env.int("VIEW_RETENTION_DAYS", default=90)  # who-viewed-w
 SEEN_DEMOTION_DAYS = env.int("SEEN_DEMOTION_DAYS", default=7)  # posts seen this recently rank lower
 # Link handed to the share sheet. Use an https App Link in production so it opens VYRA.
 POST_SHARE_URL = env("POST_SHARE_URL", default="vyra://posts/{id}")
+USAGE_RETENTION_DAYS = env.int("USAGE_RETENTION_DAYS", default=90)  # time-spent totals per day

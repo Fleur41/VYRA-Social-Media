@@ -11,6 +11,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.accounts import urls as accounts_urls
 from apps.accounts import web as account_web
+from apps.activity import urls as activity_urls
 from apps.highlights import urls as highlights_urls
 from apps.interactions import urls as interactions_urls
 from apps.posts import urls as posts_urls
@@ -39,6 +40,7 @@ me_scoped = (
     + tagging_urls.me_urlpatterns
     + recommendations_urls.me_urlpatterns
     + highlights_urls.me_urlpatterns
+    + activity_urls.me_urlpatterns
 )
 
 api_v1 = [

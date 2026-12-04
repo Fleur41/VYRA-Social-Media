@@ -73,6 +73,7 @@ def social(user):
 
 
 def posts(user):
+    from apps.activity.models import DailyUsage
     from apps.insights.models import PostShare, PostView
     from apps.interactions.models import Bookmark, Comment, Like
     from apps.posts.models import Post, PostMedia
@@ -123,6 +124,7 @@ def posts(user):
             PostView.objects.filter(viewer=user), "post_id", "source", "created_at", "last_viewed_at"
         ),
         "posts_you_shared": _rows(PostShare.objects.filter(user=user), "post_id", "channel", "created_at"),
+        "time_spent_per_day": _rows(DailyUsage.objects.filter(user=user), "date", "seconds"),
     }
     return data, _files("posts", [(f"{m.post_id}/{m.position}-{m.pk}", m.file) for m in media])
 

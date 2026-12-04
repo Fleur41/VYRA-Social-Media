@@ -2,7 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -118,6 +118,13 @@ class UserSettings(models.Model):
     # Off (default): stories are deleted 15 minutes after they expire unless they're in a highlight.
     # On: expired stories are kept in your private archive so you can add them to highlights later.
     archive_stories = models.BooleanField(default=False)
+    # Time management. The app enforces these on the device; null means off.
+    daily_limit_minutes = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(5), MaxValueValidator(1440)]
+    )
+    break_reminder_minutes = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(5), MaxValueValidator(180)]
+    )
     # Off -> others don't see when you've read their messages (and you don't see theirs).
     read_receipts_enabled = models.BooleanField(default=True)
     # Who may message you directly: everyone (others' messages land in requests) or nobody new.

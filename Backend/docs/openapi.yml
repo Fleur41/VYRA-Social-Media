@@ -953,6 +953,28 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/comments/{comment_id}/approve/:
+    post:
+      operationId: comments_approve_create
+      description: 'Post author: show a comment from someone you restricted to everyone.'
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interactions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
   /api/v1/comments/{comment_id}/replies/:
     get:
       operationId: comments_replies_list
@@ -3215,6 +3237,230 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/me/activity/comments/:
+    get:
+      operationId: me_activity_comments_list
+      description: Your comments and replies, newest first, on posts you can still
+        see.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommentList'
+          description: ''
+  /api/v1/me/activity/comments/remove/:
+    post:
+      operationId: me_activity_comments_remove_create
+      description: Delete up to 100 of your comments at once (replies to them go too).
+      tags:
+      - activity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentIdsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentIdsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentIdsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+          description: ''
+  /api/v1/me/activity/likes/:
+    get:
+      operationId: me_activity_likes_list
+      description: Posts you've liked, most recent like first (posts you can no longer
+        see are left out).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostList'
+          description: ''
+  /api/v1/me/activity/likes/remove/:
+    post:
+      operationId: me_activity_likes_remove_create
+      description: Unlike up to 100 posts at once.
+      tags:
+      - activity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostIdsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PostIdsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostIdsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+          description: ''
+  /api/v1/me/activity/not-interested/:
+    get:
+      operationId: me_activity_not_interested_list
+      description: Posts you marked Not interested, newest first. Undo one with DELETE
+        posts/{id}/hide/.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostList'
+          description: ''
+  /api/v1/me/activity/time/:
+    get:
+      operationId: me_activity_time_retrieve
+      description: Time in the app over the last 7 days, with your daily limit and
+        break reminder (set in me/settings/).
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageSummary'
+          description: ''
+    post:
+      operationId: me_activity_time_create
+      description: The app reports its running total for the day (every few minutes
+        and when it goes to the background).
+      tags:
+      - activity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsageReportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UsageReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UsageReportRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageSummary'
+          description: ''
+  /api/v1/me/activity/viewed/:
+    get:
+      operationId: me_activity_viewed_list
+      description: Posts you've seen recently (kept VIEW_RETENTION_DAYS). DELETE forgets
+        them all.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostList'
+          description: ''
+    delete:
+      operationId: me_activity_viewed_destroy
+      description: Posts you've seen recently (kept VIEW_RETENTION_DAYS). DELETE forgets
+        them all.
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/archive/:
     get:
       operationId: me_archive_list
@@ -3861,6 +4107,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecommendationSummary'
+          description: ''
+  /api/v1/me/restricted/:
+    get:
+      operationId: me_restricted_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEdgeRestrictedList'
           description: ''
   /api/v1/me/saved/:
     get:
@@ -6537,6 +6810,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPostList'
           description: ''
+  /api/v1/users/{username}/restrict/:
+    post:
+      operationId: users_restrict_create
+      description: 'Restrict quietly: they aren''t told (see apps.social_graph.models.Restrict
+        for what it does).'
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: users_restrict_destroy
+      description: 'Restrict quietly: they aren''t told (see apps.social_graph.models.Restrict
+        for what it does).'
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/{username}/stories/:
     get:
       operationId: users_stories_list
@@ -7375,6 +7683,11 @@ components:
         can_delete:
           type: boolean
           readOnly: true
+        needs_approval:
+          type: boolean
+          readOnly: true
+          description: 'Post author only: from someone you restricted, visible only
+            to them and you until approved'
       required:
       - author
       - body
@@ -7383,6 +7696,7 @@ components:
       - edited_at
       - id
       - mentions
+      - needs_approval
       - parent_id
       - post_id
       - reply_count
@@ -7399,6 +7713,18 @@ components:
           nullable: true
       required:
       - body
+    CommentIdsRequest:
+      type: object
+      properties:
+        comment_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+      required:
+      - comment_ids
     Community:
       type: object
       properties:
@@ -7995,6 +8321,17 @@ components:
       - since
       - user
     EdgeMuted:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        since:
+          type: string
+          format: date-time
+      required:
+      - since
+      - user
+    EdgeRestricted:
       type: object
       properties:
         user:
@@ -9923,6 +10260,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdgeMuted'
+    PaginatedEdgeRestrictedList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EdgeRestricted'
     PaginatedEnrollmentList:
       type: object
       required:
@@ -10726,6 +11082,16 @@ components:
           type: boolean
         archive_stories:
           type: boolean
+        daily_limit_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 5
+          nullable: true
+        break_reminder_minutes:
+          type: integer
+          maximum: 180
+          minimum: 5
+          nullable: true
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
@@ -10987,6 +11353,18 @@ components:
         location_name:
           type: string
           maxLength: 80
+    PostIdsRequest:
+      type: object
+      properties:
+        post_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+      required:
+      - post_ids
     PostInsights:
       type: object
       properties:
@@ -11905,6 +12283,13 @@ components:
           type: string
           default: ''
           maxLength: 200
+    Removed:
+      type: object
+      properties:
+        removed:
+          type: integer
+      required:
+      - removed
     ReplyPreview:
       type: object
       properties:
@@ -12965,6 +13350,58 @@ components:
       - resets_at
       - tokens_limit
       - tokens_used
+    UsageDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        seconds:
+          type: integer
+      required:
+      - date
+      - seconds
+    UsageReportRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          description: The device's local date
+        seconds:
+          type: integer
+          maximum: 86400
+          minimum: 0
+          description: Running total for that day
+      required:
+      - date
+      - seconds
+    UsageSummary:
+      type: object
+      properties:
+        today_seconds:
+          type: integer
+        daily_average_seconds:
+          type: integer
+        total_seconds:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageDay'
+        daily_limit_minutes:
+          type: integer
+          nullable: true
+        break_reminder_minutes:
+          type: integer
+          nullable: true
+      required:
+      - break_reminder_minutes
+      - daily_average_seconds
+      - daily_limit_minutes
+      - days
+      - today_seconds
+      - total_seconds
     UserSettings:
       type: object
       properties:
@@ -13011,6 +13448,16 @@ components:
           type: boolean
         archive_stories:
           type: boolean
+        daily_limit_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 5
+          nullable: true
+        break_reminder_minutes:
+          type: integer
+          maximum: 180
+          minimum: 5
+          nullable: true
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
