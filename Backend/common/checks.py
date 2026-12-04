@@ -42,6 +42,22 @@ def check_vyra_deploy(app_configs, **kwargs):
                 id="vyra.W002",
             )
         )
+    if not settings.STAFF_REQUIRE_2FA:
+        issues.append(
+            Error(
+                "STAFF_REQUIRE_2FA is off.",
+                hint="Staff and moderators must use two-factor authentication in production.",
+                id="vyra.E006",
+            )
+        )
+    if not settings.TWO_FACTOR_ENCRYPTION_KEY:
+        issues.append(
+            Warning(
+                "TWO_FACTOR_ENCRYPTION_KEY isn't set.",
+                hint="Authenticator secrets are then encrypted with SECRET_KEY, and rotating it resets everyone's 2FA.",
+                id="vyra.W003",
+            )
+        )
     for alias, cache in settings.CACHES.items():
         if "locmem" in cache["BACKEND"] or "dummy" in cache["BACKEND"]:
             issues.append(Error(f"Cache '{alias}' is per-process; throttles and quotas need Redis.", id="vyra.E004"))

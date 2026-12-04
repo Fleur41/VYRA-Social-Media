@@ -76,6 +76,7 @@ LOCAL_APPS = [
     "apps.activity",
     "apps.legal",
     "apps.support",
+    "apps.twofactor",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -89,6 +90,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.twofactor.middleware.AdminGuardMiddleware",  # admin: network allowlist + staff 2FA
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Sends a policy only for views that set one (the web account-deletion page); SECURE_CSP stays empty.
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
@@ -205,7 +207,23 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # ---------------------------------------------------------------------------
 # Django REST Framework
 # ---------------------------------------------------------------------------
+# Proxies in front of the app that append to X-Forwarded-For (a load balancer = 1). 0 ignores the
+# header, which anyone can forge. Used for audit IPs, rate limits and the admin network allowlist.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+
+# Staff and moderators must pass two-factor authentication for the admin and staff API endpoints.
+STAFF_REQUIRE_2FA = env.bool("STAFF_REQUIRE_2FA", default=True)
+TWO_FACTOR_ISSUER = env("TWO_FACTOR_ISSUER", default="VYRA")
+# Encrypts authenticator secrets; falls back to SECRET_KEY (then rotating SECRET_KEY resets everyone's 2FA).
+TWO_FACTOR_ENCRYPTION_KEY = env("TWO_FACTOR_ENCRYPTION_KEY", default="")
+TWO_FACTOR_MAX_ATTEMPTS = env.int("TWO_FACTOR_MAX_ATTEMPTS", default=5)  # wrong codes per 15 minutes
+TWO_FACTOR_CHALLENGE_SECONDS = env.int("TWO_FACTOR_CHALLENGE_SECONDS", default=300)
+# The admin's path, and the networks allowed to reach it (CIDRs; empty = anywhere).
+ADMIN_URL = env("ADMIN_URL", default="admin/").strip("/") + "/"
+ADMIN_ALLOWED_NETWORKS = env.list("ADMIN_ALLOWED_NETWORKS", default=[])
+
 REST_FRAMEWORK = {
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,  # throttles identify clients the same way as common/net.py
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "apps.accounts.authentication.VyraJWTAuthentication",
     ],

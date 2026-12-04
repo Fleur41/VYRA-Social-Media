@@ -184,6 +184,10 @@ class SecurityEvent(TimeStampedModel):
         DATA_EXPORT_REQUESTED = "data_export_requested", "Data export requested"
         SESSION_REVOKED = "session_revoked", "Signed out a device"
         EMAIL_VERIFIED = "email_verified", "Email verified"
+        TWO_FACTOR_ENABLED = "two_factor_enabled", "Two-factor authentication turned on"
+        TWO_FACTOR_DISABLED = "two_factor_disabled", "Two-factor authentication turned off"
+        TWO_FACTOR_FAILED = "two_factor_failed", "Wrong two-factor code"
+        TWO_FACTOR_RECOVERY_USED = "two_factor_recovery_used", "Recovery code used"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
     event_type = models.CharField(max_length=40, choices=Type.choices)

@@ -23,7 +23,7 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 if not env.bool("PUBLIC_API_DOCS", default=False):
     SPECTACULAR_SETTINGS = {
         **SPECTACULAR_SETTINGS,  # noqa: F405
-        "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
+        "SERVE_PERMISSIONS": ["apps.twofactor.permissions.IsStaffWithTwoFactor"],
         "SERVE_AUTHENTICATION": [
             "rest_framework.authentication.SessionAuthentication",
             "apps.accounts.authentication.VyraJWTAuthentication",

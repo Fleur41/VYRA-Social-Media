@@ -21,6 +21,8 @@ from apps.social_graph import urls as social_graph_urls
 from apps.stories import urls as stories_urls
 from apps.support import urls as support_urls
 from apps.tagging import urls as tagging_urls
+from apps.twofactor import urls as twofactor_urls
+from apps.twofactor import web as twofactor_web
 from common import health
 from common.observability import metrics_view
 
@@ -45,12 +47,14 @@ me_scoped = (
     + activity_urls.me_urlpatterns
     + legal_urls.me_urlpatterns
     + support_urls.me_urlpatterns
+    + twofactor_urls.me_urlpatterns
 )
 
 api_v1 = [
     path("health/live/", health.liveness, name="health-live"),
     path("health/ready/", health.readiness, name="health-ready"),
     path("auth/", include(accounts_urls.auth_urlpatterns)),
+    path("auth/", include(twofactor_urls.auth_urlpatterns)),
     path("me/", include(me_scoped)),
     path("users/", include(accounts_urls.user_urlpatterns[:1])),
     path("users/<str:username>/", include(accounts_urls.user_urlpatterns[1:])),
@@ -87,7 +91,8 @@ urlpatterns = [
     path("metrics", metrics_view, name="metrics"),
     path("account/delete/", account_web.delete_account_page, name="web-account-delete"),
     path("account/verify-email/", account_web.verify_email_page, name="web-verify-email"),
-    path("admin/", admin.site.urls),
+    path(f"{settings.ADMIN_URL}2fa/", twofactor_web.admin_two_factor, name="admin-two-factor"),
+    path(settings.ADMIN_URL, admin.site.urls),
     path("api/v1/", include(api_v1)),
 ]
 

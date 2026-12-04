@@ -1,0 +1,10 @@
+{% extends "accounts/web/base.html" %}
+{% block title %}Recovery codes · VYRA admin{% endblock %}
+{% block content %}
+<h1>Two-factor authentication is on</h1>
+<p>Save these recovery codes somewhere safe, such as a password manager. Each works once if you lose your phone. They won't be shown again.</p>
+<ul class="card">
+  {% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+</ul>
+<p><a href="{{ next }}">Continue to the admin</a></p>
+{% endblock %}

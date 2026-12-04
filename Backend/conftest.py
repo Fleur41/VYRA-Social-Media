@@ -38,10 +38,11 @@ def make_user(db):
 
 @pytest.fixture
 def client_for():
-    def _client(user=None):
+    def _client(user=None, mfa=True):
+        # mfa=True: tokens as after a two-factor sign-in, so staff tests reach staff endpoints.
         client = APIClient()
         if user is not None:
-            client.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_tokens(user)['access']}")
+            client.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_tokens(user, mfa=mfa)['access']}")
         return client
 
     return _client

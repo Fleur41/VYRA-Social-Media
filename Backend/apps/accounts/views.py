@@ -74,9 +74,9 @@ def _sid(tokens):
     return RefreshToken(tokens["refresh"]).get(SESSION_CLAIM)
 
 
-def _auth_payload(request, user):
+def _auth_payload(request, user, mfa=False):
     user = with_profile_counts(User.objects.filter(pk=user.pk)).get()
-    tokens = services.issue_tokens(user, request)
+    tokens = services.issue_tokens(user, request, mfa=mfa)
     return {"user": MeSerializer(user, context={"request": request}).data, "tokens": tokens}
 
 
@@ -101,7 +101,15 @@ class RegisterView(APIView):
         return Response(_auth_payload(request, user), status=status.HTTP_201_CREATED)
 
 
-@extend_schema(tags=["auth"], request=LoginSerializer, responses={200: AuthResponseSerializer})
+@extend_schema(
+    tags=["auth"],
+    request=LoginSerializer,
+    responses={200: AuthResponseSerializer},
+    description=(
+        "With two-factor authentication on, a correct password returns 401 `two_factor_required` with "
+        "`details.challenge`; send it with the code to `auth/2fa/verify/`."
+    ),
+)
 class LoginView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -121,6 +129,16 @@ class LoginView(APIView):
                 "validation_error", "One or more fields are invalid.", status.HTTP_400_BAD_REQUEST, ser.errors
             )
         user = ser.validated_data["user"]
+        from apps.twofactor import services as two_factor
+
+        if two_factor.is_enabled(user):
+            # Password is right; the session starts only after the code (auth/2fa/verify/).
+            return error_response(
+                "two_factor_required",
+                "Enter the code from your authenticator app.",
+                status.HTTP_401_UNAUTHORIZED,
+                {"challenge": two_factor.make_challenge(user), "expires_in": settings.TWO_FACTOR_CHALLENGE_SECONDS},
+            )
         services.record_event(user, SecurityEvent.Type.LOGIN, request)
         return Response(_auth_payload(request, user))
 
@@ -184,7 +202,8 @@ class PasswordChangeView(APIView):
         current = _current_session(request)
         services.change_password(request.user, ser.validated_data["new_password"], request)
         # This device stays signed in, as a fresh session with the same device details.
-        tokens = services.issue_tokens(request.user, request)
+        mfa = bool(request.auth and request.auth.get("mfa"))
+        tokens = services.issue_tokens(request.user, request, mfa=mfa)
         if current is not None:
             from .models import LoginSession
 

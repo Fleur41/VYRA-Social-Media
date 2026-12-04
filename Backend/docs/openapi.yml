@@ -589,6 +589,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/IdeasResult'
           description: ''
+  /api/v1/auth/2fa/verify/:
+    post:
+      operationId: auth_2fa_verify_create
+      description: 'Second sign-in step: the challenge from `auth/login/` plus a code
+        (or a recovery code).'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
   /api/v1/auth/email/verify/:
     post:
       operationId: auth_email_verify_create
@@ -629,6 +657,8 @@ paths:
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
+      description: With two-factor authentication on, a correct password returns 401
+        `two_factor_required` with `details.challenge`; send it with the code to `auth/2fa/verify/`.
       tags:
       - auth
       requestBody:
@@ -3291,6 +3321,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/me/2fa/:
+    get:
+      operationId: me_2fa_retrieve
+      tags:
+      - two-factor
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TwoFactorStatus'
+          description: ''
+  /api/v1/me/2fa/confirm/:
+    post:
+      operationId: me_2fa_confirm_create
+      description: |-
+        The first code from the app turns 2FA on. Returns recovery codes (shown only now) and new tokens
+        for this device that count as two-factor, so staff can use staff tools right away.
+      tags:
+      - two-factor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmResponse'
+          description: ''
+  /api/v1/me/2fa/disable/:
+    post:
+      operationId: me_2fa_disable_create
+      description: 'Turn 2FA off: needs your password and a current code (or a recovery
+        code).'
+      tags:
+      - two-factor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisableRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DisableRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DisableRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/me/2fa/recovery-codes/:
+    post:
+      operationId: me_2fa_recovery_codes_create
+      description: New recovery codes (the old ones stop working). Needs a current
+        authenticator code.
+      tags:
+      - two-factor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodes'
+          description: ''
+  /api/v1/me/2fa/setup/:
+    post:
+      operationId: me_2fa_setup_create
+      description: 'Start setup (re-enter your password): returns a new key to add
+        to an authenticator app.'
+      tags:
+      - two-factor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
           description: ''
   /api/v1/me/activity/comments/:
     get:
@@ -7959,6 +8112,16 @@ components:
       description: |-
         * `external` - external
         * `copy_link` - copy_link
+    CodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: 6-digit code, or a recovery code where allowed
+          maxLength: 20
+      required:
+      - code
     Comment:
       type: object
       properties:
@@ -8354,6 +8517,23 @@ components:
       required:
       - name
       - slug
+    ConfirmResponse:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once; each works once
+        access:
+          type: string
+          description: New tokens for this device, marked as two-factor
+        refresh:
+          type: string
+      required:
+      - access
+      - recovery_codes
+      - refresh
     Context:
       type: object
       properties:
@@ -8569,6 +8749,21 @@ components:
           minLength: 1
       required:
       - username
+    DisableRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+          description: 6-digit code, or a recovery code where allowed
+          maxLength: 20
+      required:
+      - code
+      - password
     DownloadItem:
       type: object
       properties:
@@ -11354,6 +11549,15 @@ components:
       required:
       - current_password
       - new_password
+    PasswordRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
     PasswordResetConfirmRequest:
       type: object
       properties:
@@ -12784,6 +12988,16 @@ components:
       - chat_retention_days
       - notice
       - recorded
+    RecoveryCodes:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once; each works once
+      required:
+      - recovery_codes
     Reel:
       type: object
       properties:
@@ -13431,6 +13645,18 @@ components:
             $ref: '#/components/schemas/TagInputRequest'
       required:
       - tags
+    Setup:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: Base32 key for typing into an authenticator app
+        otpauth_uri:
+          type: string
+          description: otpauth:// link; show it as a QR code
+      required:
+      - otpauth_uri
+      - secret
     ShareRequest:
       type: object
       properties:
@@ -14143,6 +14369,25 @@ components:
       required:
       - assistant_message
       - user_message
+    TwoFactorStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        required:
+          type: boolean
+          description: Staff and moderators must use two-factor authentication
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        recovery_codes_left:
+          type: integer
+      required:
+      - confirmed_at
+      - enabled
+      - recovery_codes_left
+      - required
     UnreadCount:
       type: object
       properties:
@@ -14369,6 +14614,21 @@ components:
         * `live_started` - is live now
         * `opportunity_response` - is interested in your listing
         * `mission_completed` - You completed a mission
+    VerifyRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: 6-digit code, or a recovery code where allowed
+          maxLength: 20
+        challenge:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - challenge
+      - code
     ViewerMembership:
       type: object
       properties:

@@ -16,6 +16,7 @@ PUBLIC = {
     "api/v1/health/ready/": "load balancer probe",
     "api/v1/auth/register/": "sign-up",
     "api/v1/auth/login/": "sign-in",
+    "api/v1/auth/2fa/verify/": "second sign-in step (signed challenge from login in the body)",
     "api/v1/auth/token/refresh/": "the refresh token in the body is the credential",
     "api/v1/auth/password/reset/": "forgot password",
     "api/v1/auth/password/reset/confirm/": "forgot password (token in body)",

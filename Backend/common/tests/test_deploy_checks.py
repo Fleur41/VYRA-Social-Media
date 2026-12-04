@@ -28,6 +28,7 @@ def prod_env(**overrides):
         "SUPPORT_EMAIL": "support@vyra.example",
         "USE_S3": "true",
         "AWS_STORAGE_BUCKET_NAME": "vyra-media",
+        "TWO_FACTOR_ENCRYPTION_KEY": secrets.token_urlsafe(50),
     }
     env.update(overrides)
     return env
@@ -75,7 +76,7 @@ DOCS_PERMISSIONS = (
 
 
 def test_api_docs_are_staff_only_in_production():
-    assert _run_python(DOCS_PERMISSIONS).stdout.strip() == "['IsAdminUser']"
+    assert _run_python(DOCS_PERMISSIONS).stdout.strip() == "['IsStaffWithTwoFactor']"
     assert _run_python(DOCS_PERMISSIONS, PUBLIC_API_DOCS="true").stdout.strip() == "['AllowAny']"
 
 
@@ -99,6 +100,8 @@ def test_vyra_checks():
         "USE_S3": True,
         "CACHES": {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache"}},
         "CHANNEL_LAYERS": {"default": {"BACKEND": "channels_redis.core.RedisChannelLayer"}},
+        "STAFF_REQUIRE_2FA": True,
+        "TWO_FACTOR_ENCRYPTION_KEY": "c" * 50,
     }
     assert _ids(**ok) == set()
     assert _ids(**{**ok, "LIVE_PROVIDER": "fake"}) == {"vyra.E001"}
@@ -107,6 +110,8 @@ def test_vyra_checks():
     assert _ids(**{**ok, "SUPPORT_EMAIL": "support@vyra.local"}) == {"vyra.E003"}
     assert _ids(**{**ok, "SIMPLE_JWT": {"SIGNING_KEY": "a" * 50}}) == {"vyra.W001"}
     assert _ids(**{**ok, "USE_S3": False}) == {"vyra.W002"}
+    assert _ids(**{**ok, "STAFF_REQUIRE_2FA": False}) == {"vyra.E006"}
+    assert _ids(**{**ok, "TWO_FACTOR_ENCRYPTION_KEY": ""}) == {"vyra.W003"}
     locmem = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
     assert _ids(**{**ok, "CACHES": locmem}) == {"vyra.E004"}
     inmem = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}

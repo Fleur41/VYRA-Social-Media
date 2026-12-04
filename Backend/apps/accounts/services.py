@@ -16,12 +16,9 @@ User = get_user_model()
 
 
 def client_ip(request):
-    if request is None:
-        return None
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    from common.net import client_ip as trusted_client_ip
+
+    return trusted_client_ip(request)
 
 
 def record_event(user, event_type, request=None):
@@ -34,15 +31,22 @@ def record_event(user, event_type, request=None):
     logger.info("security_event type=%s user=%s", event_type, user.pk)
 
 
-def issue_tokens(user, request=None, session=None):
-    """A token pair for a new sign-in session (or `session`, to keep the same device)."""
+def issue_tokens(user, request=None, session=None, mfa=False):
+    """
+    A token pair for a new sign-in session (or `session`, to keep the same device). `mfa` marks
+    tokens issued after a two-factor code was checked; staff endpoints require it.
+    """
+    from apps.twofactor.services import MFA_CLAIM
+
     from . import sessions
 
     session = session or sessions.start(user, request)
     refresh = RefreshToken.for_user(user)
-    # Both are copied into the access token too; checked by VyraJWTAuthentication.
+    # All are copied into the access token too (and kept across refreshes).
     refresh[SESSION_VERSION_CLAIM] = user.session_version
     refresh[sessions.SESSION_CLAIM] = str(session.pk)
+    if mfa:
+        refresh[MFA_CLAIM] = True
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 
