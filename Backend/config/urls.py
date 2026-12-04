@@ -11,6 +11,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.accounts import urls as accounts_urls
 from apps.accounts import web as account_web
+from apps.highlights import urls as highlights_urls
 from apps.interactions import urls as interactions_urls
 from apps.posts import urls as posts_urls
 from apps.recommendations import urls as recommendations_urls
@@ -26,6 +27,7 @@ user_scoped = (
     + posts_urls.user_urlpatterns
     + stories_urls.user_urlpatterns
     + tagging_urls.user_urlpatterns
+    + highlights_urls.user_urlpatterns
 )
 
 # /api/v1/me/... — current-user endpoints from several apps
@@ -36,6 +38,7 @@ me_scoped = (
     + interactions_urls.me_urlpatterns
     + tagging_urls.me_urlpatterns
     + recommendations_urls.me_urlpatterns
+    + highlights_urls.me_urlpatterns
 )
 
 api_v1 = [
@@ -66,6 +69,7 @@ api_v1 = [
     path("", include("apps.search.urls")),
     path("", include("apps.tagging.urls")),
     path("", include("apps.recommendations.urls")),
+    path("", include("apps.highlights.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

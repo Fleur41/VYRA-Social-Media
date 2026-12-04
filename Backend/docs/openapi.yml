@@ -2610,6 +2610,167 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/highlights/:
+    post:
+      operationId: highlights_create
+      description: Make a highlight from your stories (active ones, or ones kept by
+        your archive).
+      tags:
+      - highlights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HighlightCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HighlightCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightDetail'
+          description: ''
+  /api/v1/highlights/{highlight_id}/:
+    get:
+      operationId: highlights_retrieve
+      description: Watch a highlight (stories you may see, in order); the owner can
+        rename, reorder or delete it.
+      parameters:
+      - in: path
+        name: highlight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - highlights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightDetail'
+          description: ''
+    patch:
+      operationId: highlights_partial_update
+      description: Watch a highlight (stories you may see, in order); the owner can
+        rename, reorder or delete it.
+      parameters:
+      - in: path
+        name: highlight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - highlights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHighlightUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHighlightUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHighlightUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightDetail'
+          description: ''
+    delete:
+      operationId: highlights_destroy
+      description: Watch a highlight (stories you may see, in order); the owner can
+        rename, reorder or delete it.
+      parameters:
+      - in: path
+        name: highlight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - highlights
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/highlights/{highlight_id}/stories/:
+    post:
+      operationId: highlights_stories_create
+      description: Add stories to the end of a highlight.
+      parameters:
+      - in: path
+        name: highlight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - highlights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryIdsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StoryIdsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoryIdsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightDetail'
+          description: ''
+  /api/v1/highlights/{highlight_id}/stories/{story_id}/:
+    delete:
+      operationId: highlights_stories_destroy
+      description: Remove a story. Past 24 hours, in no other highlight and with no
+        archive, it's then deleted.
+      parameters:
+      - in: path
+        name: highlight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - highlights
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/languages/:
     get:
       operationId: languages_list
@@ -3794,6 +3955,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserSettings'
+          description: ''
+  /api/v1/me/stories/archive/:
+    get:
+      operationId: me_stories_archive_list
+      description: Your stories past 24 hours that are still kept (in a highlight,
+        or because Story archive is on).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      tags:
+      - highlights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStoryList'
           description: ''
   /api/v1/me/tags/pending/:
     get:
@@ -6204,6 +6388,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedEdgeFollowingList'
           description: ''
+  /api/v1/users/{username}/highlights/:
+    get:
+      operationId: users_highlights_list
+      description: The highlight circles on a profile, in order. Same privacy as the
+        profile's posts.
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - highlights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Highlight'
+          description: ''
   /api/v1/users/{username}/mute/:
     post:
       operationId: users_mute_create
@@ -7846,6 +8054,110 @@ components:
       required:
       - name
       - post_count
+    Highlight:
+      type: object
+      description: A profile highlight circle. `story_count` and the cover only count
+        stories you may see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        cover_url:
+          type: string
+          nullable: true
+          readOnly: true
+        cover_media_type:
+          type: string
+          nullable: true
+          readOnly: true
+        story_count:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cover_media_type
+      - cover_url
+      - created_at
+      - id
+      - position
+      - story_count
+      - title
+    HighlightCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 30
+        story_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+        cover_story_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - story_ids
+      - title
+    HighlightDetail:
+      type: object
+      description: A profile highlight circle. `story_count` and the cover only count
+        stories you may see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        cover_url:
+          type: string
+          nullable: true
+          readOnly: true
+        cover_media_type:
+          type: string
+          nullable: true
+          readOnly: true
+        story_count:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        stories:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - cover_media_type
+      - cover_url
+      - created_at
+      - id
+      - position
+      - stories
+      - story_count
+      - title
     IceConfig:
       type: object
       properties:
@@ -10123,6 +10435,27 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+    PatchedHighlightUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 30
+        story_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Full new order
+          maxItems: 100
+          minItems: 1
+        cover_story_id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 0
     PatchedLiveUpdateRequest:
       type: object
       properties:
@@ -10296,6 +10629,8 @@ components:
           $ref: '#/components/schemas/AudienceEnum'
         review_tags:
           type: boolean
+        archive_stories:
+          type: boolean
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
@@ -10430,6 +10765,13 @@ components:
         like_count:
           type: integer
           readOnly: true
+        liked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          description: 'Up to 2 people you follow who liked this, newest first: "Liked
+            by @a, @b and N others"'
         comment_count:
           type: integer
           readOnly: true
@@ -10468,6 +10810,7 @@ components:
       - is_own
       - kind
       - like_count
+      - liked_by
       - location_name
       - media
       - mentions
@@ -10874,6 +11217,13 @@ components:
         like_count:
           type: integer
           readOnly: true
+        liked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          description: 'Up to 2 people you follow who liked this, newest first: "Liked
+            by @a, @b and N others"'
         comment_count:
           type: integer
           readOnly: true
@@ -10916,6 +11266,7 @@ components:
       - is_own
       - kind
       - like_count
+      - liked_by
       - location_name
       - media
       - mentions
@@ -10988,6 +11339,13 @@ components:
         like_count:
           type: integer
           readOnly: true
+        liked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          description: 'Up to 2 people you follow who liked this, newest first: "Liked
+            by @a, @b and N others"'
         comment_count:
           type: integer
           readOnly: true
@@ -11036,6 +11394,7 @@ components:
       - is_own
       - kind
       - like_count
+      - liked_by
       - location_name
       - media
       - mentions
@@ -11186,6 +11545,13 @@ components:
         like_count:
           type: integer
           readOnly: true
+        liked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+          description: 'Up to 2 people you follow who liked this, newest first: "Liked
+            by @a, @b and N others"'
         comment_count:
           type: integer
           readOnly: true
@@ -11230,6 +11596,7 @@ components:
       - is_own
       - kind
       - like_count
+      - liked_by
       - location_name
       - media
       - mentions
@@ -11958,6 +12325,18 @@ components:
           default: true
       required:
       - file
+    StoryIdsRequest:
+      type: object
+      properties:
+        story_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+      required:
+      - story_ids
     StoryViewer:
       type: object
       properties:
@@ -12382,6 +12761,8 @@ components:
         allow_tags_from:
           $ref: '#/components/schemas/AudienceEnum'
         review_tags:
+          type: boolean
+        archive_stories:
           type: boolean
         read_receipts_enabled:
           type: boolean

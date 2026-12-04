@@ -122,13 +122,19 @@ def posts(user):
 
 
 def stories_and_audio(user):
+    from apps.highlights.models import Highlight
     from apps.reels.models import Audio
     from apps.stories.models import Story
 
-    stories = Story.objects.filter(author=user)  # only stories that haven't been purged yet
+    stories = Story.objects.filter(author=user)  # active, archived or kept by a highlight
+    highlights = Highlight.objects.filter(owner=user).prefetch_related("items")
     audio = Audio.objects.filter(creator=user)
     data = {
         "stories": _rows(stories, "id", "media_type", "caption", "alt_text", "audience", "created_at", "expires_at"),
+        "highlights": [
+            {"id": h.pk, "title": h.title, "story_ids": [i.story_id for i in h.items.all()], "created_at": h.created_at}
+            for h in highlights
+        ],
         "original_audio": _rows(audio, "id", "title", "allow_reuse", "allow_download", "created_at"),
     }
     files = _files("stories", [(s.pk, s.media) for s in stories]) + _files("audio", [(a.pk, a.file) for a in audio])

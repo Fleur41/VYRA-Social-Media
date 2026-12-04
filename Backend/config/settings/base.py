@@ -71,6 +71,7 @@ LOCAL_APPS = [
     "apps.search",
     "apps.tagging",
     "apps.recommendations",
+    "apps.highlights",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
