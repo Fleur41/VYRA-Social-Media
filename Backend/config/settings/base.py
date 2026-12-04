@@ -72,6 +72,7 @@ LOCAL_APPS = [
     "apps.tagging",
     "apps.recommendations",
     "apps.highlights",
+    "apps.insights",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -233,6 +234,8 @@ REST_FRAMEWORK = {
         "lives": env("THROTTLE_LIVES", default="20/day"),
         "live_comments": env("THROTTLE_LIVE_COMMENTS", default="30/min"),
         "search": env("THROTTLE_SEARCH", default="120/min"),
+        "views": env("THROTTLE_VIEWS", default="240/min"),
+        "shares": env("THROTTLE_SHARES", default="60/min"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
@@ -320,6 +323,10 @@ CELERY_BEAT_SCHEDULE = {
     "flush-expired-tokens-daily": {
         "task": "apps.accounts.tasks.flush_expired_tokens",
         "schedule": 60 * 60 * 24,
+    },
+    "purge-post-views": {
+        "task": "apps.insights.tasks.purge_post_views",
+        "schedule": crontab(hour=3, minute=40),
     },
     "purge-expired-stories": {
         "task": "apps.stories.tasks.purge_expired_stories",
@@ -581,3 +588,9 @@ TRENDING_MIN_ACCOUNTS = env.int("TRENDING_MIN_ACCOUNTS", default=3)
 HOME_CANDIDATES = env.int("HOME_CANDIDATES", default=500)  # newest posts from you + people you follow, ranked
 HOME_AUTHOR_SPACING = env.int("HOME_AUTHOR_SPACING", default=3)  # one account at most once in any 3 posts
 REELS_WINDOW_DAYS = env.int("REELS_WINDOW_DAYS", default=30)
+
+# Views and shares (apps/insights, ADR-036)
+VIEW_RETENTION_DAYS = env.int("VIEW_RETENTION_DAYS", default=90)  # who-viewed-what is deleted after this
+SEEN_DEMOTION_DAYS = env.int("SEEN_DEMOTION_DAYS", default=7)  # posts seen this recently rank lower
+# Link handed to the share sheet. Use an https App Link in production so it opens VYRA.
+POST_SHARE_URL = env("POST_SHARE_URL", default="vyra://posts/{id}")

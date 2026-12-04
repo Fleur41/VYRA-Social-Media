@@ -348,6 +348,11 @@ def send_message(*, membership, body="", attachment_id=None, reply_to_id=None, s
     Conversation.objects.filter(pk=conversation.pk).update(last_message_at=message.created_at)
     membership.last_read_at = message.created_at
     membership.save(update_fields=["last_read_at", "updated_at"])
+    if shared_post is not None:
+        from apps.insights.models import PostShare
+        from apps.insights.services import record_share
+
+        record_share(sender, shared_post, PostShare.Channel.MESSAGE)
     _events().message_created(message)
     return message, True
 

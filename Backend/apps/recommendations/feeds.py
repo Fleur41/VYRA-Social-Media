@@ -18,6 +18,7 @@ from apps.social_graph.selectors import following_ids
 from . import ranking as r
 
 HOME_GRAVITY = 1.1
+SEEN_FACTOR_HOME, SEEN_FACTOR_REELS = 0.4, 0.15
 OWN_RECENT_HOURS, OWN_BOOST = 2, 3.0
 REELS_GRAVITY = 1.5
 REELS_FOLLOWED_BOOST = 1.5
@@ -29,8 +30,11 @@ def _home(viewer):
     rows = r.candidate_rows(feed_for(viewer), limit=settings.HOME_CANDIDATES, popular_too=False)
     activity = r.author_activity(viewer)
     wanted = r.interests(viewer)
+    already = r.seen(viewer, rows)
     for row in rows:
         score = r.quality(row) / (r.age_hours(row, now) + 2) ** HOME_GRAVITY
+        if row["id"] in already:
+            score *= SEEN_FACTOR_HOME
         reason = "From an account you follow"
         if row["author_id"] == viewer.pk:
             reason = "Your post"
@@ -58,8 +62,11 @@ def _reels(viewer):
     activity = r.author_activity(viewer)
     wanted = r.interests(viewer)
     followed = set(following_ids(viewer))
+    already = r.seen(viewer, rows)
     for row in rows:
         score = r.hot_score(row, now, REELS_GRAVITY) * r.affinity(activity, row["author_id"])
+        if row["id"] in already:
+            score *= SEEN_FACTOR_REELS
         reason = "Suggested for you"
         tag = r.matched_interest(row, wanted)
         if tag:

@@ -73,6 +73,7 @@ def social(user):
 
 
 def posts(user):
+    from apps.insights.models import PostShare, PostView
     from apps.interactions.models import Bookmark, Comment, Like
     from apps.posts.models import Post, PostMedia
     from apps.tagging.models import Mention, PostTag
@@ -117,6 +118,11 @@ def posts(user):
         ),
         "tagged_in": _rows(PostTag.objects.filter(user=user), "post_id", "status", "created_at"),
         "mentioned_in": _rows(Mention.objects.filter(user=user), "post_id", "comment_id", "created_at"),
+        # Views are kept for VIEW_RETENTION_DAYS, so this covers that window.
+        "posts_you_viewed": _rows(
+            PostView.objects.filter(viewer=user), "post_id", "source", "created_at", "last_viewed_at"
+        ),
+        "posts_you_shared": _rows(PostShare.objects.filter(user=user), "post_id", "channel", "created_at"),
     }
     return data, _files("posts", [(f"{m.post_id}/{m.position}-{m.pk}", m.file) for m in media])
 

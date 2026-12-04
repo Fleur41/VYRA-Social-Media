@@ -29,6 +29,7 @@ from .selectors import public_post_filter, searchable_posts
 
 INTEREST_BOOST = 1.6
 FOLLOWED_FACTOR = 0.5
+SEEN_FACTOR = 0.3
 AUTHOR_SPACING = 4  # the same creator at most once in any run of this many items
 FOR_YOU_GRAVITY, TRENDING_GRAVITY = 1.3, 1.8
 
@@ -42,8 +43,11 @@ def _rank(viewer, rows, *, gravity, personalize, default_reason):
     now = timezone.now()
     wanted = r.interests(viewer) if personalize else set()
     followed = set(following_ids(viewer)) if personalize else set()
+    already = r.seen(viewer, rows)
     for row in rows:
         score = r.hot_score(row, now, gravity)
+        if row["id"] in already:
+            score *= SEEN_FACTOR
         tag = r.matched_interest(row, wanted)
         if tag:
             score *= INTEREST_BOOST

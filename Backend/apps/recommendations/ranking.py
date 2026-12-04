@@ -119,6 +119,13 @@ def quality(row):
     return 1 + 0.25 * math.log1p(engagement(row) - 1)
 
 
+def seen(viewer, rows):
+    """Ids among the candidates the viewer saw recently (apps/insights): ranked lower, never hidden."""
+    from apps.insights.services import seen_ids
+
+    return seen_ids(viewer, [r["id"] for r in rows])
+
+
 def matched_interest(row, wanted):
     hits = sorted(wanted.intersection(row["tags"]))
     return hits[0] if hits else None

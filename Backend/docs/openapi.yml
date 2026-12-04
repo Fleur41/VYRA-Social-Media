@@ -5338,6 +5338,29 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/insights/:
+    get:
+      operationId: posts_insights_retrieve
+      description: 'Your post''s numbers: views, saves, shares by channel and where
+        recent views came from. Author only.'
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostInsights'
+          description: ''
   /api/v1/posts/{post_id}/like/:
     post:
       operationId: posts_like_create
@@ -5475,6 +5498,41 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/share/:
+    post:
+      operationId: posts_share_create
+      description: Call when someone shares a post outside VYRA or copies its link;
+        returns the link to share.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResult'
+          description: ''
   /api/v1/posts/{post_id}/similar/:
     get:
       operationId: posts_similar_retrieve
@@ -6546,6 +6604,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPostList'
           description: ''
+  /api/v1/views/:
+    post:
+      operationId: views_create
+      description: |-
+        Report posts that were on screen, in batches of up to 50: a post at least half visible
+        for a second, a reel once it has played for a second. Counts each person once per post.
+      tags:
+      - insights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordViewsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordViewsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordViewsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordViewsResult'
+          description: ''
   /api/v1/visual-search/:
     post:
       operationId: visual_search_create
@@ -7237,6 +7324,14 @@ components:
         * `language` - Language
         * `community` - Community
         * `career` - Career
+    ChannelEnum:
+      enum:
+      - external
+      - copy_link
+      type: string
+      description: |-
+        * `external` - external
+        * `copy_link` - copy_link
     Comment:
       type: object
       properties:
@@ -10778,6 +10873,16 @@ components:
         repost_count:
           type: integer
           readOnly: true
+        view_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: 'Reels: everyone. Posts: the author only (else null)'
+        share_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: The author only (else null)
         viewer_has_liked:
           type: boolean
           readOnly: true
@@ -10816,7 +10921,9 @@ components:
       - mentions
       - repost_count
       - repost_of
+      - share_count
       - tags
+      - view_count
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -10880,6 +10987,44 @@ components:
         location_name:
           type: string
           maxLength: 80
+    PostInsights:
+      type: object
+      properties:
+        view_count:
+          type: integer
+        like_count:
+          type: integer
+        comment_count:
+          type: integer
+        repost_count:
+          type: integer
+        save_count:
+          type: integer
+        share_count:
+          type: integer
+        shares_by_channel:
+          type: object
+          additionalProperties:
+            type: integer
+        recent_views_by_source:
+          type: object
+          additionalProperties:
+            type: integer
+        recent_views_from_followers:
+          type: integer
+        recent_window_days:
+          type: integer
+      required:
+      - comment_count
+      - like_count
+      - recent_views_by_source
+      - recent_views_from_followers
+      - recent_window_days
+      - repost_count
+      - save_count
+      - share_count
+      - shares_by_channel
+      - view_count
     PostKindEnum:
       enum:
       - post
@@ -11230,6 +11375,16 @@ components:
         repost_count:
           type: integer
           readOnly: true
+        view_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: 'Reels: everyone. Posts: the author only (else null)'
+        share_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: The author only (else null)
         viewer_has_liked:
           type: boolean
           readOnly: true
@@ -11273,7 +11428,9 @@ components:
       - reason
       - repost_count
       - repost_of
+      - share_count
       - tags
+      - view_count
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -11352,6 +11509,16 @@ components:
         repost_count:
           type: integer
           readOnly: true
+        view_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: 'Reels: everyone. Posts: the author only (else null)'
+        share_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: The author only (else null)
         viewer_has_liked:
           type: boolean
           readOnly: true
@@ -11401,7 +11568,9 @@ components:
       - reason
       - repost_count
       - repost_of
+      - share_count
       - tags
+      - view_count
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -11470,6 +11639,30 @@ components:
       - not_interested_count
       - personalization_enabled
       - recommendations_reset_at
+    RecordViewsRequest:
+      type: object
+      properties:
+        post_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          minItems: 1
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          default: other
+      required:
+      - post_ids
+    RecordViewsResult:
+      type: object
+      properties:
+        counted:
+          type: integer
+          description: New views counted (repeat views and your own posts don't count)
+      required:
+      - counted
     RecordingNotice:
       type: object
       properties:
@@ -11558,6 +11751,16 @@ components:
         repost_count:
           type: integer
           readOnly: true
+        view_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: 'Reels: everyone. Posts: the author only (else null)'
+        share_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: The author only (else null)
         viewer_has_liked:
           type: boolean
           readOnly: true
@@ -11602,7 +11805,9 @@ components:
       - mentions
       - repost_count
       - repost_of
+      - share_count
       - tags
+      - view_count
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -12073,6 +12278,28 @@ components:
             $ref: '#/components/schemas/TagInputRequest'
       required:
       - tags
+    ShareRequest:
+      type: object
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          description: |-
+            Sending in a VYRA chat is counted automatically
+
+            * `external` - external
+            * `copy_link` - copy_link
+      required:
+      - channel
+    ShareResult:
+      type: object
+      properties:
+        share_url:
+          type: string
+          description: Opens the post in VYRA; people still need permission to see
+            it
+      required:
+      - share_url
     SharedPostPreview:
       type: object
       properties:
@@ -12126,6 +12353,26 @@ components:
       - matched_media_id
       - post
       - similarity
+    SourceEnum:
+      enum:
+      - feed
+      - reels
+      - explore
+      - profile
+      - search
+      - hashtag
+      - shared
+      - other
+      type: string
+      description: |-
+        * `feed` - Home
+        * `reels` - Reels
+        * `explore` - Explore
+        * `profile` - Profile
+        * `search` - Search
+        * `hashtag` - Hashtag
+        * `shared` - Shared with them
+        * `other` - Other
     StaffAppeal:
       type: object
       properties:
