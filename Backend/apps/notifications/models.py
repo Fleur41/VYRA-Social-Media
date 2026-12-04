@@ -19,13 +19,40 @@ class Notification(TimeStampedModel):
         COMMENT_MENTION = "comment_mention", "mentioned you in a comment"
         TAG = "tag", "tagged you in a post"
         TAG_REQUEST = "tag_request", "wants to tag you in a post"
+        STORY_REACTION = "story_reaction", "reacted to your story"
+        COMMUNITY_JOIN_REQUEST = "community_join_request", "asked to join your community"
+        COMMUNITY_JOIN_APPROVED = "community_join_approved", "Your request to join was approved"
+        COMMUNITY_COMMENT = "community_comment", "commented on your community post"
+        LIVE_STARTED = "live_started", "is live now"
+        OPPORTUNITY_RESPONSE = "opportunity_response", "is interested in your listing"
+        MISSION_COMPLETED = "mission_completed", "You completed a mission"
 
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
-    verb = models.CharField(max_length=20, choices=Verb.choices)
+    # Empty for VYRA's own notifications (mission completed, join approved).
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    verb = models.CharField(max_length=30, choices=Verb.choices)
     post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
     comment = models.ForeignKey(
         "interactions.Comment", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    # What the notification is about; deleting it deletes the notification.
+    story = models.ForeignKey("stories.Story", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    community = models.ForeignKey(
+        "communities.Community", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    community_post = models.ForeignKey(
+        "communities.CommunityPost", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    live_session = models.ForeignKey(
+        "live.LiveSession", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    opportunity = models.ForeignKey(
+        "opportunities.Opportunity", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    mission_enrollment = models.ForeignKey(
+        "missions.MissionEnrollment", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
     )
     is_read = models.BooleanField(default=False)
 

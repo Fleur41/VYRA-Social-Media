@@ -6,14 +6,41 @@ from .models import Device, Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):
-    actor = UserSummarySerializer(read_only=True)
+    actor = UserSummarySerializer(read_only=True, allow_null=True, help_text="null for VYRA's own notifications")
     post_id = serializers.UUIDField(read_only=True, allow_null=True)
     comment_id = serializers.UUIDField(read_only=True, allow_null=True)
+    story_id = serializers.UUIDField(read_only=True, allow_null=True)
+    community_slug = serializers.SlugField(source="community.slug", read_only=True, allow_null=True, default=None)
+    community_name = serializers.CharField(source="community.name", read_only=True, allow_null=True, default=None)
+    community_post_id = serializers.UUIDField(read_only=True, allow_null=True)
+    live_session_id = serializers.UUIDField(read_only=True, allow_null=True)
+    opportunity_id = serializers.UUIDField(read_only=True, allow_null=True)
+    mission_enrollment_id = serializers.UUIDField(read_only=True, allow_null=True)
+    mission_title = serializers.CharField(
+        source="mission_enrollment.template.title", read_only=True, allow_null=True, default=None
+    )
     message = serializers.SerializerMethodField()
 
     class Meta:
         model = Notification
-        fields = ("id", "verb", "message", "actor", "post_id", "comment_id", "is_read", "created_at")
+        fields = (
+            "id",
+            "verb",
+            "message",
+            "actor",
+            "post_id",
+            "comment_id",
+            "story_id",
+            "community_slug",
+            "community_name",
+            "community_post_id",
+            "live_session_id",
+            "opportunity_id",
+            "mission_enrollment_id",
+            "mission_title",
+            "is_read",
+            "created_at",
+        )
         read_only_fields = fields
 
     def get_message(self, obj) -> str:

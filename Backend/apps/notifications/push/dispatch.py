@@ -19,7 +19,25 @@ _SOCIAL_TEXT = {
     Notification.Verb.COMMENT_MENTION: "@{actor} mentioned you in a comment",
     Notification.Verb.TAG: "@{actor} tagged you in a post",
     Notification.Verb.TAG_REQUEST: "@{actor} wants to tag you in a post",
+    Notification.Verb.STORY_REACTION: "@{actor} reacted to your story",
+    Notification.Verb.COMMUNITY_JOIN_REQUEST: "@{actor} asked to join {community}",
+    Notification.Verb.COMMUNITY_JOIN_APPROVED: "You're in! Your request to join {community} was approved",
+    Notification.Verb.COMMUNITY_COMMENT: "@{actor} commented on your post in {community}",
+    Notification.Verb.LIVE_STARTED: "@{actor} is live now",
+    Notification.Verb.OPPORTUNITY_RESPONSE: "@{actor} is interested in your listing",
+    Notification.Verb.MISSION_COMPLETED: "Mission complete: {mission}",
 }
+# Ids the app needs to open the right screen (never content).
+_DATA_IDS = (
+    "post_id",
+    "comment_id",
+    "story_id",
+    "community_id",
+    "community_post_id",
+    "live_session_id",
+    "opportunity_id",
+    "mission_enrollment_id",
+)
 
 
 def _queue(user_ids, title, body, data, collapse_key=""):
@@ -36,9 +54,27 @@ def notify_social(notification):
     if not text:
         return
     data = {"type": notification.verb, "notification_id": str(notification.pk), "channel": CHANNEL_SOCIAL}
-    if notification.post_id:
-        data["post_id"] = str(notification.post_id)
-    _queue([notification.recipient_id], "VYRA", text.format(actor=notification.actor.username), data)
+    for key in _DATA_IDS:
+        if getattr(notification, key):
+            data[key] = str(getattr(notification, key))
+    _queue([notification.recipient_id], "VYRA", text.format(**_text_fields(notification)), data)
+
+
+def _text_fields(n):
+    # Names people chose to publish (community names, staff-written mission titles); never post or chat text.
+    return {
+        "actor": n.actor.username if n.actor_id else "",
+        "community": n.community.name if n.community_id else "",
+        "mission": n.mission_enrollment.template.title if n.mission_enrollment_id else "",
+    }
+
+
+def notify_many(user_ids, verb, actor, **ids):
+    """One push to many people for a bulk notification (going live). Text has only the username."""
+    data = {"type": verb, "channel": CHANNEL_SOCIAL, **{k: str(v) for k, v in ids.items()}}
+    text = _SOCIAL_TEXT[verb].format(actor=actor.username, community="", mission="")
+    for start in range(0, len(user_ids), 500):
+        _queue(user_ids[start : start + 500], "VYRA", text, data)
 
 
 def notify_new_message(message):

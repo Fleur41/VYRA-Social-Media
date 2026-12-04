@@ -11,9 +11,11 @@ from .serializers import DeviceSerializer, NotificationSerializer, UnreadCountSe
 
 
 def _mine(request):
-    return Notification.objects.filter(recipient=request.user, actor__is_active=True).exclude(
-        actor_id__in=blocked_user_ids(request.user)
-    )
+    from django.db.models import Q
+
+    return Notification.objects.filter(
+        Q(actor__isnull=True) | Q(actor__is_active=True), recipient=request.user
+    ).exclude(actor_id__in=blocked_user_ids(request.user))
 
 
 @extend_schema(tags=["notifications"])
@@ -22,7 +24,7 @@ class NotificationListView(generics.ListAPIView):
     serializer_class = NotificationSerializer
 
     def get_queryset(self):
-        return _mine(self.request).select_related("actor")
+        return _mine(self.request).select_related("actor", "community", "mission_enrollment__template")
 
 
 @extend_schema(tags=["notifications"], responses=UnreadCountSerializer)

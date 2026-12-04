@@ -111,6 +111,10 @@ class UserSettings(models.Model):
     notify_follows = models.BooleanField(default=True)
     notify_mentions = models.BooleanField(default=True)
     notify_messages = models.BooleanField(default=True)
+    notify_communities = models.BooleanField(default=True)  # join requests and approvals, comments on your posts
+    notify_live = models.BooleanField(default=True)  # people you follow going live
+    notify_opportunities = models.BooleanField(default=True)  # interest in your listings
+    notify_missions = models.BooleanField(default=True)  # mission completed
     # Who may @mention you or tag you in posts. "following" = accounts you follow.
     allow_mentions_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
     allow_tags_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)

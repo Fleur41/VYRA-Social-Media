@@ -95,3 +95,29 @@ class StepProgress(models.Model):
 
     def __str__(self):
         return f"{self.enrollment_id}/{self.step_id}: {self.count}"
+
+
+class PointsEntry(models.Model):
+    """
+    Points earned. A mission pays its reward_points once per person, ever: leaving and
+    rejoining a mission can't earn them twice. Points have no cash value and can't be spent yet.
+    """
+
+    class Reason(models.TextChoices):
+        MISSION_COMPLETED = "mission_completed", "Mission completed"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="points_entries")
+    reason = models.CharField(max_length=20, choices=Reason.choices, default=Reason.MISSION_COMPLETED)
+    template = models.ForeignKey(MissionTemplate, on_delete=models.PROTECT, related_name="+")
+    enrollment = models.ForeignKey(
+        MissionEnrollment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    points = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [models.UniqueConstraint(fields=["user", "template"], name="points_once_per_mission")]
+
+    def __str__(self):
+        return f"{self.user_id} +{self.points}"
