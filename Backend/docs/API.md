@@ -45,7 +45,7 @@ Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`
 |---|---|---|
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
-| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `recommendations_reset_at` is read-only |
+| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `notify_communities`, `notify_live`, `notify_opportunities`, `notify_missions` (all default on); `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | GET | `me/sessions/` | where you're signed in: `device_name, platform, app_version, ip_address, created_at, last_seen_at, is_current`, most recent first |
 | DELETE | `me/sessions/{id}/` | sign that device out: refresh fails at once, its access token within the access lifetime, its push registration is removed. 404 for others' sessions |
@@ -107,7 +107,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 ## Notifications — `apps/notifications`
 | Method | Path | Notes |
 |---|---|---|
-| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost, mention, comment_mention, tag, tag_request (the last four follow `notify_mentions`) |
+| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost, mention, comment_mention, tag, tag_request (the last four follow `notify_mentions`), `story_reaction` (`notify_likes`), `community_join_request` (to moderators and up; removed for all of them once someone decides or the person cancels), `community_join_approved` and `community_comment` (`notify_communities`), `live_started` (followers, or members for a community live, who can watch and haven't muted the host; `notify_live`; removed when the live ends), `opportunity_response` (`notify_opportunities`; never includes the note), `mission_completed` (`notify_missions`). Each row carries the ids the app needs: `post_id, comment_id, story_id, community_slug, community_name, community_post_id, live_session_id, opportunity_id, mission_enrollment_id, mission_title`. `actor` is null for VYRA's own notifications (join approved, mission completed). Declining a join request is silent |
 | GET | `notifications/unread-count/` | `{unread}` |
 | POST | `notifications/{id}/read/` · `notifications/read-all/` | |
 | POST | `devices/` | register an FCM token `{token, platform (android/ios/web), app_version?, locale?}` |
@@ -330,6 +330,7 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+| GET | `me/points/` | `{total, recent[≤50]}`. A completed mission pays its `reward_points` once per person, ever (rejoining doesn't pay again). Points have no cash value and can't be spent yet |
 
 ## Your activity — `apps/activity`
 Only ever about yourself. Lists leave out posts you can no longer see.

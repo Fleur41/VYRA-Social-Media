@@ -250,6 +250,13 @@
 - Message reports carry only the reported message, never the conversation, and only a member of that chat can report a message someone else sent. Removal reuses the unsend path (text, attachment and reactions cleared for everyone); the report snapshot is the evidence for appeals, so a removed message isn't restored in place.
 - Problem reports are support tickets, separate from moderation. The notification email names only the report id; details stay in the admin. Screenshots are re-encoded without metadata. Closed tickets are deleted after `SUPPORT_RETENTION_DAYS`.
 
+## ADR-039: Notifications cover every social event; mission points are a once-per-mission ledger
+- Notifications point at what they're about through nullable foreign keys (story, community, community post, live, opportunity, mission enrollment) with CASCADE, so deleting the thing deletes its notifications. `actor` is null for VYRA's own messages (join approved, mission completed), which keeps the approving moderator out of sight (the mod log still records them).
+- Every new verb has a setting (`notify_communities`, `notify_live`, `notify_opportunities`, `notify_missions`; story reactions follow `notify_likes`). Push text carries usernames, community names and staff-written mission titles only: never post, comment, chat or listing text.
+- "Is live now" is a fan-out, so it runs in Celery after commit, in batches of 1000 rows and 500-person pushes. It goes to accepted followers (or active members for a community live) who could watch, minus anyone who muted or is blocked either way, and is idempotent on retry. The notifications are deleted when the live ends, so nobody taps through to an ended screen.
+- A join request notifies every moderator and up; once one of them decides (or the person cancels), the request notifications are withdrawn for all of them. Declining sends nothing.
+- Mission points are rows in `PointsEntry`, unique per person and mission, credited inside the completing transaction. Manual steps are self-reported, so "once per mission, ever" is what stops leave-and-rejoin farming. A balance is the sum of the ledger; nothing spends points yet.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

@@ -36,6 +36,7 @@
 | Translation is user-triggered and limited to visible content; originals untouched; provider configurable | ✅ |
 | Visual-search query images processed in memory, never stored; only public, visible content searched | ✅ |
 | Push notifications carry no private content ("New message from @x", ids only); none for muted chats or when turned off | ✅ |
+| Community, live, listing and mission notifications each have their own switch; pushes name only the person, community or mission, never the note sent with interest in a listing; declining a join request is silent and approvals don't name the moderator | ✅ |
 | Devices removed on logout-all or password change; unregistered FCM tokens pruned | ✅ |
 | Conversations and attachments are member-only (404 to everyone else); attachments never public | ✅ |
 | Message requests for non-followers, a 3-message cap, silent decline, an option to turn requests off | ✅ |

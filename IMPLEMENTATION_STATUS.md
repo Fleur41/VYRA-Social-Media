@@ -86,8 +86,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ View and share counts: batched view reporting, shares from chats and the share sheet, author insights, already-seen posts ranked lower, 90-day view retention
 - ✅ Your activity (likes, comments, recently viewed, Not interested, with bulk removal; time spent with daily limit and break reminder settings) and Restrict (hidden comments with approval, chats to requests, hidden read receipts, no mentions or tags)
 - ✅ Trust: email verification (signed links, app and web), reporting direct messages, versioned Terms/Privacy acceptance (required at sign-up, re-asked on new versions), report a problem with screenshots, and a device list with per-device sign-out
-- ⏭ Next: missing notifications and mission points
-- 364 tests passing on PostgreSQL 17
+- ✅ Notifications for story reactions, community join requests and approvals, comments on community posts, going live, interest in listings and completed missions, each with a setting; mission points credited once per mission with `me/points/`
+- ⏭ Next: story gaps (replies as messages, reporting stories, hide story from), then the docs step (threat model, AI and media permission matrices, roadmap and costs, README diagram)
+- 371 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
@@ -98,8 +99,8 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
-- Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded, and followers aren't notified when someone goes live.
-- Communities don't send notifications (join approvals, new posts) yet, and community posts are text plus a link (no media).
+- Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded.
+- Communities don't notify members about every new post (by design, to avoid noise), and community posts are text plus a link (no media).
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
