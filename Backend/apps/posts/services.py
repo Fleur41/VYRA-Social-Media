@@ -69,8 +69,17 @@ def upload_media(*, owner, file, alt_text=""):
     )
 
 
+def _sync_people(post, tags=None):
+    """@mentions in the caption, and (when given) the people tagged. Lives in apps/tagging."""
+    from apps.tagging.services import set_tags, sync_mentions
+
+    sync_mentions(author=post.author, text=post.caption, post=post)
+    if tags is not None:
+        set_tags(post, post.author, tags)
+
+
 @transaction.atomic
-def create_post(*, author, caption="", media_ids=(), **fields):
+def create_post(*, author, caption="", media_ids=(), tags=None, **fields):
     media_ids = list(dict.fromkeys(media_ids))  # de-duplicate, keep order
     media = list(PostMedia.objects.select_for_update().filter(id__in=media_ids, owner=author, post__isnull=True))
     if len(media) != len(media_ids):
@@ -84,12 +93,14 @@ def create_post(*, author, caption="", media_ids=(), **fields):
         m.position = order[m.id]
         m.save(update_fields=["post", "position", "updated_at"])
     _sync_hashtags(post)
+    _sync_people(post, tags)
     return post
 
 
 @transaction.atomic
-def update_post(post, **fields):
+def update_post(post, *, tags=None, **fields):
     caption_changed = "caption" in fields and fields["caption"] != post.caption
+    audience_changed = "visibility" in fields and fields["visibility"] != post.visibility
     for key, value in fields.items():
         setattr(post, key, value)
     if caption_changed:
@@ -97,6 +108,9 @@ def update_post(post, **fields):
     post.save()
     if caption_changed:
         _sync_hashtags(post)
+    if caption_changed or audience_changed or tags is not None:
+        # A narrower audience drops mentions of people who can no longer see the post.
+        _sync_people(post, tags)
     return post
 
 
@@ -121,6 +135,7 @@ def repost(*, user, original, caption=""):
         raise ValidationError({"detail": "You already reposted this."})
     post = Post.objects.create(author=user, caption=caption, repost_of=original)
     _sync_hashtags(post)
+    _sync_people(post)
     Post.objects.filter(pk=original.pk).update(repost_count=F("repost_count") + 1)
     notify(recipient=original.author, actor=user, verb=Notification.Verb.REPOST, post=original)
     return post

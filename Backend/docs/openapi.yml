@@ -3731,6 +3731,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserSettings'
           description: ''
+  /api/v1/me/tags/pending/:
+    get:
+      operationId: me_tags_pending_list
+      description: Tags waiting for your approval.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPendingTagList'
+          description: ''
   /api/v1/media/:
     post:
       operationId: media_create
@@ -3794,6 +3822,38 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/mentions/suggest/:
+    get:
+      operationId: mentions_suggest_list
+      description: 'Autocomplete for ''@'' and ''Tag people'': only accounts that
+        accept it from you, people you follow first.'
+      parameters:
+      - in: query
+        name: for
+        schema:
+          type: string
+          enum:
+          - mention
+          - tag
+        description: Default mention
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Start of a username or display name
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+          description: ''
   /api/v1/messages/{message_id}/hide/:
     post:
       operationId: messages_hide_create
@@ -5189,6 +5249,111 @@ paths:
               schema:
                 $ref: '#/components/schemas/SimilarResponse'
           description: ''
+  /api/v1/posts/{post_id}/tags/:
+    get:
+      operationId: posts_tags_list
+      description: |-
+        People tagged in a post. Everyone who can see the post sees approved tags; the author
+        and the tagged person also see pending ones. PUT (author only) replaces the whole list.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostTagDetail'
+          description: ''
+    put:
+      operationId: posts_tags_update
+      description: |-
+        People tagged in a post. Everyone who can see the post sees approved tags; the author
+        and the tagged person also see pending ones. PUT (author only) replaces the whole list.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tagging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTagsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetTagsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetTagsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostTagDetail'
+          description: ''
+  /api/v1/posts/{post_id}/tags/me/:
+    delete:
+      operationId: posts_tags_me_destroy
+      description: Remove yourself from a post's tags. The author can't tag you on
+        that post again.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/posts/{post_id}/tags/me/approve/:
+    post:
+      operationId: posts_tags_me_approve_create
+      description: Approve a pending tag (when 'Review tags' is on) so it shows on
+        the post and your Tagged tab.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostTagDetail'
+          description: ''
   /api/v1/posts/{post_id}/why/:
     get:
       operationId: posts_why_retrieve
@@ -6054,6 +6219,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedStoryList'
           description: ''
+  /api/v1/users/{username}/tagged/:
+    get:
+      operationId: users_tagged_list
+      description: 'A profile''s Tagged tab: posts the person approved being tagged
+        in that you can see.'
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - tagging
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostList'
+          description: ''
   /api/v1/visual-search/:
     post:
       operationId: visual_search_create
@@ -6297,6 +6496,16 @@ components:
           minimum: 0
       required:
       - file
+    AudienceEnum:
+      enum:
+      - everyone
+      - following
+      - nobody
+      type: string
+      description: |-
+        * `everyone` - Everyone
+        * `following` - People you follow
+        * `nobody` - No one
     Audio:
       type: object
       properties:
@@ -6758,6 +6967,11 @@ components:
         body:
           type: string
           readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
         reply_count:
           type: integer
           readOnly: true
@@ -6780,6 +6994,7 @@ components:
       - created_at
       - edited_at
       - id
+      - mentions
       - parent_id
       - post_id
       - reply_count
@@ -7492,6 +7707,16 @@ components:
         caption:
           type: string
           readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
+          readOnly: true
         media:
           type: array
           items:
@@ -7570,9 +7795,11 @@ components:
       - like_count
       - location_name
       - media
+      - mentions
       - reason
       - repost_count
       - repost_of
+      - tags
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -7593,6 +7820,16 @@ components:
           readOnly: true
         caption:
           type: string
+          readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
           readOnly: true
         media:
           type: array
@@ -7678,9 +7915,11 @@ components:
       - like_count
       - location_name
       - media
+      - mentions
       - reason
       - repost_count
       - repost_of
+      - tags
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -8334,6 +8573,19 @@ components:
         * `active` - Active
         * `request` - Message request
         * `left` - Left
+    Mention:
+      type: object
+      description: 'A linked @mention: the app turns ''@username'' in the text into
+        a link to this account.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+      required:
+      - id
+      - username
     Message:
       type: object
       properties:
@@ -9684,6 +9936,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OpportunityResponse'
+    PaginatedPendingTagList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingTag'
     PaginatedPostList:
       type: object
       required:
@@ -10101,6 +10372,11 @@ components:
         caption:
           type: string
           maxLength: 2200
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagInputRequest'
+          description: Replaces the tagged people
         visibility:
           $ref: '#/components/schemas/PostVisibilityEnum'
         comments_enabled:
@@ -10153,6 +10429,12 @@ components:
           type: boolean
         notify_messages:
           type: boolean
+        allow_mentions_from:
+          $ref: '#/components/schemas/AudienceEnum'
+        allow_tags_from:
+          $ref: '#/components/schemas/AudienceEnum'
+        review_tags:
+          type: boolean
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
@@ -10161,6 +10443,60 @@ components:
           type: boolean
         auri_save_history:
           type: boolean
+    PendingTag:
+      type: object
+      description: 'For the post''s author and the tagged person: includes approval
+        status.'
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        media_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        x:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        y:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PostTagStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        post_id:
+          type: string
+          format: uuid
+          readOnly: true
+        tagged_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - media_id
+      - post_id
+      - status
+      - tagged_by
+      - user
+      - x
+      - y
     PlatformEnum:
       enum:
       - android
@@ -10188,6 +10524,16 @@ components:
           readOnly: true
         caption:
           type: string
+          readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
           readOnly: true
         media:
           type: array
@@ -10263,8 +10609,10 @@ components:
       - like_count
       - location_name
       - media
+      - mentions
       - repost_count
       - repost_of
+      - tags
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -10314,6 +10662,11 @@ components:
             type: string
             format: uuid
           maxItems: 10
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagInputRequest'
+          description: People to tag
         visibility:
           $ref: '#/components/schemas/PostVisibilityEnum'
         comments_enabled:
@@ -10331,6 +10684,87 @@ components:
       description: |-
         * `post` - Post
         * `reel` - Reel
+    PostTag:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        media_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        x:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        y:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+      required:
+      - media_id
+      - user
+      - x
+      - y
+    PostTagDetail:
+      type: object
+      description: 'For the post''s author and the tagged person: includes approval
+        status.'
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        media_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        x:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        y:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PostTagStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - media_id
+      - status
+      - user
+      - x
+      - y
+    PostTagStatusEnum:
+      enum:
+      - pending
+      - approved
+      - removed
+      type: string
+      description: |-
+        * `pending` - Waiting for their approval
+        * `approved` - Shown
+        * `removed` - Removed by the tagged person
     PostVisibilityEnum:
       enum:
       - public
@@ -10577,6 +11011,16 @@ components:
         caption:
           type: string
           readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
+          readOnly: true
         media:
           type: array
           items:
@@ -10657,8 +11101,10 @@ components:
       - like_count
       - location_name
       - media
+      - mentions
       - repost_count
       - repost_of
+      - tags
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -11110,6 +11556,15 @@ components:
           maxLength: 4000
       required:
       - content
+    SetTagsRequest:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagInputRequest'
+      required:
+      - tags
     SharedPostPreview:
       type: object
       properties:
@@ -11472,6 +11927,32 @@ components:
       required:
       - action
       - suspended
+    TagInputRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 31
+        media_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Which photo; omit for the post
+        x:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+          nullable: true
+        y:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+          nullable: true
+      required:
+      - username
     ThemeEnum:
       enum:
       - dark
@@ -11748,6 +12229,12 @@ components:
           type: boolean
         notify_messages:
           type: boolean
+        allow_mentions_from:
+          $ref: '#/components/schemas/AudienceEnum'
+        allow_tags_from:
+          $ref: '#/components/schemas/AudienceEnum'
+        review_tags:
+          type: boolean
         read_receipts_enabled:
           type: boolean
         allow_message_requests:
@@ -11799,6 +12286,10 @@ components:
       - comment
       - reply
       - repost
+      - mention
+      - comment_mention
+      - tag
+      - tag_request
       type: string
       description: |-
         * `follow` - started following you
@@ -11808,6 +12299,10 @@ components:
         * `comment` - commented on your post
         * `reply` - replied to your comment
         * `repost` - reposted your post
+        * `mention` - mentioned you in a post
+        * `comment_mention` - mentioned you in a comment
+        * `tag` - tagged you in a post
+        * `tag_request` - wants to tag you in a post
     ViewerMembership:
       type: object
       properties:

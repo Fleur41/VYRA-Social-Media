@@ -48,7 +48,14 @@ def add_comment(*, user, post, body, parent=None):
         notify(recipient=parent.author, actor=user, verb=Notification.Verb.REPLY, post=post, comment=comment)
     if parent is None or parent.author_id != post.author_id:
         notify(recipient=post.author, actor=user, verb=Notification.Verb.COMMENT, post=post, comment=comment)
+    _sync_mentions(comment)
     return comment
+
+
+def _sync_mentions(comment):
+    from apps.tagging.services import sync_mentions
+
+    sync_mentions(author=comment.author, text=comment.body, comment=comment)
 
 
 @transaction.atomic
@@ -56,6 +63,7 @@ def edit_comment(comment, body):
     comment.body = body
     comment.edited_at = timezone.now()
     comment.save(update_fields=["body", "edited_at", "updated_at"])
+    _sync_mentions(comment)
     return comment
 
 

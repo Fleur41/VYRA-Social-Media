@@ -42,7 +42,8 @@ def test_export_contains_my_data_and_only_my_side_of_chats(make_user, client_for
     me, friend = make_user("me"), make_user("friend")
     c, f = client_for(me), client_for(friend)
     media = c.post(f"{API}/media/", {"file": image_file()}, format="multipart").json()
-    post = create_post(me, caption="sunset #travel", media_ids=[media["id"]])
+    post = create_post(me, caption="sunset #travel", media_ids=[media["id"]], tags=[{"username": "friend"}])
+    create_post(friend, caption="group shot", tags=[{"username": "me"}])
     c.post(f"{API}/posts/{post['id']}/comments/", {"body": "my comment"})
     f.post(f"{API}/users/me/follow/")
     conv = c.post(f"{API}/conversations/direct/", {"username": "friend"}).json()
@@ -60,6 +61,8 @@ def test_export_contains_my_data_and_only_my_side_of_chats(make_user, client_for
     posts = _json(archive, "posts")
     assert posts["posts"][0]["caption"] == "sunset #travel" and posts["posts"][0]["hashtags"] == ["travel"]
     assert posts["comments"][0]["body"] == "my comment"
+    assert posts["tags_added"][0]["user__username"] == "friend"
+    assert len(posts["tagged_in"]) == 1 and posts["mentioned_in"] == []
     assert any(n.startswith(f"posts/{post['id']}/") for n in names)  # the photo itself
     assert _json(archive, "social")["followers"][0]["follower__username"] == "friend"
     chats = _json(archive, "messages")

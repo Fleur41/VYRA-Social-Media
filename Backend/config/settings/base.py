@@ -69,6 +69,7 @@ LOCAL_APPS = [
     "apps.live",
     "apps.data_export",
     "apps.search",
+    "apps.tagging",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -260,6 +261,8 @@ SPECTACULAR_SETTINGS = {
         "ReportTargetTypeEnum": "apps.moderation.models.Report.TargetType",
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
         "PostKindEnum": "apps.posts.models.Post.Kind",
+        "AudienceEnum": "apps.accounts.models.UserSettings.Audience",
+        "PostTagStatusEnum": "apps.tagging.models.PostTag.Status",
         "ConversationKindEnum": "apps.messaging.models.Conversation.Kind",
         "MessageKindEnum": "apps.messaging.models.Message.Kind",
         "AttachmentKindEnum": "apps.messaging.models.Attachment.Kind",

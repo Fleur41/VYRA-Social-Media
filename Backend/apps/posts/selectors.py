@@ -9,6 +9,9 @@ from apps.social_graph.selectors import blocked_user_ids, close_friend_of_ids, f
 
 from .models import Post, PostMedia
 
+# Everything PostSerializer reads, fetched once per page (mentions and tags live in apps/tagging).
+POST_PREFETCH = ("media", "repost_of__media", "mentions__user", "tags__user")
+
 
 def _visibility_q(viewer, prefix=""):
     p = prefix
@@ -43,7 +46,7 @@ def visible_posts_for(viewer):
         .exclude(not_ready_for_viewer)
         .filter(original_ok)
         .select_related("author", "repost_of", "repost_of__author")
-        .prefetch_related("media", "repost_of__media")
+        .prefetch_related(*POST_PREFETCH)
     )
 
 

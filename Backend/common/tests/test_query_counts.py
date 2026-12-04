@@ -28,6 +28,7 @@ ENDPOINTS = [
     "search/posts/?q=tag",
     "search/users/?q=author",
     "search/communities/?q=club",
+    "users/viewer/tagged/",
 ]
 
 
@@ -46,11 +47,15 @@ def world(make_user, client_for, image_file):
             name = f"author{state['n']}"
             a = client_for(make_user(name))
             m = a.post(f"{API}/media/", {"file": image_file()}, format="multipart").json()
-            a.post(f"{API}/posts/", {"caption": f"#tag {name}", "media_ids": [m["id"]]}, format="json")
+            a.post(
+                f"{API}/posts/",
+                {"caption": f"#tag {name} with @viewer", "media_ids": [m["id"]], "tags": [{"username": "viewer"}]},
+                format="json",
+            )
             v.post(f"{API}/users/{name}/follow/")
             a.post(f"{API}/users/viewer/follow/")
             a.post(f"{API}/posts/{post['id']}/like/")
-            a.post(f"{API}/posts/{post['id']}/comments/", {"body": f"hi from {name}"})
+            a.post(f"{API}/posts/{post['id']}/comments/", {"body": f"hi @viewer from {name}"})
             conv = a.post(f"{API}/conversations/direct/", {"username": "viewer"}).json()
             a.post(f"{API}/conversations/{conv['id']}/messages/", {"body": "hello"})
             a.post(f"{API}/communities/hub/join/")

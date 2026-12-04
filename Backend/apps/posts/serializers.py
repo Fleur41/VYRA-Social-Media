@@ -1,7 +1,15 @@
 from django.conf import settings
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.accounts.serializers import UserSummarySerializer
+from apps.tagging.serializers import (
+    MentionSerializer,
+    PostTagSerializer,
+    TagInputSerializer,
+    visible_mentions,
+    visible_tags,
+)
 from common.fields import MediaURLField
 
 from .models import Post, PostMedia
@@ -55,6 +63,8 @@ class PostSerializer(serializers.ModelSerializer):
     viewer_has_liked = serializers.SerializerMethodField()
     viewer_has_saved = serializers.SerializerMethodField()
     is_own = serializers.SerializerMethodField()
+    mentions = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
@@ -63,6 +73,8 @@ class PostSerializer(serializers.ModelSerializer):
             "kind",
             "author",
             "caption",
+            "mentions",
+            "tags",
             "media",
             "repost_of",
             "hashtags",
@@ -87,6 +99,14 @@ class PostSerializer(serializers.ModelSerializer):
 
         return extract_hashtags(obj.caption)
 
+    @extend_schema_field(MentionSerializer(many=True))
+    def get_mentions(self, obj):
+        return MentionSerializer(visible_mentions(obj, self.context), many=True).data
+
+    @extend_schema_field(PostTagSerializer(many=True))
+    def get_tags(self, obj):
+        return PostTagSerializer(visible_tags(obj, self.context), many=True, context=self.context).data
+
     def get_viewer_has_liked(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_liked", False))
 
@@ -102,15 +122,27 @@ class PostCreateSerializer(serializers.ModelSerializer):
         child=serializers.UUIDField(), required=False, default=list, max_length=settings.MAX_MEDIA_PER_POST
     )
 
+    tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="People to tag")
+
     class Meta:
         model = Post
-        fields = ("caption", "media_ids", "visibility", "comments_enabled", "allow_downloads", "location_name")
+        fields = ("caption", "media_ids", "tags", "visibility", "comments_enabled", "allow_downloads", "location_name")
 
 
 class PostUpdateSerializer(serializers.ModelSerializer):
+    tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="Replaces the tagged people")
+
     class Meta:
         model = Post
-        fields = ("caption", "visibility", "comments_enabled", "allow_downloads", "location_name", "is_archived")
+        fields = (
+            "caption",
+            "tags",
+            "visibility",
+            "comments_enabled",
+            "allow_downloads",
+            "location_name",
+            "is_archived",
+        )
 
 
 class RepostSerializer(serializers.Serializer):

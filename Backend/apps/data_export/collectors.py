@@ -75,6 +75,7 @@ def social(user):
 def posts(user):
     from apps.interactions.models import Bookmark, Comment, Like
     from apps.posts.models import Post, PostMedia
+    from apps.tagging.models import Mention, PostTag
 
     own = Post.objects.filter(author=user).prefetch_related("hashtags").order_by("created_at")
     post_rows = []
@@ -110,6 +111,12 @@ def posts(user):
         ),
         "likes": _rows(Like.objects.filter(user=user), "post_id", "created_at"),
         "saved": _rows(Bookmark.objects.filter(user=user), "post_id", "created_at"),
+        # Tags you added to your posts, and the posts you're tagged in (ids only: those posts are others').
+        "tags_added": _rows(
+            PostTag.objects.filter(tagged_by=user), "post_id", "user__username", "status", "created_at"
+        ),
+        "tagged_in": _rows(PostTag.objects.filter(user=user), "post_id", "status", "created_at"),
+        "mentioned_in": _rows(Mention.objects.filter(user=user), "post_id", "comment_id", "created_at"),
     }
     return data, _files("posts", [(f"{m.post_id}/{m.position}-{m.pk}", m.file) for m in media])
 

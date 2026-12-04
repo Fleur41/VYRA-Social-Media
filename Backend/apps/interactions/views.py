@@ -78,6 +78,7 @@ def _comments_qs(request):
         Comment.objects.filter(author__is_active=True, removed_at__isnull=True)
         .exclude(author_id__in=blocked_user_ids(request.user))
         .select_related("author", "post")
+        .prefetch_related("mentions__user")
     )
 
 

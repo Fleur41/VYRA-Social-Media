@@ -1,6 +1,8 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.accounts.serializers import UserSummarySerializer
+from apps.tagging.serializers import MentionSerializer, visible_mentions
 
 from .models import Comment
 
@@ -10,6 +12,7 @@ class CommentSerializer(serializers.ModelSerializer):
     parent_id = serializers.UUIDField(read_only=True, allow_null=True)
     post_id = serializers.UUIDField(read_only=True)
     can_delete = serializers.SerializerMethodField()
+    mentions = serializers.SerializerMethodField()
 
     class Meta:
         model = Comment
@@ -19,12 +22,17 @@ class CommentSerializer(serializers.ModelSerializer):
             "parent_id",
             "author",
             "body",
+            "mentions",
             "reply_count",
             "edited_at",
             "created_at",
             "can_delete",
         )
         read_only_fields = fields
+
+    @extend_schema_field(MentionSerializer(many=True))
+    def get_mentions(self, obj):
+        return MentionSerializer(visible_mentions(obj, self.context), many=True).data
 
     def get_can_delete(self, obj) -> bool:
         uid = self.context["request"].user.pk

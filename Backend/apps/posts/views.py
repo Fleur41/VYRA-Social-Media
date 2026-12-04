@@ -12,7 +12,7 @@ from apps.social_graph.selectors import can_view_profile_content, has_blocked
 
 from . import services
 from .models import Post, PostMedia
-from .selectors import feed_for, visible_posts_for, with_viewer_state
+from .selectors import POST_PREFETCH, feed_for, visible_posts_for, with_viewer_state
 from .serializers import (
     MediaSerializer,
     MediaUploadSerializer,
@@ -161,7 +161,7 @@ class ArchiveView(_PostList):
         return (
             Post.objects.filter(author=self.request.user, is_archived=True, removed_at__isnull=True)
             .select_related("author", "repost_of", "repost_of__author")
-            .prefetch_related("media", "repost_of__media")
+            .prefetch_related(*POST_PREFETCH)
         )
 
 
