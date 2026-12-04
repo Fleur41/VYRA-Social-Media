@@ -41,7 +41,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 |---|---|---|
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
-| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`); `recommendations_reset_at` is read-only |
+| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off); `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | POST | `me/delete/` | `password` → permanent deletion |
 | GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
@@ -82,7 +82,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 
 Visibility: `public` (everyone, or followers if the account is private), `followers`, `close_friends`.
 
-Posts include `mentions: [{id, username}]` (the @names to turn into links) and `tags: [{user, media_id, x, y}]` (approved tags; `x`/`y` are 0–1 on that photo, or null). Comments include `mentions` too.
+Posts include `mentions: [{id, username}]` (the @names to turn into links) and `tags: [{user, media_id, x, y}]` (approved tags; `x`/`y` are 0–1 on that photo, or null). Comments include `mentions` too. `liked_by` lists up to 2 people you follow who liked the post, newest first (blocked and deactivated accounts left out), for "Liked by @a, @b and N others" with `like_count`; the full list is `posts/{id}/likes/`.
 
 ## Interactions — `apps/interactions`
 | Method | Path | Notes |
@@ -139,7 +139,7 @@ A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, rep
 Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" after processing.
 
 ## Stories — `apps/stories`
-Stories expire after 24 hours. Expired stories are never returned, and they're purged every 15 minutes.
+Stories expire after 24 hours. Expired stories are never returned here, and they're purged every 15 minutes unless they're in a highlight or the author turned on `archive_stories`.
 | Method | Path | Notes |
 |---|---|---|
 | POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions` |
@@ -149,6 +149,18 @@ Stories expire after 24 hours. Expired stories are never returned, and they're p
 | POST | `stories/{id}/view/` | mark seen (once per viewer) |
 | GET | `stories/{id}/viewers/` | author only, with each viewer's reaction |
 | POST / DELETE | `stories/{id}/react/` | `emoji` is one of ❤️ 😂 😮 😢 🔥 👏 🙏 😍 |
+
+## Highlights — `apps/highlights`
+Highlights keep chosen stories on your profile after the 24 hours, with the same privacy as your profile's posts. Close-friends stories in a highlight are shown only to your current close friends; a highlight with nothing you may see doesn't appear. Highlight views aren't recorded.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `users/{username}/highlights/` | profile circles: `[{id, title, cover_url, cover_media_type, story_count, position, created_at}]` |
+| POST | `highlights/` | `{title (≤30), story_ids[], cover_story_id?}`: your own active or archived stories; up to 100 highlights |
+| GET / PATCH / DELETE | `highlights/{id}/` | GET adds `stories` (story objects, in order). PATCH (owner): `title`, `story_ids` (full new order), `cover_story_id`, `position` |
+| POST | `highlights/{id}/stories/` | `{story_ids}` appended; up to 100 per highlight |
+| DELETE | `highlights/{id}/stories/{story_id}/` | remove one; an expired story in no other highlight (and with no archive) is deleted right away |
+| GET | `me/stories/archive/` | your stories past 24 hours that are still kept, newest first |
 
 ## Translation — `apps/translation`
 | Method | Path | Notes |

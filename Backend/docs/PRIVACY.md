@@ -21,7 +21,7 @@
 | Account deletion repairs counters on other people's content and hands community ownership to the next most senior member | ✅ |
 | Malware scanning of uploads | ⏳ needs a provider |
 | Moderation appeals: one per decision within 30 days, reviewed by a different moderator; suspended people can appeal without signing in | ✅ |
-| Expired stories never served; media purged within 15 minutes of expiry | ✅ |
+| Expired stories never served as stories; media purged within 15 minutes of expiry unless you added the story to a highlight or turned on Story archive (off by default) | ✅ |
 | Story viewer lists and view counts visible only to the author | ✅ |
 | Downloads only with creator permission, through expiring links, with an audit log | ✅ |
 | Audio export only for original sound whose creator opted in | ✅ |

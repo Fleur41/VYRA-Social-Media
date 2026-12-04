@@ -225,6 +225,12 @@
 - "Why am I seeing this?" (`posts/{id}/why/`) is generated from the same signals, so the explanation can't drift from the ranking.
 - No view tracking yet: "seen" posts aren't demoted. That comes with view counts later in Phase 8.
 
+## ADR-035: Highlights keep stories by reference; the archive is opt-in
+- Stories were promised to be purged within 15 minutes of expiry. Highlights keep that promise for everything else: the purge skips only stories referenced by a `HighlightItem`, or all of an author's stories when they turn on `archive_stories` (off by default).
+- Removing a story from its last highlight, or deleting the highlight, deletes an expired story at once, so nothing lingers.
+- Highlight stories are served only through highlight endpoints, never through `stories/{id}/`, which keeps its "expired is never served" rule. Profile privacy (private accounts, blocks) applies, and close-friends stories in a highlight follow the owner's current close-friends list.
+- "Liked by" is computed once per page: the first post's serializer looks up likes from accounts the viewer follows for every post in the list and caches them in the serializer context (constant queries, tested).
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

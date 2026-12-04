@@ -82,8 +82,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ AURI `trending_topics` tool
 - ✅ Mentions and tagging: linked @mentions in captions and comments, people tags on photos (with positions), consent settings, tag review, remove yourself, Tagged tab, @ autocomplete, notifications that respect `notify_mentions`, data export
 - ✅ Feed ranking: ranked Home (with a Latest option) and Reels, each post with a reason; affinity from your own activity only with personalization on; reset recommendations; recommendations summary; "Why am I seeing this?" built from the same signals
-- ⏭ Next: story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
-- 320 tests passing on PostgreSQL 17
+- ✅ Story highlights (with an opt-in story archive and immediate clean-up of orphaned stories) and "Liked by" previews on posts
+- ⏭ Next: view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
+- 328 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
