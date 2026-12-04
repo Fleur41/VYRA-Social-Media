@@ -28,6 +28,11 @@ class Story(TimeStampedModel):
         IMAGE = "image", "Image"
         VIDEO = "video", "Video"
 
+    class ProcessingStatus(models.TextChoices):
+        PENDING = "pending", "Pending"  # video waiting for the worker; only the author sees it
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="stories")
     media = models.FileField(upload_to=story_upload_to)
     media_type = models.CharField(max_length=10, choices=MediaType.choices)
@@ -36,7 +41,10 @@ class Story(TimeStampedModel):
     audience = models.CharField(max_length=20, choices=Audience.choices, default=Audience.FOLLOWERS)
     allow_reactions = models.BooleanField(default=True)
     allow_replies = models.BooleanField(default=True)  # replies arrive as direct messages
-    removed_at = models.DateTimeField(null=True, blank=True)  # removed by VYRA moderators (reversible on appeal)
+    removed_at = models.DateTimeField(null=True, blank=True)
+    processing_status = models.CharField(
+        max_length=10, choices=ProcessingStatus.choices, default=ProcessingStatus.READY
+    )  # removed by VYRA moderators (reversible on appeal)
     expires_at = models.DateTimeField(default=default_expiry, db_index=True)
     view_count = models.PositiveIntegerField(default=0)
 

@@ -35,6 +35,7 @@ def visible_stories_for(viewer):
         .exclude(author_id__in=blocked_user_ids(viewer))
         .exclude(author_id__in=story_hidden_from_ids(viewer))
         .filter(visible)
+        .filter(Q(processing_status=Story.ProcessingStatus.READY) | Q(author=viewer))
         .annotate(viewer_has_seen=Exists(StoryView.objects.filter(story=OuterRef("pk"), viewer=viewer)))
         .select_related("author")
     )

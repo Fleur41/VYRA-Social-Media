@@ -20,7 +20,9 @@ def visible_items(items, *, close_friends_ok, hidden=False):
     return [
         i
         for i in items
-        if i.story.removed_at is None and (close_friends_ok or i.story.audience != Story.Audience.CLOSE_FRIENDS)
+        if i.story.removed_at is None
+        and i.story.processing_status == Story.ProcessingStatus.READY
+        and (close_friends_ok or i.story.audience != Story.Audience.CLOSE_FRIENDS)
     ]
 
 

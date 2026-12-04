@@ -48,7 +48,7 @@ def create_story(
     content_type = getattr(file, "content_type", "") or ""
     try:
         if content_type.startswith("video/"):
-            validate_video_file(file)
+            validate_video_file(file)  # transcoded (and its metadata dropped) by the worker before others see it
             media_type, stored = Story.MediaType.VIDEO, file
         else:
             validate_image_file(file)
@@ -56,7 +56,7 @@ def create_story(
             media_type = Story.MediaType.IMAGE
     except DjangoValidationError as exc:
         raise ValidationError({"file": exc.messages}) from exc
-    return Story.objects.create(
+    story = Story.objects.create(
         author=author,
         media=stored,
         media_type=media_type,
@@ -65,7 +65,16 @@ def create_story(
         audience=audience,
         allow_reactions=allow_reactions,
         allow_replies=allow_replies,
+        processing_status=Story.ProcessingStatus.PENDING
+        if media_type == Story.MediaType.VIDEO
+        else Story.ProcessingStatus.READY,
     )
+    if media_type == Story.MediaType.VIDEO:
+        from .tasks import process_story_video
+
+        sid = str(story.pk)
+        transaction.on_commit(lambda: process_story_video.delay(sid))
+    return story
 
 
 def mark_viewed(story, viewer):

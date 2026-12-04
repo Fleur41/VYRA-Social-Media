@@ -25,6 +25,7 @@ class StorySerializer(serializers.ModelSerializer):
             "audience",
             "allow_reactions",
             "allow_replies",
+            "processing_status",
             "created_at",
             "expires_at",
             "viewer_has_seen",
