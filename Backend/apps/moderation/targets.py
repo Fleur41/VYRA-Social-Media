@@ -29,6 +29,7 @@ FIELD_FOR = {
     T.OPPORTUNITY: "opportunity",
     T.AURI_MESSAGE: "auri_message",
     T.MESSAGE: "message",
+    T.STORY: "story",
 }
 
 
@@ -84,6 +85,10 @@ def _visible(viewer, target_type, target_id):
             live.get_session(viewer, obj.session_id)
     elif target_type == T.OPPORTUNITY:
         obj = opportunities.get_opportunity(viewer, pk)
+    elif target_type == T.STORY:
+        from apps.stories.selectors import visible_stories_for
+
+        obj = visible_stories_for(viewer).filter(pk=pk).first()  # live stories you can see right now
     elif target_type == T.MESSAGE:
         # A message in a chat you're in (including requests), sent by someone else. Only this
         # message goes to moderators: never the rest of the conversation.
@@ -130,6 +135,9 @@ def describe(target_type, obj):
             return obj.organizer, "\n".join(filter(None, [obj.title, obj.description, obj.compensation]))
         case T.AURI_MESSAGE:
             return None, obj.content
+        case T.STORY:
+            # Moderators open the story itself (kept while the report is open); the text is the evidence.
+            return obj.author, "\n".join(filter(None, [f"[story {obj.media_type}]", obj.caption, obj.alt_text]))
         case T.MESSAGE:
             extra = []
             if obj.attachment_id:

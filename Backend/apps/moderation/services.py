@@ -28,6 +28,7 @@ MODEL_FOR = {
     T.OPPORTUNITY: "opportunities.Opportunity",
     T.AURI_MESSAGE: "auri.AuriMessage",
     T.MESSAGE: "messaging.Message",
+    T.STORY: "stories.Story",
 }
 REMOVED_BY_VYRA = "Removed by VYRA moderators."
 
@@ -124,6 +125,10 @@ def _remove(target_type, obj, moderator):
     elif target_type == T.OPPORTUNITY:
         obj.status, obj.removal_reason = obj.Status.REMOVED, REMOVED_BY_VYRA
         obj.save(update_fields=["status", "removal_reason", "updated_at"])
+    elif target_type == T.STORY:
+        if obj.removed_at is None:
+            obj.removed_at = now
+            obj.save(update_fields=["removed_at", "updated_at"])
     elif target_type == T.MESSAGE:
         # Same as the sender unsending it: gone for everyone in the chat. The report's snapshot
         # keeps the text for the appeal, so this one can't be restored in place.
@@ -155,7 +160,7 @@ def _restore(target_type, obj):
         obj.save(update_fields=["removed_at", "removed_by", "removal_reason", "updated_at"])
         if target_type == T.COMMUNITY_COMMENT:
             CommunityPost.objects.filter(pk=obj.post_id).update(comment_count=F("comment_count") + 1)
-    elif target_type == T.LIVE_COMMENT:
+    elif target_type in (T.LIVE_COMMENT, T.STORY):
         obj.removed_at = None
         obj.save(update_fields=["removed_at", "updated_at"])
     elif target_type == T.OPPORTUNITY and obj.status == obj.Status.REMOVED:

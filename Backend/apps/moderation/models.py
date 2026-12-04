@@ -45,6 +45,7 @@ class Report(TimeStampedModel):
         OPPORTUNITY = "opportunity", "Opportunity"
         AURI_MESSAGE = "auri_message", "AURI reply"
         MESSAGE = "message", "Direct message"
+        STORY = "story", "Story"
 
     reporter = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="reports_made"
@@ -83,6 +84,7 @@ class Report(TimeStampedModel):
     message = models.ForeignKey(
         "messaging.Message", null=True, blank=True, on_delete=models.SET_NULL, related_name="reports"
     )
+    story = models.ForeignKey("stories.Story", null=True, blank=True, on_delete=models.SET_NULL, related_name="reports")
     reason = models.CharField(max_length=20, choices=Reason.choices)
     details = models.TextField(max_length=1000, blank=True)
     # The reported text as it was when reported, so evidence survives edits and deletion.

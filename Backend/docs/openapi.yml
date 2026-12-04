@@ -4430,6 +4430,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedStoryList'
           description: ''
+  /api/v1/me/story-hidden/:
+    get:
+      operationId: me_story_hidden_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEdgeHiddenList'
+          description: ''
   /api/v1/me/tags/pending/:
     get:
       operationId: me_tags_pending_list
@@ -4896,6 +4923,7 @@ paths:
           - message
           - opportunity
           - post
+          - story
           - user
       tags:
       - moderation-staff
@@ -6548,6 +6576,41 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/stories/{story_id}/reply/:
+    post:
+      operationId: stories_reply_create
+      description: 'Reply to a story: sent to the author as a direct message linked
+        to the story.'
+      parameters:
+      - in: path
+        name: story_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryReplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StoryReplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoryReplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
   /api/v1/stories/{story_id}/view/:
     post:
       operationId: stories_view_create
@@ -6923,6 +6986,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedEdgeFollowingList'
           description: ''
+  /api/v1/users/{username}/hide-story/:
+    post:
+      operationId: users_hide_story_create
+      description: Hide your stories and highlights from this person. They aren't
+        told.
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: users_hide_story_destroy
+      description: Hide your stories and highlights from this person. They aren't
+        told.
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - social graph
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/{username}/highlights/:
     get:
       operationId: users_highlights_list
@@ -8546,6 +8644,17 @@ components:
       required:
       - since
       - user
+    EdgeHidden:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        since:
+          type: string
+          format: date-time
+      required:
+      - since
+      - user
     EdgeMuted:
       type: object
       properties:
@@ -9568,6 +9677,11 @@ components:
           - $ref: '#/components/schemas/SharedPostPreview'
           nullable: true
           readOnly: true
+        story:
+          allOf:
+          - $ref: '#/components/schemas/StoryReplyPreview'
+          nullable: true
+          readOnly: true
         reply_to:
           allOf:
           - $ref: '#/components/schemas/ReplyPreview'
@@ -9598,6 +9712,7 @@ components:
       - reply_to
       - sender
       - shared_post
+      - story
     MessageCreateRequest:
       type: object
       properties:
@@ -9628,12 +9743,14 @@ components:
       - text
       - attachment
       - post_share
+      - story_reply
       - system
       type: string
       description: |-
         * `text` - Text
         * `attachment` - Attachment
         * `post_share` - Shared post
+        * `story_reply` - Story reply
         * `system` - System
     MessageReaction:
       type: object
@@ -10649,6 +10766,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdgeFriend'
+    PaginatedEdgeHiddenList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EdgeHidden'
     PaginatedEdgeMutedList:
       type: object
       required:
@@ -12976,6 +13112,7 @@ components:
       - opportunity
       - auri_message
       - message
+      - story
       type: string
       description: |-
         * `post` - post
@@ -12989,6 +13126,7 @@ components:
         * `opportunity` - opportunity
         * `auri_message` - auri_message
         * `message` - message
+        * `story` - story
     ReportReasonEnum:
       enum:
       - spam
@@ -13040,6 +13178,7 @@ components:
       - opportunity
       - auri_message
       - message
+      - story
       type: string
       description: |-
         * `post` - Post
@@ -13053,6 +13192,7 @@ components:
         * `opportunity` - Opportunity
         * `auri_message` - AURI reply
         * `message` - Direct message
+        * `story` - Story
     ReportedUser:
       type: object
       description: Compact user shape embedded in posts, comments, notifications and
@@ -13485,6 +13625,9 @@ components:
         allow_reactions:
           type: boolean
           readOnly: true
+        allow_replies:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -13505,6 +13648,7 @@ components:
           readOnly: true
       required:
       - allow_reactions
+      - allow_replies
       - alt_text
       - audience
       - author
@@ -13546,6 +13690,9 @@ components:
         allow_reactions:
           type: boolean
           default: true
+        allow_replies:
+          type: boolean
+          default: true
       required:
       - file
     StoryIdsRequest:
@@ -13560,6 +13707,46 @@ components:
           minItems: 1
       required:
       - story_ids
+    StoryReplyPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        is_available:
+          type: boolean
+          description: false once the story expired, was deleted or you can't see
+            it
+        media_type:
+          type: string
+          nullable: true
+        media_url:
+          type: string
+          nullable: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          nullable: true
+      required:
+      - author
+      - id
+      - is_available
+      - media_type
+      - media_url
+    StoryReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        client_id:
+          type: string
+          default: ''
+          maxLength: 64
+      required:
+      - body
     StoryViewer:
       type: object
       properties:
