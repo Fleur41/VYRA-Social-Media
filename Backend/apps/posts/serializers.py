@@ -65,6 +65,9 @@ class PostSerializer(serializers.ModelSerializer):
     is_own = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    liked_by = serializers.SerializerMethodField(
+        help_text='Up to 2 people you follow who liked this, newest first: "Liked by @a, @b and N others"'
+    )
 
     class Meta:
         model = Post
@@ -84,6 +87,7 @@ class PostSerializer(serializers.ModelSerializer):
             "location_name",
             "is_archived",
             "like_count",
+            "liked_by",
             "comment_count",
             "repost_count",
             "viewer_has_liked",
@@ -107,6 +111,11 @@ class PostSerializer(serializers.ModelSerializer):
     def get_tags(self, obj):
         return PostTagSerializer(visible_tags(obj, self.context), many=True, context=self.context).data
 
+    @extend_schema_field(UserSummarySerializer(many=True))
+    def get_liked_by(self, obj):
+        users = liked_by_preview(self, obj)
+        return UserSummarySerializer(users, many=True, context=self.context).data
+
     def get_viewer_has_liked(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_liked", False))
 
@@ -115,6 +124,42 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_is_own(self, obj) -> bool:
         return obj.author_id == self.context["request"].user.pk
+
+
+LIKED_BY_PREVIEW = 2
+
+
+def liked_by_preview(serializer, obj):
+    """
+    People the viewer follows who liked `obj`. Looked up once for the whole page: the first
+    item computes it for every post in the list it belongs to and caches it in the context.
+    """
+    from apps.interactions.models import Like
+    from apps.social_graph.selectors import blocked_user_ids, following_ids
+
+    context = serializer.context
+    cache = context.setdefault("_liked_by", {})
+    if obj.pk not in cache:
+        request = context.get("request")
+        viewer = getattr(request, "user", None)
+        parent = serializer.parent
+        siblings = parent.instance if isinstance(parent, serializers.ListSerializer) else None
+        posts = list(siblings) if siblings is not None else [obj]
+        ids = [p.pk for p in posts if p.pk not in cache] or [obj.pk]
+        for pk in ids:
+            cache[pk] = []
+        if viewer is not None and viewer.is_authenticated:
+            likes = (
+                Like.objects.filter(post_id__in=ids, user_id__in=following_ids(viewer), user__is_active=True)
+                .exclude(user_id__in=blocked_user_ids(viewer))
+                .select_related("user")
+                .order_by("-created_at")
+            )
+            for like in likes:
+                bucket = cache.setdefault(like.post_id, [])
+                if len(bucket) < LIKED_BY_PREVIEW:
+                    bucket.append(like.user)
+    return cache.get(obj.pk, [])
 
 
 class PostCreateSerializer(serializers.ModelSerializer):
