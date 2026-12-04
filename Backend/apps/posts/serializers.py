@@ -65,6 +65,8 @@ class PostSerializer(serializers.ModelSerializer):
     is_own = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    view_count = serializers.SerializerMethodField(help_text="Reels: everyone. Posts: the author only (else null)")
+    share_count = serializers.SerializerMethodField(help_text="The author only (else null)")
     liked_by = serializers.SerializerMethodField(
         help_text='Up to 2 people you follow who liked this, newest first: "Liked by @a, @b and N others"'
     )
@@ -90,6 +92,8 @@ class PostSerializer(serializers.ModelSerializer):
             "liked_by",
             "comment_count",
             "repost_count",
+            "view_count",
+            "share_count",
             "viewer_has_liked",
             "viewer_has_saved",
             "is_own",
@@ -115,6 +119,13 @@ class PostSerializer(serializers.ModelSerializer):
     def get_liked_by(self, obj):
         users = liked_by_preview(self, obj)
         return UserSummarySerializer(users, many=True, context=self.context).data
+
+    def get_view_count(self, obj) -> int | None:
+        # Reel views are public (like plays); post views are the author's insight.
+        return obj.view_count if obj.kind == Post.Kind.REEL or self.get_is_own(obj) else None
+
+    def get_share_count(self, obj) -> int | None:
+        return obj.share_count if self.get_is_own(obj) else None
 
     def get_viewer_has_liked(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_liked", False))

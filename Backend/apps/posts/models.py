@@ -52,6 +52,8 @@ class Post(TimeStampedModel):
     like_count = models.PositiveIntegerField(default=0)
     comment_count = models.PositiveIntegerField(default=0)
     repost_count = models.PositiveIntegerField(default=0)
+    view_count = models.PositiveIntegerField(default=0)  # distinct accounts, excluding the author (apps/insights)
+    share_count = models.PositiveIntegerField(default=0)  # distinct (person, channel) shares
 
     class Meta:
         indexes = [
