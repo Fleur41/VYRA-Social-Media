@@ -249,7 +249,7 @@ def upload_attachment(*, uploader, file, kind=None, duration_seconds=None):
             stored, width, height = strip_image_metadata(file)
             kind = Attachment.Kind.IMAGE
         elif content_type.startswith("video/"):
-            validate_video_file(file)
+            validate_video_file(file)  # transcoded by the worker, which also drops its metadata
             stored, width, height, kind = file, None, None, Attachment.Kind.VIDEO
         elif content_type in FILE_CONTENT_TYPES:
             if file.size > settings.MAX_MESSAGE_FILE_BYTES:
@@ -259,7 +259,8 @@ def upload_attachment(*, uploader, file, kind=None, duration_seconds=None):
             raise DjangoValidationError("This file type can't be sent.")
     except DjangoValidationError as exc:
         raise ValidationError({"file": exc.messages}) from exc
-    return Attachment.objects.create(
+    is_video = kind == Attachment.Kind.VIDEO
+    attachment = Attachment.objects.create(
         uploader=uploader,
         file=stored,
         kind=kind,
@@ -269,7 +270,14 @@ def upload_attachment(*, uploader, file, kind=None, duration_seconds=None):
         duration_seconds=duration_seconds if kind == Attachment.Kind.VOICE else None,
         width=width,
         height=height,
+        processing_status="pending" if is_video else "ready",
     )
+    if is_video:
+        from .tasks import process_attachment_video
+
+        aid = str(attachment.pk)
+        transaction.on_commit(lambda: process_attachment_video.delay(aid))
+    return attachment
 
 
 # ---------------------------------------------------------------------------

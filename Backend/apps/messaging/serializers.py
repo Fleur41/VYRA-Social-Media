@@ -12,7 +12,18 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Attachment
-        fields = ("id", "kind", "url", "original_name", "content_type", "size", "duration_seconds", "width", "height")
+        fields = (
+            "id",
+            "kind",
+            "url",
+            "original_name",
+            "content_type",
+            "size",
+            "duration_seconds",
+            "width",
+            "height",
+            "processing_status",
+        )
         read_only_fields = fields
 
     def get_url(self, obj) -> str:

@@ -81,7 +81,7 @@ def create_post(client_for):
     return _create
 
 
-def make_video(seconds=2, size="320x568", audio=True, name="clip.mp4"):
+def make_video(seconds=2, size="320x568", audio=True, name="clip.mp4", metadata=None):
     """Generate a real tiny MP4 with ffmpeg (tests needing it are skipped without ffmpeg)."""
     if not shutil.which("ffmpeg"):
         pytest.skip("ffmpeg not installed")
@@ -90,6 +90,8 @@ def make_video(seconds=2, size="320x568", audio=True, name="clip.mp4"):
         cmd = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=duration={seconds}:size={size}:rate=10"]
         if audio:
             cmd += ["-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-c:a", "aac", "-shortest"]
+        for key, value in (metadata or {}).items():  # e.g. {"location": "+01.29+036.82/"} like a phone writes
+            cmd += ["-metadata", f"{key}={value}"]
         cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)]
         subprocess.run(cmd, check=True, capture_output=True)
         return SimpleUploadedFile(name, out.read_bytes(), content_type="video/mp4")

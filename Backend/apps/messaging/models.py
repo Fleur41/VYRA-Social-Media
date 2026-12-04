@@ -68,6 +68,12 @@ class Attachment(TimeStampedModel):
     duration_seconds = models.FloatField(null=True, blank=True)  # voice notes / video
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)
+    # Videos are transcoded by a worker (metadata dropped) before anyone but the uploader can open them.
+    processing_status = models.CharField(
+        max_length=10,
+        choices=[("pending", "Pending"), ("ready", "Ready"), ("failed", "Failed")],
+        default="ready",
+    )
 
 
 class Message(TimeStampedModel):

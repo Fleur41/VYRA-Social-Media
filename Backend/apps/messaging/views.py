@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import UserSettings
+from common.exceptions import Conflict
 
 from . import services
 from .models import Attachment, Conversation, Membership, Message
@@ -268,6 +269,13 @@ class AttachmentFileView(APIView):
             membership = get_membership(request.user, message.conversation_id)
             if membership.cleared_at and message.created_at <= membership.cleared_at:
                 raise NotFound("Attachment not found.")
+        if attachment.processing_status != "ready" and attachment.uploader_id != request.user.pk:
+            # Others only ever get the processed file, never the original upload.
+            raise Conflict(
+                "This video is still being processed."
+                if attachment.processing_status == "pending"
+                else "This video couldn't be processed."
+            )
         if settings.USE_S3:
             return HttpResponseRedirect(attachment.file.url)  # pre-signed, expiring
         content_type = (

@@ -7452,6 +7452,10 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        processing_status:
+          allOf:
+          - $ref: '#/components/schemas/ProcessingStatusEnum'
+          readOnly: true
       required:
       - content_type
       - duration_seconds
@@ -7459,6 +7463,7 @@ components:
       - id
       - kind
       - original_name
+      - processing_status
       - size
       - url
       - width
@@ -9551,6 +9556,12 @@ components:
         processing_error:
           type: string
           readOnly: true
+        renditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rendition'
+          readOnly: true
+          description: Smaller versions of a video, largest first
       required:
       - alt_text
       - duration_seconds
@@ -9561,6 +9572,7 @@ components:
       - position
       - processing_error
       - processing_status
+      - renditions
       - thumbnail_url
       - url
       - width
@@ -13013,6 +13025,31 @@ components:
           type: integer
       required:
       - removed
+    Rendition:
+      type: object
+      properties:
+        label:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+        height:
+          type: integer
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+      required:
+      - height
+      - label
+      - size
+      - url
+      - width
     ReplyPreview:
       type: object
       properties:
@@ -13628,6 +13665,10 @@ components:
         allow_replies:
           type: boolean
           readOnly: true
+        processing_status:
+          allOf:
+          - $ref: '#/components/schemas/ProcessingStatusEnum'
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -13659,6 +13700,7 @@ components:
       - is_own
       - media_type
       - media_url
+      - processing_status
       - view_count
       - viewer_has_seen
     StoryAudienceEnum:

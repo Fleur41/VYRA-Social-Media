@@ -61,3 +61,8 @@ def conversation_read(membership):
             "last_read_at": membership.last_read_at.isoformat(),
         },
     )
+
+
+def attachment_processed(message):
+    """A video attachment finished processing: members can open it now (or it failed)."""
+    send_to_users(active_member_ids(message.conversation), "message.updated", _serialize(message))
