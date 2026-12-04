@@ -81,8 +81,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Explore: For You, Trending, popular reels, staff-curated topic tabs and trending hashtag tiles, with explainable ranking (engagement, recency, interests, diversity) and a reason on every item
 - ✅ AURI `trending_topics` tool
 - ✅ Mentions and tagging: linked @mentions in captions and comments, people tags on photos (with positions), consent settings, tag review, remove yourself, Tagged tab, @ autocomplete, notifications that respect `notify_mentions`, data export
-- ⏭ Next: home and reels feed ranking with a reset control, story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
-- 311 tests passing on PostgreSQL 17
+- ✅ Feed ranking: ranked Home (with a Latest option) and Reels, each post with a reason; affinity from your own activity only with personalization on; reset recommendations; recommendations summary; "Why am I seeing this?" built from the same signals
+- ⏭ Next: story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
+- 320 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
@@ -98,7 +99,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
-- Home and reels feeds are still ordered by recency only (Explore is ranked).
+- Feeds don't track which posts you've already seen yet (comes with view counts).
 
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)

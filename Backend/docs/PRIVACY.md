@@ -69,7 +69,7 @@
 | Self-declared age only; no age verification or estimation | ⏳ needs a provider and policy |
 | Mentions and tags need the person's consent (everyone / people they follow / no one, optional tag review), never reach people who can't see the post, and can be removed by the tagged person for good | ✅ |
 | Search and Explore use the same visibility rules as feeds; hashtag counts and trending count public posts only; recent searches aren't stored on the server | ✅ |
-| Explore explains each recommendation and uses interests only with personalization on | ✅ |
+| Home, Reels and Explore explain each recommendation; interests and your own activity are used only with personalization on; "Reset recommendations" forgets past activity; a Latest (newest-first) Home is available | ✅ |
 | Error tracking (Sentry) is optional and sends no request bodies, cookies, query strings, user details or AI prompts/replies; signed tokens are scrubbed from URLs | ✅ |
 | Metrics are labelled by route name, never raw paths or user ids, and served only with a bearer token | ✅ |
 | API schema and docs are staff-only in production | ✅ |

@@ -41,7 +41,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 |---|---|---|
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
-| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags` |
+| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`); `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | POST | `me/delete/` | `password` → permanent deletion |
 | GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
@@ -75,7 +75,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
 | POST | `posts/{id}/repost/` | `caption?`; only public posts of public accounts |
-| GET | `feed/` | me + people I follow, newest first; muted & hidden excluded |
+| GET | `feed/?order=ranked\|latest` | me + people I follow; muted & hidden excluded. Ranked by default (or the `home_feed_order` setting), each post with a `reason`. Ranked pages use `?page=` and `?refresh=1`; latest uses `?cursor=`. Just follow `next` |
 | GET | `users/{username}/posts/` | profile grid |
 | GET | `me/archive/` | my archived posts |
 | GET | `hashtags/{name}/posts/` | |
@@ -130,7 +130,7 @@ A suspended account's login returns `403 account_suspended` (only with the right
 A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, reports and translation use the post endpoints.
 | Method | Path | Notes |
 |---|---|---|
-| GET | `reels/` | vertical feed (visible reels; muted accounts and hidden reels excluded) |
+| GET | `reels/?order=ranked\|latest` | vertical feed (visible reels; muted accounts and hidden reels excluded). Ranked by default with a `reason`, and your own reels left out; `latest` is newest first and includes them |
 | POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads` |
 | GET | `reels/{id}/` | reel + `audio` attribution |
 | GET / PATCH | `audio/{id}/` | sound details; PATCH (creator only) `title, allow_reuse, allow_download` |
@@ -295,7 +295,7 @@ Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in soc
 | POST | `auri/actions/{id}/cancel/` | |
 | POST | `auri/tools/captions/` | `{description, tone, language}` → `{captions[3], hashtags[]}` |
 | POST | `auri/tools/ideas/` | `{topic, days ≤14, language}` → `{ideas: [{day, title, description, format}]}` |
-| GET | `posts/{id}/why/` | "Why am I seeing this?": `{reasons, controls}`, no AI |
+| GET | `posts/{id}/why/` | "Why am I seeing this?": `{reasons, controls, personalization_enabled}`, built from the same signals the feeds rank with (apps/recommendations), no AI |
 
 Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`, `429 auri_quota_exceeded`, `403 auri_disabled`, `502 auri_failed` (content tools). Throttle: `auri`.
 
@@ -310,6 +310,14 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+
+## Recommendations — `apps/recommendations`
+Home, Reels and Explore rank by relevance, recency and diversity, not engagement alone (ADR-034). Your interests and your own likes, comments, saves and "Not interested" choices count only when `personalization_enabled` is on, and only since your last reset. Private messages and AURI chats are never used.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `me/recommendations/` | what shapes your recommendations now: personalization, interests, feed order, reset time, activity window, number of accounts with activity, "Not interested" count, and `never_used` |
+| POST | `me/recommendations/reset/` | `{clear_interests?, clear_not_interested?}` (both false by default). Past activity stops counting immediately; returns the summary |
 
 ## Mentions and tags — `apps/tagging`
 @mentions in captions and comments are linked and notified only when the person allows it (`allow_mentions_from`), hasn't blocked you and can see the post; otherwise the text stays plain and you aren't told why. Editing only notifies people newly mentioned, and removing a mention withdraws its notification. Narrowing a post's audience drops mentions of people who can no longer see it.

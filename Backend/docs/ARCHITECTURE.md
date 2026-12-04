@@ -217,6 +217,14 @@
 - Mentions and tags are prefetched with posts (`POST_PREFETCH`); the blocked-id set is looked up once per response. The N+1 test covers feeds, comments and the Tagged tab with mentions and tags present.
 - Not built yet: mentions in stories and messages, and hiding individual tagged posts from your profile.
 
+## ADR-034: Ranked Home and Reels with a Latest option and a reset
+- Home ranks the same set as before (you + people you follow, newest 500): `log-engagement / (age_hours + 2)^1.1 × affinity × interest`, with your own post from the last 2 hours on top and no account twice within 3 posts when there's an alternative. Recency dominates, so engagement can't bury fresh posts. `?order=latest` and the `home_feed_order` setting keep the newest-first feed.
+- Reels: popularity with decay over 30 days, ×1.5 for people you follow, interests ×1.6, creators spaced out; your own reels aren't recommended back to you.
+- Affinity comes only from your own explicit actions (likes ×1, saves ×2, comments ×2 over 30 days, log-scaled, up to about 2.5×). "Not interested" on an account's post halves it. It's used only with personalization on and only since `recommendations_reset_at`.
+- Shared primitives (candidates, scores, diversity, versioned per-person cache) live in `apps/recommendations/ranking.py`; Explore uses them too. A reset or any settings change bumps the person's cache version, so changes apply on the next request.
+- "Why am I seeing this?" (`posts/{id}/why/`) is generated from the same signals, so the explanation can't drift from the ranking.
+- No view tracking yet: "seen" posts aren't demoted. That comes with view counts later in Phase 8.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.
