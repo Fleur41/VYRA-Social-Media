@@ -57,12 +57,21 @@ class MessageReactionSerializer(serializers.Serializer):
     emoji = serializers.CharField()
 
 
+class StoryReplyPreviewSerializer(serializers.Serializer):
+    id = serializers.UUIDField(allow_null=True)
+    is_available = serializers.BooleanField(help_text="false once the story expired, was deleted or you can't see it")
+    media_type = serializers.CharField(allow_null=True)
+    media_url = serializers.CharField(allow_null=True)
+    author = UserSummarySerializer(allow_null=True)
+
+
 class MessageSerializer(serializers.ModelSerializer):
     conversation_id = serializers.UUIDField(read_only=True)
     sender = UserSummarySerializer(read_only=True, allow_null=True)
     attachment = AttachmentSerializer(read_only=True, allow_null=True)
     reply_to = ReplyPreviewSerializer(read_only=True, allow_null=True)
     shared_post = serializers.SerializerMethodField()
+    story = serializers.SerializerMethodField()
     reactions = serializers.SerializerMethodField()
 
     class Meta:
@@ -76,12 +85,38 @@ class MessageSerializer(serializers.ModelSerializer):
             "body",
             "attachment",
             "shared_post",
+            "story",
             "reply_to",
             "reactions",
             "is_unsent",
             "created_at",
         )
         read_only_fields = fields
+
+    def get_story(self, obj) -> StoryReplyPreviewSerializer(allow_null=True):
+        """For story replies: the story while the *viewer* can still see it; `is_available` false after."""
+        if obj.kind != Message.Kind.STORY_REPLY:
+            return None
+        story = obj.story
+        viewer = self.context.get("viewer") or self.context["request"].user
+        available = False
+        if story is not None:
+            from apps.stories.selectors import visible_stories_for
+
+            available = visible_stories_for(viewer).filter(pk=story.pk).exists()
+        if not available:
+            return {"id": None, "is_available": False, "media_type": None, "media_url": None, "author": None}
+        url = story.media.url
+        request = self.context.get("request")
+        if request and not url.startswith("http"):
+            url = request.build_absolute_uri(url)
+        return {
+            "id": story.pk,
+            "is_available": True,
+            "media_type": story.media_type,
+            "media_url": url,
+            "author": UserSummarySerializer(story.author, context=self.context).data,
+        }
 
     def get_shared_post(self, obj) -> SharedPostPreviewSerializer(allow_null=True):
         """Shown only if the *viewer* can still see the post; otherwise null ('unavailable')."""

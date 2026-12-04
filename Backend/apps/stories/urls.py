@@ -9,6 +9,7 @@ urlpatterns = [
     path("stories/<uuid:story_id>/view/", views.StoryMarkViewedView.as_view(), name="story-view"),
     path("stories/<uuid:story_id>/viewers/", views.StoryViewersView.as_view(), name="story-viewers"),
     path("stories/<uuid:story_id>/react/", views.StoryReactView.as_view(), name="story-react"),
+    path("stories/<uuid:story_id>/reply/", views.StoryReplyView.as_view(), name="story-reply"),
 ]
 
 # Mounted under /api/v1/users/<username>/

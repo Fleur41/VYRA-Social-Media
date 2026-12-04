@@ -24,6 +24,7 @@ class StorySerializer(serializers.ModelSerializer):
             "alt_text",
             "audience",
             "allow_reactions",
+            "allow_replies",
             "created_at",
             "expires_at",
             "viewer_has_seen",
@@ -49,6 +50,12 @@ class StoryCreateSerializer(serializers.Serializer):
     alt_text = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
     audience = serializers.ChoiceField(choices=Story.Audience.choices, default=Story.Audience.FOLLOWERS)
     allow_reactions = serializers.BooleanField(default=True)
+    allow_replies = serializers.BooleanField(default=True)
+
+
+class StoryReplySerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=1000)
+    client_id = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
 
 
 class TrayEntrySerializer(serializers.Serializer):

@@ -302,7 +302,10 @@ def _check_can_send(membership):
 
 
 @transaction.atomic
-def send_message(*, membership, body="", attachment_id=None, reply_to_id=None, shared_post_id=None, client_id=""):
+def send_message(
+    *, membership, body="", attachment_id=None, reply_to_id=None, shared_post_id=None, client_id="", story=None
+):
+    """`story` is set only by stories.services.reply, which has already checked the sender can see it."""
     sender, conversation = membership.user, membership.conversation
     if client_id:
         existing = Message.objects.filter(sender=sender, client_id=client_id).first()
@@ -329,11 +332,15 @@ def send_message(*, membership, body="", attachment_id=None, reply_to_id=None, s
     if not (body or attachment or shared_post):
         raise ValidationError({"detail": "Message is empty."})
 
+    if story is not None and not body:
+        raise ValidationError({"body": ["Write a reply."]})
     kind = Message.Kind.TEXT
     if attachment:
         kind = Message.Kind.ATTACHMENT
     elif shared_post:
         kind = Message.Kind.POST_SHARE
+    elif story is not None:
+        kind = Message.Kind.STORY_REPLY
     try:
         with transaction.atomic():
             message = Message.objects.create(
@@ -343,6 +350,7 @@ def send_message(*, membership, body="", attachment_id=None, reply_to_id=None, s
                 body=body,
                 attachment=attachment,
                 shared_post=shared_post,
+                story=story,
                 reply_to=reply_to,
                 client_id=client_id or "",
             )
@@ -405,7 +413,8 @@ def _wipe(message):
     message.is_unsent = True
     message.attachment = None
     message.shared_post = None
-    message.save(update_fields=["body", "is_unsent", "attachment", "shared_post", "updated_at"])
+    message.story = None
+    message.save(update_fields=["body", "is_unsent", "attachment", "shared_post", "story", "updated_at"])
     MessageReaction.objects.filter(message=message).delete()
     from .signals import drop_translations
 

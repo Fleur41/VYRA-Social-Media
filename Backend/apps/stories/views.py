@@ -9,6 +9,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.messaging.serializers import MessageSerializer
 from apps.social_graph.selectors import has_blocked
 
 from . import services
@@ -17,6 +18,7 @@ from .selectors import tray_authors_for, visible_stories_for
 from .serializers import (
     ReactionSerializer,
     StoryCreateSerializer,
+    StoryReplySerializer,
     StorySerializer,
     StoryViewerSerializer,
     TrayEntrySerializer,
@@ -150,5 +152,22 @@ class StoryReactView(APIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request, story_id):
-        StoryReaction.objects.filter(story_id=story_id, user=request.user).delete()
+        story = Story.objects.filter(pk=story_id).first()
+        if story is not None:
+            services.unreact(story, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["stories"], request=StoryReplySerializer, responses={201: MessageSerializer})
+class StoryReplyView(APIView):
+    """Reply to a story: sent to the author as a direct message linked to the story."""
+
+    throttle_scope = "messages"
+
+    def post(self, request, story_id):
+        story = _get_visible_story(request, story_id)
+        ser = StoryReplySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        message = services.reply(story, request.user, **ser.validated_data)
+        data = MessageSerializer(message, context={"request": request, "viewer": request.user}).data
+        return Response(data, status=status.HTTP_201_CREATED)

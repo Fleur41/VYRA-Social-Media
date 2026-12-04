@@ -75,6 +75,7 @@ class Message(TimeStampedModel):
         TEXT = "text", "Text"
         ATTACHMENT = "attachment", "Attachment"
         POST_SHARE = "post_share", "Shared post"
+        STORY_REPLY = "story_reply", "Story reply"
         SYSTEM = "system", "System"  # "X added Y", "X left"
 
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
@@ -87,6 +88,8 @@ class Message(TimeStampedModel):
         Attachment, null=True, blank=True, on_delete=models.SET_NULL, related_name="message"
     )
     shared_post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # The story this message replies to (stories.services.reply); the link outlives the story as "unavailable".
+    story = models.ForeignKey("stories.Story", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replies")
     # Client-generated id: retries with the same id never create duplicates.
     client_id = models.CharField(max_length=64, blank=True)

@@ -35,7 +35,16 @@ ALLOWED_REACTIONS = {
 }
 
 
-def create_story(*, author, file, caption="", alt_text="", audience=Story.Audience.FOLLOWERS, allow_reactions=True):
+def create_story(
+    *,
+    author,
+    file,
+    caption="",
+    alt_text="",
+    audience=Story.Audience.FOLLOWERS,
+    allow_reactions=True,
+    allow_replies=True,
+):
     content_type = getattr(file, "content_type", "") or ""
     try:
         if content_type.startswith("video/"):
@@ -55,6 +64,7 @@ def create_story(*, author, file, caption="", alt_text="", audience=Story.Audien
         alt_text=alt_text,
         audience=audience,
         allow_reactions=allow_reactions,
+        allow_replies=allow_replies,
     )
 
 
@@ -84,6 +94,33 @@ def react(story, user, emoji):
 
         notify(recipient=story.author, actor=user, verb=Notification.Verb.STORY_REACTION, story=story)
     return reaction
+
+
+def unreact(story, user):
+    from apps.notifications.models import Notification
+    from apps.notifications.services import withdraw
+
+    StoryReaction.objects.filter(story=story, user=user).delete()
+    withdraw(verbs=[Notification.Verb.STORY_REACTION], actor=user, story=story)
+
+
+@transaction.atomic
+def reply(story, user, body, client_id=""):
+    """
+    A reply goes to the author as a direct message that shows which story it answers, under the
+    usual messaging rules (a request if they don't follow you; refused if they don't take requests).
+    """
+    from apps.messaging.models import Membership
+    from apps.messaging.services import send_message, start_direct
+
+    if story.author_id == user.pk:
+        raise ValidationError({"detail": "You can't reply to your own story."})
+    if not story.allow_replies:
+        raise PermissionDenied("Replies are turned off for this story.")
+    conversation = start_direct(user, story.author)
+    membership = Membership.objects.get(conversation=conversation, user=user)
+    message, _ = send_message(membership=membership, body=body, story=story, client_id=client_id)
+    return message
 
 
 def delete_story(story):

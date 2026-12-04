@@ -60,9 +60,9 @@ def conversations_for(user, box="inbox"):
 
 
 def _with_preview_relations(qs):
-    return qs.select_related("sender", "attachment", "reply_to__sender", "shared_post__author").prefetch_related(
-        "reactions", "shared_post__media"
-    )
+    return qs.select_related(
+        "sender", "attachment", "reply_to__sender", "shared_post__author", "story__author"
+    ).prefetch_related("reactions", "shared_post__media")
 
 
 def messages_by_id(ids):
