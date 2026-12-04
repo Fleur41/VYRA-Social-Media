@@ -7,6 +7,9 @@
 - **Privacy checklist:** [`docs/PRIVACY.md`](docs/PRIVACY.md)
 - **Deployment plan:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); **runbook** (monitoring, backups, secret rotation): [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 - **Google Play data safety:** [`docs/PLAY_DATA_SAFETY.md`](docs/PLAY_DATA_SAFETY.md)
+- **Threat model:** [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md); **AI permissions:** [`docs/AI_PERMISSIONS.md`](docs/AI_PERMISSIONS.md); **media permissions:** [`docs/MEDIA_PERMISSIONS.md`](docs/MEDIA_PERMISSIONS.md)
+- **Roadmap and cost control:** [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- **Architecture diagram:** in the [root README](../README.md#architecture)
 
 ## Layout
 ```
@@ -15,20 +18,36 @@ Backend/
 ├── common/            base models, error schema, pagination, validators, health,
 │                      deploy checks, observability (Sentry, metrics), seed_loadtest
 ├── apps/
-│   ├── accounts/      users, auth/JWT, settings, profiles, security events
-│   ├── social_graph/  follow / requests / block / mute / close friends
-│   ├── posts/         media upload, posts, reposts, hashtags, feed
-│   ├── interactions/  likes, comments, replies, saved, hide
-│   ├── notifications/ in-app notifications
-│   ├── moderation/    reports
-│   ├── reels/         reels feed, original audio and sound attribution
-│   ├── stories/       24h stories, tray, viewers, reactions
-│   ├── translation/   provider-agnostic translation, cache, feedback
-│   ├── downloads/     creator-permitted downloads, long-press actions
-│   ├── visual_search/ "find similar" (perceptual-hash MVP)
-│   ├── messaging/, calls/, auri/, missions/, communities/, opportunities/, live/
-│   └── data_export/   "Download your data" ZIP archives
-├── docs/              API, ARCHITECTURE, PRIVACY, DEPLOYMENT, OPERATIONS, PLAY_DATA_SAFETY, openapi.yml
+│   ├── accounts/        users, JWT auth, sign-in sessions, email verification, settings, profiles
+│   ├── social_graph/    follow / requests / block / mute / restrict / close friends / hide story
+│   ├── posts/           media upload, posts, reposts, hashtags, feed
+│   ├── interactions/    likes, comments, replies, saved, hide
+│   ├── tagging/         @mentions and people tags
+│   ├── stories/         24h stories, tray, viewers, reactions, replies
+│   ├── highlights/      story highlights and archive
+│   ├── reels/           reels feed, original audio and sound attribution
+│   ├── recommendations/ ranked home and reels, explanations, reset
+│   ├── search/          search and Explore
+│   ├── insights/        post views, shares, author insights
+│   ├── activity/        your activity and time spent
+│   ├── notifications/   in-app notifications, push, devices
+│   ├── messaging/       chats, attachments, voice notes, requests
+│   ├── realtime/        WebSocket consumer and actions
+│   ├── calls/           WebRTC signaling and TURN credentials
+│   ├── live/            live sessions (LiveKit), live chat
+│   ├── communities/     communities, roles, mod log
+│   ├── opportunities/   collaborations, events, reminders
+│   ├── auri/            AI companion: chat, tools, drafts, quotas
+│   ├── missions/        missions, progress, points
+│   ├── translation/     provider-agnostic translation, cache, feedback
+│   ├── downloads/       creator-permitted downloads, long-press actions
+│   ├── visual_search/   "find similar" (perceptual hashes)
+│   ├── moderation/      reports, queue, actions, appeals
+│   ├── legal/           versioned Terms and Privacy, acceptance
+│   ├── support/         report a problem
+│   └── data_export/     "Download your data" ZIP archives
+├── docs/              API, ARCHITECTURE, THREAT_MODEL, AI_PERMISSIONS, MEDIA_PERMISSIONS, PRIVACY,
+│                      DEPLOYMENT, OPERATIONS, PLAY_DATA_SAFETY, ROADMAP, openapi.yml
 ├── scripts/           backup_db.sh, restore_db.sh, restore_drill.sh
 ├── loadtest/          locustfile.py (staging only)
 └── requirements/      base.txt, dev.txt, load.txt

@@ -1,0 +1,64 @@
+# Roadmap and cost control
+
+Status as of 2026-12-04. The backend covers the build prompt's phases 1–7 and the Phase 8
+completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitations.
+
+## Roadmap
+
+### 1. Finish the backend before launch
+- **Video transcoding:** streaming renditions (HLS) and lower-quality versions in a worker, which also
+  strips video metadata (threat model open risk 1).
+- **Staff hardening:** admin restricted by network or 2FA; named moderators.
+- **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
+  device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
+  deliberate decision.
+- **Decisions waiting on the product owner:** keep crossposting in settings? Is the AURI crown a
+  premium tier? Should messages from deleted accounts keep their text?
+- **Launch checklist:** `DEPLOYMENT.md` "Before the first public launch" and the Play submission list
+  in `PLAY_DATA_SAFETY.md`.
+
+### 2. Android app (`Mobile/`)
+Starts only with the product owner's go-ahead. Order, following the build prompt's module plan:
+1. Core: design system, networking with token refresh, Room cache, DataStore, navigation.
+2. Auth and onboarding, profile, follow graph, home feed with paging, create post.
+3. Stories, reels with playback, long-press sheet, downloads, translation, visual search.
+4. Chat over WebSockets, calls, push with deep links.
+5. AURI chat with streaming and draft confirmation, missions.
+6. Communities, opportunities, live, settings (including devices, legal, report a problem).
+7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.
+
+### 3. After launch, driven by real usage
+- Automatic content classifiers (images, text toxicity, spam) as moderation load grows.
+- Malware scanning of uploads.
+- Search on a dedicated engine (OpenSearch) if PostgreSQL trigram search slows down.
+- Embedding-based visual search and recommendations, replacing perceptual hashes.
+- Privacy-preserving product analytics (aggregate counts only), if needed for product decisions.
+- Region-aware trending, only with an explicit opt-in.
+- Spending points (rewards), once there's a clear, non-cash use.
+- End-to-end encryption for direct messages (a large change: search, moderation and multi-device
+  all change with it).
+
+## Cost control
+
+Every paid service is off by default (`*_PROVIDER=disabled`) and answers with an honest 503 until
+it's configured. Fake providers exist for tests only, and production refuses to start with them
+(deploy check `vyra.E001`). Watch these through the metrics endpoint and the providers' billing
+dashboards; alert at 50% and 80% of each monthly budget.
+
+| Area | What drives cost | Controls already built | Next lever |
+|---|---|---|---|
+| **AURI (AI)** | tokens in and out per reply; tool rounds; conversation history sent each turn | `AURI_DAILY_REQUESTS` (50) and `AURI_DAILY_TOKENS` (300k) per person; `AURI_GLOBAL_DAILY_TOKENS` hard cap; `AURI_MAX_OUTPUT_TOKENS` (8000); `AURI_MAX_TOOL_ROUNDS` (4); `AURI_HISTORY_MESSAGES` (20); prompt caching of the system prompt; `AURI_EFFORT`; 18+ only | a smaller model for captions and ideas; lower effort by default; tighter daily caps for new accounts |
+| **Translation** | characters translated | cache per text, language and model version (each text is translated once per language); user-triggered only, never bulk; captions only when asked | per-user daily character cap; self-hosted LibreTranslate for common pairs |
+| **Media storage** | stored bytes, especially video; backups | size caps (10 MB images, 200 MB video, 25 MB files); expired stories purged every 15 min; orphan uploads purged after 24 h; exports deleted after 7 days; closed problem reports after a year; deleted accounts remove their files | transcoding to smaller renditions and dropping originals after processing; lifecycle rules moving old media to cheaper storage classes |
+| **Bandwidth (egress)** | media views, video above all | signed URLs (no hotlinking), thumbnails for previews, downloads throttled (30/hour) | a CDN in front of the bucket; adaptive streaming so phones fetch only the quality they need |
+| **Search and recommendations** | database CPU for trigram search and ranking | trigram indexes; ranking candidates capped per request; results cached per user with a version bump on settings changes; search throttled | read replica; dedicated search engine only when measured necessary |
+| **Visual search** | CPU for hashing and comparisons | perceptual hashing on our servers (no per-call fee); `VISUAL_SEARCH_CANDIDATES` (20,000) cap; throttled (30/hour); query photos never stored | an embedding index when it pays for itself |
+| **Real-time (chat, calls, live)** | open WebSockets; TURN relay bandwidth; SFU minutes | Redis channel layer across instances; group calls capped at 8 (mesh); TURN credentials short-lived; lives capped at `LIVE_MAX_HOURS` (4) and ended when stale; live 16+; no recording | an SFU for larger calls; hosting LiveKit ourselves at scale |
+| **Push** | FCM is free; the cost is worker time | batched sends (500 per call); invalid tokens pruned; per-type settings; live fan-out in batches | collapse keys for bursts (already used for chats and missions) |
+| **Email** | messages sent | verification and reset throttled (5/hour); support email carries only an id | – |
+
+### Budget guardrails before launch
+1. Set `AURI_GLOBAL_DAILY_TOKENS` to the daily AI budget divided by the provider's price per token.
+2. Set provider-side spending limits (Anthropic, Google Cloud, LiveKit) as a second stop.
+3. Turn on bucket lifecycle rules and a monthly storage alert.
+4. Run the staging load test (`loadtest/`) at expected launch traffic and size workers from it.
