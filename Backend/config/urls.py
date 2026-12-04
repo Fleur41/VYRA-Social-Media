@@ -13,6 +13,7 @@ from apps.accounts import urls as accounts_urls
 from apps.accounts import web as account_web
 from apps.interactions import urls as interactions_urls
 from apps.posts import urls as posts_urls
+from apps.recommendations import urls as recommendations_urls
 from apps.social_graph import urls as social_graph_urls
 from apps.stories import urls as stories_urls
 from apps.tagging import urls as tagging_urls
@@ -34,6 +35,7 @@ me_scoped = (
     + posts_urls.me_urlpatterns
     + interactions_urls.me_urlpatterns
     + tagging_urls.me_urlpatterns
+    + recommendations_urls.me_urlpatterns
 )
 
 api_v1 = [
@@ -63,6 +65,7 @@ api_v1 = [
     path("", include("apps.data_export.urls")),
     path("", include("apps.search.urls")),
     path("", include("apps.tagging.urls")),
+    path("", include("apps.recommendations.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

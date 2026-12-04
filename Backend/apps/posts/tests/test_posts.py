@@ -124,15 +124,17 @@ def test_feed_contains_followed_and_own_posts_only(make_user, client_for, create
     create_post(muted, "muted")
     client.post(f"/api/v1/posts/{hidden['id']}/hide/")
 
-    ids = [p["id"] for p in client.get("/api/v1/feed/").json()["results"]]
+    ids = [p["id"] for p in client.get("/api/v1/feed/", {"order": "latest"}).json()["results"]]
     assert ids == [theirs["id"], mine["id"]]
+    ranked = [p["id"] for p in client.get("/api/v1/feed/").json()["results"]]
+    assert ranked == [mine["id"], theirs["id"]]  # your just-shared post goes on top
 
 
 def test_feed_pagination_is_stable(make_user, client_for, create_post):
     me = make_user("me")
     created = [create_post(me, f"post {i}")["id"] for i in range(5)]
     client = client_for(me)
-    page1 = client.get("/api/v1/feed/", {"page_size": 2}).json()
+    page1 = client.get("/api/v1/feed/", {"page_size": 2, "order": "latest"}).json()
     page2 = client.get(page1["next"]).json()
     page3 = client.get(page2["next"]).json()
     seen = [p["id"] for page in (page1, page2, page3) for p in page["results"]]

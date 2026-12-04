@@ -70,6 +70,7 @@ LOCAL_APPS = [
     "apps.data_export",
     "apps.search",
     "apps.tagging",
+    "apps.recommendations",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -261,6 +262,7 @@ SPECTACULAR_SETTINGS = {
         "ReportTargetTypeEnum": "apps.moderation.models.Report.TargetType",
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
         "PostKindEnum": "apps.posts.models.Post.Kind",
+        "FeedOrderEnum": "apps.accounts.models.UserSettings.FeedOrder",
         "AudienceEnum": "apps.accounts.models.UserSettings.Audience",
         "PostTagStatusEnum": "apps.tagging.models.PostTag.Status",
         "ConversationKindEnum": "apps.messaging.models.Conversation.Kind",
@@ -571,6 +573,10 @@ EXPLORE_WINDOW_DAYS = env.int("EXPLORE_WINDOW_DAYS", default=14)  # For You / to
 EXPLORE_CANDIDATES = env.int("EXPLORE_CANDIDATES", default=600)  # posts scored per ranking
 EXPLORE_CACHE_SECONDS = env.int("EXPLORE_CACHE_SECONDS", default=300)  # ranked order kept so pages are stable
 TRENDING_WINDOW_HOURS = env.int("TRENDING_WINDOW_HOURS", default=48)
-TRENDING_MIN_ACCOUNTS = env.int(
-    "TRENDING_MIN_ACCOUNTS", default=3
-)  # a hashtag trends only if this many accounts use it
+# A hashtag trends only if this many different accounts use it.
+TRENDING_MIN_ACCOUNTS = env.int("TRENDING_MIN_ACCOUNTS", default=3)
+
+# Home and Reels ranking (apps/recommendations, ADR-034)
+HOME_CANDIDATES = env.int("HOME_CANDIDATES", default=500)  # newest posts from you + people you follow, ranked
+HOME_AUTHOR_SPACING = env.int("HOME_AUTHOR_SPACING", default=3)  # one account at most once in any 3 posts
+REELS_WINDOW_DAYS = env.int("REELS_WINDOW_DAYS", default=30)

@@ -14,15 +14,15 @@ muted accounts, blocked accounts, hidden posts and the viewer's own posts are le
 Ranked id lists are cached per person for EXPLORE_CACHE_SECONDS so pages stay stable.
 """
 
-from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db.models import Count, Exists, OuterRef
 from django.utils import timezone
 
 from apps.posts.models import Post, PostMedia
+from apps.recommendations import ranking as r
+from apps.recommendations.ranking import diversify  # noqa: F401  (re-exported for tests)
 from apps.social_graph.selectors import following_ids
 
 from .selectors import public_post_filter, searchable_posts
@@ -38,76 +38,23 @@ def discoverable_posts(viewer):
     return searchable_posts(viewer).filter(public_post_filter(), has_media).exclude(author=viewer)
 
 
-def _interests(viewer):
-    prefs = getattr(viewer, "settings", None)
-    if prefs is None or not prefs.personalization_enabled:
-        return set()
-    return {str(i).strip().lstrip("#").lower() for i in (prefs.interests or []) if str(i).strip()}
-
-
-def _candidates(qs, *, since, limit):
-    """Recent posts plus the most-liked in the window, as plain rows (no model instances)."""
-    fields = ("id", "author_id", "like_count", "comment_count", "repost_count", "created_at")
-    qs = qs.filter(created_at__gte=since)
-    rows = {r["id"]: r for r in qs.order_by("-created_at").values(*fields)[: limit // 2]}
-    rows.update({r["id"]: r for r in qs.order_by("-like_count", "-created_at").values(*fields)[: limit // 2]})
-    tags = defaultdict(list)
-    through = Post.hashtags.through.objects.filter(post_id__in=list(rows)).values_list("post_id", "hashtag__name")
-    for post_id, name in through:
-        tags[post_id].append(name)
-    for post_id, row in rows.items():
-        row["tags"] = sorted(tags[post_id])
-    return list(rows.values())
-
-
-def _score(row, now, gravity):
-    engagement = 1 + row["like_count"] + 2 * row["comment_count"] + 3 * row["repost_count"]
-    age_hours = max(0.0, (now - row["created_at"]).total_seconds() / 3600)
-    return engagement / (age_hours + 2) ** gravity
-
-
-def diversify(ranked):
-    """Greedy re-order: don't repeat a creator within AUTHOR_SPACING items when there's an alternative."""
-    pending, out = list(ranked), []
-    while pending:
-        recent = {r["author_id"] for r in out[-(AUTHOR_SPACING - 1) :]} if AUTHOR_SPACING > 1 else set()
-        pick = next((i for i, r in enumerate(pending) if r["author_id"] not in recent), 0)
-        out.append(pending.pop(pick))
-    return out
-
-
 def _rank(viewer, rows, *, gravity, personalize, default_reason):
     now = timezone.now()
-    interests = _interests(viewer) if personalize else set()
+    wanted = r.interests(viewer) if personalize else set()
     followed = set(following_ids(viewer)) if personalize else set()
     for row in rows:
-        score = _score(row, now, gravity)
-        matched = sorted(interests.intersection(row["tags"]))
-        if matched:
+        score = r.hot_score(row, now, gravity)
+        tag = r.matched_interest(row, wanted)
+        if tag:
             score *= INTEREST_BOOST
-            row["reason"] = f"Because you're interested in #{matched[0]}"
+            row["reason"] = f"Because you're interested in #{tag}"
         else:
             row["reason"] = default_reason
         if row["author_id"] in followed:
             score *= FOLLOWED_FACTOR
             row["reason"] = "From an account you follow"
         row["score"] = score
-    return diversify(sorted(rows, key=lambda r: (-r["score"], -r["created_at"].timestamp())))
-
-
-def _cached(key, refresh, build):
-    if not refresh:
-        hit = cache.get(key)
-        if hit is not None:
-            return hit
-    value = build()
-    cache.set(key, value, settings.EXPLORE_CACHE_SECONDS)
-    return value
-
-
-def _key(kind, viewer, *parts):
-    personal = "p" if _interests(viewer) else "n"
-    return ":".join(["explore", kind, str(viewer.pk), personal, *map(str, parts)])
+    return r.diversify(r.by_score(rows), spacing=AUTHOR_SPACING)
 
 
 def ranked(viewer, kind, *, topic=None, refresh=False):
@@ -133,13 +80,11 @@ def ranked(viewer, kind, *, topic=None, refresh=False):
         elif kind == "reels":
             qs = qs.filter(kind=Post.Kind.REEL)
             reason = "Popular reel"
-        rows = _candidates(qs, since=since, limit=settings.EXPLORE_CANDIDATES)
-        return [
-            (r["id"], r["reason"])
-            for r in _rank(viewer, rows, gravity=gravity, personalize=personalize, default_reason=reason)
-        ]
+        rows = r.candidate_rows(qs, since=since, limit=settings.EXPLORE_CANDIDATES)
+        ordered = _rank(viewer, rows, gravity=gravity, personalize=personalize, default_reason=reason)
+        return [(x["id"], x["reason"]) for x in ordered]
 
-    return _cached(_key(kind, viewer, topic.slug if topic else ""), refresh, build)
+    return r.cached(r.cache_key("explore", viewer, kind, topic.slug if topic else ""), refresh, build)
 
 
 # --- trending hashtags ------------------------------------------------------------------
@@ -176,7 +121,7 @@ def trending_hashtags(limit=20):
             for r in recent
         ]
 
-    return _cached(f"explore:hashtags:{limit}", False, build)
+    return r.cached(f"explore:hashtags:{limit}", False, build)
 
 
 def hashtag_covers(viewer, names):

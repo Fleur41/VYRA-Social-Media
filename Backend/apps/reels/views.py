@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from apps.posts.models import Post
 from apps.posts.selectors import visible_posts_for, with_viewer_state
-from apps.posts.views import get_post_for_viewer
+from apps.posts.views import _feed_parameters, get_post_for_viewer
 from apps.social_graph.selectors import has_blocked
 
 from . import services
@@ -18,13 +18,33 @@ from .serializers import AudioSerializer, AudioUpdateSerializer, ReelCreateSeria
 
 @extend_schema(tags=["reels"])
 class ReelsFeedView(generics.ListAPIView):
-    """Vertical Reels feed."""
+    """
+    Vertical Reels feed. Ranked by default (popular-with-decay, people you follow and your
+    interests boosted, creators spaced out, each with a `reason`); ?order=latest is newest first.
+    """
 
     queryset = Post.objects.none()  # schema hint; real queryset in get_queryset()
-    serializer_class = ReelSerializer
+
+    def get_serializer_class(self):
+        from apps.recommendations.serializers import RankedReelSerializer
+
+        return RankedReelSerializer
 
     def get_queryset(self):
         return with_viewer_state(reels_feed_for(self.request.user), self.request.user)
+
+    @extend_schema(parameters=_feed_parameters())
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def list(self, request, *args, **kwargs):
+        if request.query_params.get("order") == "latest":
+            return super().list(request, *args, **kwargs)
+        from apps.recommendations.feeds import ranked_reels
+        from apps.recommendations.views import ranked_response, wants_refresh
+
+        order = ranked_reels(request.user, refresh=wants_refresh(request))
+        return ranked_response(self, request, order, reels=True)
 
 
 @extend_schema(tags=["reels"])

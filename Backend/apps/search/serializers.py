@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.accounts.serializers import UserSummarySerializer
 from apps.communities.serializers import CommunitySerializer
 from apps.posts.serializers import PostSerializer
-from apps.reels.serializers import ReelSerializer
+from apps.recommendations.serializers import RankedPostSerializer, RankedReelSerializer
 from common.fields import absolute_media_url
 
 from .models import Topic
@@ -35,26 +35,9 @@ class TopicSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ExplorePostSerializer(PostSerializer):
-    reason = serializers.SerializerMethodField(help_text='Why this is shown, e.g. "Trending now"')
-
-    class Meta(PostSerializer.Meta):
-        fields = PostSerializer.Meta.fields + ("reason",)
-        read_only_fields = fields
-
-    def get_reason(self, obj) -> str:
-        return self.context.get("reasons", {}).get(obj.pk, "")
-
-
-class ExploreReelSerializer(ReelSerializer):
-    reason = serializers.SerializerMethodField(help_text="Why this is shown")
-
-    class Meta(ReelSerializer.Meta):
-        fields = ReelSerializer.Meta.fields + ("reason",)
-        read_only_fields = fields
-
-    def get_reason(self, obj) -> str:
-        return self.context.get("reasons", {}).get(obj.pk, "")
+# Explore items are ranked posts with a reason, the same shape as ranked Home and Reels.
+ExplorePostSerializer = RankedPostSerializer
+ExploreReelSerializer = RankedReelSerializer
 
 
 class SearchTopSerializer(serializers.Serializer):

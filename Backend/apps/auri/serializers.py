@@ -105,3 +105,4 @@ class IdeasResultSerializer(serializers.Serializer):
 class WhySerializer(serializers.Serializer):
     reasons = serializers.ListField(child=serializers.CharField())
     controls = serializers.ListField(child=serializers.CharField())
+    personalization_enabled = serializers.BooleanField()

@@ -12,7 +12,8 @@ pytestmark = pytest.mark.django_db
 API = "/api/v1"
 
 ENDPOINTS = [
-    "feed/",
+    "feed/?refresh=1",
+    "feed/?order=latest",
     "users/viewer/posts/",
     "posts/{post}/comments/",
     "notifications/",

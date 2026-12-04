@@ -39,6 +39,12 @@ def get_post_for_viewer(request, post_id, *, include_own_archived=True):
     return post
 
 
+def _feed_parameters():
+    from apps.recommendations.views import ORDER, PAGE, REFRESH
+
+    return [ORDER, REFRESH, PAGE]
+
+
 class _PostList(generics.ListAPIView):
     queryset = Post.objects.none()  # schema hint; real queryset in get_queryset()
     serializer_class = PostSerializer
@@ -134,10 +140,36 @@ class RepostView(APIView):
 
 @extend_schema(tags=["feed"])
 class FeedView(_PostList):
-    """Home feed: you + people you follow, newest first."""
+    """
+    Home: you + people you follow. Ranked by default (relevance + recency + diversity, each
+    post with a `reason`), or newest first with ?order=latest or the home_feed_order setting.
+    """
+
+    def get_serializer_class(self):
+        from apps.recommendations.serializers import RankedPostSerializer
+
+        return RankedPostSerializer
 
     def base_queryset(self):
         return feed_for(self.request.user)
+
+    def order(self):
+        requested = self.request.query_params.get("order")
+        if requested in ("ranked", "latest"):
+            return requested
+        return getattr(getattr(self.request.user, "settings", None), "home_feed_order", "ranked")
+
+    @extend_schema(parameters=_feed_parameters())
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def list(self, request, *args, **kwargs):
+        if self.order() == "latest":
+            return super().list(request, *args, **kwargs)
+        from apps.recommendations.feeds import ranked_home
+        from apps.recommendations.views import ranked_response, wants_refresh
+
+        return ranked_response(self, request, ranked_home(request.user, refresh=wants_refresh(request)))
 
 
 @extend_schema(tags=["posts"])

@@ -476,36 +476,12 @@ class IdeasToolView(APIView):
 
 @extend_schema(tags=["auri"], responses=WhySerializer)
 class WhyThisPostView(APIView):
-    """'Why am I seeing this?' Built from the actual inputs; no AI and no hidden signals."""
+    """'Why am I seeing this?' Built from the same signals the feeds rank with; no AI and no hidden signals."""
 
     def get(self, request, post_id):
-        from apps.social_graph.selectors import is_following
+        from apps.recommendations.explain import why
 
         post = get_visible_post_or_none(request.user, post_id)
         if post is None:
             raise NotFound("Post not found.")
-        reasons = []
-        if post.author_id == request.user.pk:
-            reasons.append("This is your post.")
-        elif is_following(request.user, post.author):
-            reasons.append(
-                f"You follow @{post.author.username}. Your home feed shows accounts you follow, newest first."
-            )
-        else:
-            reasons.append(f"@{post.author.username}'s post is public, so it can appear in Explore, search and Reels.")
-        prefs = _settings(request.user)
-        if prefs.personalization_enabled and prefs.interests:
-            tags = {t.lower() for t in post.hashtags.values_list("name", flat=True)}
-            matched = sorted(tags & {i.lower().lstrip("#") for i in prefs.interests})
-            if matched:
-                reasons.append("It mentions topics you picked: " + ", ".join(f"#{t}" for t in matched) + ".")
-        return Response(
-            {
-                "reasons": reasons,
-                "controls": [
-                    "Not interested: hide this post",
-                    "Mute or unfollow the account",
-                    "Edit interests or turn personalization off in Settings",
-                ],
-            }
-        )
+        return Response(WhySerializer(why(request.user, post)).data)

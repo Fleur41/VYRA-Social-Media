@@ -2348,7 +2348,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedExplorePostList'
+                $ref: '#/components/schemas/PaginatedRankedPostList'
           description: ''
   /api/v1/explore/hashtags/:
     get:
@@ -2400,7 +2400,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedExploreReelList'
+                $ref: '#/components/schemas/PaginatedRankedReelList'
           description: ''
   /api/v1/explore/topics/:
     get:
@@ -2456,7 +2456,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedExplorePostList'
+                $ref: '#/components/schemas/PaginatedRankedPostList'
           description: ''
   /api/v1/explore/trending/:
     get:
@@ -2490,12 +2490,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedExplorePostList'
+                $ref: '#/components/schemas/PaginatedRankedPostList'
           description: ''
   /api/v1/feed/:
     get:
       operationId: feed_list
-      description: 'Home feed: you + people you follow, newest first.'
+      description: |-
+        Home: you + people you follow. Ranked by default (relevance + recency + diversity, each
+        post with a `reason`), or newest first with ?order=latest or the home_feed_order setting.
       parameters:
       - name: cursor
         required: false
@@ -2503,12 +2505,31 @@ paths:
         description: The pagination cursor value.
         schema:
           type: string
+      - in: query
+        name: order
+        schema:
+          type: string
+          enum:
+          - latest
+          - ranked
+        description: 'ranked: relevance + recency + diversity (?page=). latest: newest
+          first (?cursor=). Just follow `next`.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Ranked order only
       - name: page_size
         required: false
         in: query
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Ranked, page 1 only: re-rank instead of the cached order.'
       tags:
       - feed
       security:
@@ -2518,7 +2539,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedPostList'
+                $ref: '#/components/schemas/PaginatedRankedPostList'
           description: ''
   /api/v1/hashtags/{name}/posts/:
     get:
@@ -3636,6 +3657,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedSavedOpportunityList'
+          description: ''
+  /api/v1/me/recommendations/:
+    get:
+      operationId: me_recommendations_retrieve
+      description: What shapes your recommendations right now, and what is never used.
+        Change settings in me/settings/.
+      tags:
+      - recommendations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationSummary'
+          description: ''
+  /api/v1/me/recommendations/reset/:
+    post:
+      operationId: me_recommendations_reset_create
+      description: 'Reset recommendations: past activity stops shaping Home, Reels
+        and Explore from now on.'
+      tags:
+      - recommendations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationSummary'
           description: ''
   /api/v1/me/saved/:
     get:
@@ -5357,8 +5421,8 @@ paths:
   /api/v1/posts/{post_id}/why/:
     get:
       operationId: posts_why_retrieve
-      description: '''Why am I seeing this?'' Built from the actual inputs; no AI
-        and no hidden signals.'
+      description: '''Why am I seeing this?'' Built from the same signals the feeds
+        rank with; no AI and no hidden signals.'
       parameters:
       - in: path
         name: post_id
@@ -5380,7 +5444,9 @@ paths:
   /api/v1/reels/:
     get:
       operationId: reels_list
-      description: Vertical Reels feed.
+      description: |-
+        Vertical Reels feed. Ranked by default (popular-with-decay, people you follow and your
+        interests boosted, creators spaced out, each with a `reason`); ?order=latest is newest first.
       parameters:
       - name: cursor
         required: false
@@ -5388,12 +5454,31 @@ paths:
         description: The pagination cursor value.
         schema:
           type: string
+      - in: query
+        name: order
+        schema:
+          type: string
+          enum:
+          - latest
+          - ranked
+        description: 'ranked: relevance + recency + diversity (?page=). latest: newest
+          first (?cursor=). Just follow `next`.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Ranked order only
       - name: page_size
         required: false
         in: query
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+        description: 'Ranked, page 1 only: re-rank instead of the cached order.'
       tags:
       - reels
       security:
@@ -5403,7 +5488,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedReelList'
+                $ref: '#/components/schemas/PaginatedRankedReelList'
           description: ''
   /api/v1/reels/{post_id}/:
     get:
@@ -7689,240 +7774,6 @@ components:
       - reminder_hour_utc
       - reminders_enabled
       - status
-    ExplorePost:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        kind:
-          allOf:
-          - $ref: '#/components/schemas/PostKindEnum'
-          readOnly: true
-        author:
-          allOf:
-          - $ref: '#/components/schemas/UserSummary'
-          readOnly: true
-        caption:
-          type: string
-          readOnly: true
-        mentions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Mention'
-          readOnly: true
-        tags:
-          type: array
-          items:
-            $ref: '#/components/schemas/PostTag'
-          readOnly: true
-        media:
-          type: array
-          items:
-            $ref: '#/components/schemas/Media'
-          readOnly: true
-        repost_of:
-          allOf:
-          - $ref: '#/components/schemas/OriginalPost'
-          readOnly: true
-          nullable: true
-        hashtags:
-          type: array
-          items:
-            type: string
-          readOnly: true
-        visibility:
-          allOf:
-          - $ref: '#/components/schemas/PostVisibilityEnum'
-          readOnly: true
-        comments_enabled:
-          type: boolean
-          readOnly: true
-        allow_downloads:
-          type: boolean
-          readOnly: true
-        location_name:
-          type: string
-          readOnly: true
-        is_archived:
-          type: boolean
-          readOnly: true
-        like_count:
-          type: integer
-          readOnly: true
-        comment_count:
-          type: integer
-          readOnly: true
-        repost_count:
-          type: integer
-          readOnly: true
-        viewer_has_liked:
-          type: boolean
-          readOnly: true
-        viewer_has_saved:
-          type: boolean
-          readOnly: true
-        is_own:
-          type: boolean
-          readOnly: true
-        edited_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        reason:
-          type: string
-          readOnly: true
-          description: Why this is shown, e.g. "Trending now"
-      required:
-      - allow_downloads
-      - author
-      - caption
-      - comment_count
-      - comments_enabled
-      - created_at
-      - edited_at
-      - hashtags
-      - id
-      - is_archived
-      - is_own
-      - kind
-      - like_count
-      - location_name
-      - media
-      - mentions
-      - reason
-      - repost_count
-      - repost_of
-      - tags
-      - viewer_has_liked
-      - viewer_has_saved
-      - visibility
-    ExploreReel:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        kind:
-          allOf:
-          - $ref: '#/components/schemas/PostKindEnum'
-          readOnly: true
-        author:
-          allOf:
-          - $ref: '#/components/schemas/UserSummary'
-          readOnly: true
-        caption:
-          type: string
-          readOnly: true
-        mentions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Mention'
-          readOnly: true
-        tags:
-          type: array
-          items:
-            $ref: '#/components/schemas/PostTag'
-          readOnly: true
-        media:
-          type: array
-          items:
-            $ref: '#/components/schemas/Media'
-          readOnly: true
-        repost_of:
-          allOf:
-          - $ref: '#/components/schemas/OriginalPost'
-          readOnly: true
-          nullable: true
-        hashtags:
-          type: array
-          items:
-            type: string
-          readOnly: true
-        visibility:
-          allOf:
-          - $ref: '#/components/schemas/PostVisibilityEnum'
-          readOnly: true
-        comments_enabled:
-          type: boolean
-          readOnly: true
-        allow_downloads:
-          type: boolean
-          readOnly: true
-        location_name:
-          type: string
-          readOnly: true
-        is_archived:
-          type: boolean
-          readOnly: true
-        like_count:
-          type: integer
-          readOnly: true
-        comment_count:
-          type: integer
-          readOnly: true
-        repost_count:
-          type: integer
-          readOnly: true
-        viewer_has_liked:
-          type: boolean
-          readOnly: true
-        viewer_has_saved:
-          type: boolean
-          readOnly: true
-        is_own:
-          type: boolean
-          readOnly: true
-        edited_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        audio:
-          allOf:
-          - $ref: '#/components/schemas/Audio'
-          nullable: true
-          readOnly: true
-        reason:
-          type: string
-          readOnly: true
-          description: Why this is shown
-      required:
-      - allow_downloads
-      - audio
-      - author
-      - caption
-      - comment_count
-      - comments_enabled
-      - created_at
-      - edited_at
-      - hashtags
-      - id
-      - is_archived
-      - is_own
-      - kind
-      - like_count
-      - location_name
-      - media
-      - mentions
-      - reason
-      - repost_count
-      - repost_of
-      - tags
-      - viewer_has_liked
-      - viewer_has_saved
-      - visibility
     ExportRequestRequest:
       type: object
       properties:
@@ -7932,6 +7783,14 @@ components:
           minLength: 1
       required:
       - password
+    FeedOrderEnum:
+      enum:
+      - ranked
+      - latest
+      type: string
+      description: |-
+        * `ranked` - Recommended order
+        * `latest` - Newest first
     FeedbackRequest:
       type: object
       properties:
@@ -9676,40 +9535,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Enrollment'
-    PaginatedExplorePostList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-        previous:
-          type: string
-          nullable: true
-          format: uri
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExplorePost'
-    PaginatedExploreReelList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-        previous:
-          type: string
-          nullable: true
-          format: uri
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExploreReel'
     PaginatedHashtagResultList:
       type: object
       required:
@@ -9993,6 +9818,40 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QueueItem'
+    PaginatedRankedPostList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankedPost'
+    PaginatedRankedReelList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+        previous:
+          type: string
+          nullable: true
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankedReel'
     PaginatedReelList:
       type: object
       required:
@@ -10419,6 +10278,8 @@ components:
           type: boolean
         personalization_enabled:
           type: boolean
+        home_feed_order:
+          $ref: '#/components/schemas/FeedOrderEnum'
         notify_likes:
           type: boolean
         notify_comments:
@@ -10951,6 +10812,240 @@ components:
       - target_exists
       - target_id
       - target_type
+    RankedPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PostKindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+        repost_of:
+          allOf:
+          - $ref: '#/components/schemas/OriginalPost'
+          readOnly: true
+          nullable: true
+        hashtags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/PostVisibilityEnum'
+          readOnly: true
+        comments_enabled:
+          type: boolean
+          readOnly: true
+        allow_downloads:
+          type: boolean
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        repost_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        viewer_has_saved:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Why this is shown, e.g. "From an account you follow"
+      required:
+      - allow_downloads
+      - author
+      - caption
+      - comment_count
+      - comments_enabled
+      - created_at
+      - edited_at
+      - hashtags
+      - id
+      - is_archived
+      - is_own
+      - kind
+      - like_count
+      - location_name
+      - media
+      - mentions
+      - reason
+      - repost_count
+      - repost_of
+      - tags
+      - viewer_has_liked
+      - viewer_has_saved
+      - visibility
+    RankedReel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PostKindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTag'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+        repost_of:
+          allOf:
+          - $ref: '#/components/schemas/OriginalPost'
+          readOnly: true
+          nullable: true
+        hashtags:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/PostVisibilityEnum'
+          readOnly: true
+        comments_enabled:
+          type: boolean
+          readOnly: true
+        allow_downloads:
+          type: boolean
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        comment_count:
+          type: integer
+          readOnly: true
+        repost_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        viewer_has_saved:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/Audio'
+          nullable: true
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Why this is shown
+      required:
+      - allow_downloads
+      - audio
+      - author
+      - caption
+      - comment_count
+      - comments_enabled
+      - created_at
+      - edited_at
+      - hashtags
+      - id
+      - is_archived
+      - is_own
+      - kind
+      - like_count
+      - location_name
+      - media
+      - mentions
+      - reason
+      - repost_count
+      - repost_of
+      - tags
+      - viewer_has_liked
+      - viewer_has_saved
+      - visibility
     Reaction:
       type: object
       properties:
@@ -10980,6 +11075,42 @@ components:
           type: string
           default: ''
           maxLength: 200
+    RecommendationSummary:
+      type: object
+      properties:
+        personalization_enabled:
+          type: boolean
+        interests:
+          type: array
+          items:
+            type: string
+        home_feed_order:
+          type: string
+        recommendations_reset_at:
+          type: string
+          format: date-time
+          nullable: true
+        activity_considered_since:
+          type: string
+          format: date-time
+          nullable: true
+        accounts_with_activity:
+          type: integer
+        not_interested_count:
+          type: integer
+        never_used:
+          type: array
+          items:
+            type: string
+      required:
+      - accounts_with_activity
+      - activity_considered_since
+      - home_feed_order
+      - interests
+      - never_used
+      - not_interested_count
+      - personalization_enabled
+      - recommendations_reset_at
     RecordingNotice:
       type: object
       properties:
@@ -11413,6 +11544,16 @@ components:
           type: string
           default: ''
           maxLength: 2200
+    ResetRequest:
+      type: object
+      properties:
+        clear_interests:
+          type: boolean
+          default: false
+        clear_not_interested:
+          type: boolean
+          default: false
+          description: Also undo every 'Not interested'
     ResolveRequest:
       type: object
       properties:
@@ -12219,6 +12360,13 @@ components:
           type: boolean
         personalization_enabled:
           type: boolean
+        home_feed_order:
+          $ref: '#/components/schemas/FeedOrderEnum'
+        recommendations_reset_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         notify_likes:
           type: boolean
         notify_comments:
@@ -12248,6 +12396,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - recommendations_reset_at
       - updated_at
     UserSummary:
       type: object
@@ -12324,8 +12473,11 @@ components:
           type: array
           items:
             type: string
+        personalization_enabled:
+          type: boolean
       required:
       - controls
+      - personalization_enabled
       - reasons
   securitySchemes:
     jwtAuth:
