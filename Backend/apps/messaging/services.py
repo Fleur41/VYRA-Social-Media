@@ -51,8 +51,11 @@ def _events():
 # Conversations
 # ---------------------------------------------------------------------------
 def _initial_status(recipient, sender):
-    """Active if the recipient follows the sender, otherwise a message request (never for teens)."""
-    if is_following(recipient, sender):
+    """Active if the recipient follows the sender, otherwise a message request (never for teens).
+    Someone the recipient restricted always lands in requests."""
+    from apps.social_graph.selectors import has_restricted
+
+    if is_following(recipient, sender) and not has_restricted(recipient, sender):
         return Membership.Status.ACTIVE
     from apps.accounts.age import is_teen
 

@@ -50,6 +50,25 @@ class Mute(TimeStampedModel):
         ]
 
 
+class Restrict(TimeStampedModel):
+    """
+    Quietly limit someone without blocking them: their new comments on your posts are seen
+    only by them (until you approve one), their messages land in your requests, they don't
+    see when you've read their messages, and they can't mention or tag you. They aren't told.
+    """
+
+    restrictor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="restricts_made")
+    restricted = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="restricts_received"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["restrictor", "restricted"], name="unique_restrict"),
+            models.CheckConstraint(condition=~models.Q(restrictor=models.F("restricted")), name="no_self_restrict"),
+        ]
+
+
 class CloseFriend(TimeStampedModel):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="close_friends_edges")
     friend = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="close_friend_of_edges")

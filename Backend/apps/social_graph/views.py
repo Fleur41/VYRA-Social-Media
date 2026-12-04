@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import selectors, services
-from .models import Block, CloseFriend, Follow, Mute
+from .models import Block, CloseFriend, Follow, Mute, Restrict
 from .serializers import FollowStatusSerializer, edge_serializer
 
 User = get_user_model()
@@ -16,6 +16,7 @@ FollowerEdgeSerializer = edge_serializer("follower")
 FollowingEdgeSerializer = edge_serializer("following")
 BlockedEdgeSerializer = edge_serializer("blocked")
 MutedEdgeSerializer = edge_serializer("muted")
+RestrictedEdgeSerializer = edge_serializer("restricted")
 FriendEdgeSerializer = edge_serializer("friend")
 
 
@@ -151,6 +152,13 @@ class MuteView(_ToggleView):
 
 
 @extend_schema(tags=["social graph"])
+class RestrictView(_ToggleView):
+    """Restrict quietly: they aren't told (see apps.social_graph.models.Restrict for what it does)."""
+
+    add, remove = staticmethod(services.restrict), staticmethod(services.unrestrict)
+
+
+@extend_schema(tags=["social graph"])
 class CloseFriendView(_ToggleView):
     add, remove = staticmethod(services.add_close_friend), staticmethod(services.remove_close_friend)
     allow_blocked_by_me = False
@@ -172,6 +180,15 @@ class MutedListView(generics.ListAPIView):
 
     def get_queryset(self):
         return Mute.objects.filter(muter=self.request.user).select_related("muted")
+
+
+@extend_schema(tags=["social graph"])
+class RestrictedListView(generics.ListAPIView):
+    queryset = Restrict.objects.none()  # schema hint; real queryset in get_queryset()
+    serializer_class = RestrictedEdgeSerializer
+
+    def get_queryset(self):
+        return Restrict.objects.filter(restrictor=self.request.user).select_related("restricted")
 
 
 @extend_schema(tags=["social graph"])

@@ -24,6 +24,9 @@ class Comment(TimeStampedModel):
     edited_at = models.DateTimeField(null=True, blank=True)
     # Set when VYRA moderators remove the comment: hidden everywhere, kept for appeals (apps/moderation).
     removed_at = models.DateTimeField(null=True, blank=True)
+    # The post's author restricted the commenter: only the commenter and the post's author see it,
+    # and it isn't counted, until the post's author approves it.
+    restricted = models.BooleanField(default=False)
 
     class Meta:
         indexes = [

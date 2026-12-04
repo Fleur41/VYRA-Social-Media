@@ -5,7 +5,7 @@ must go through these helpers so authorization is enforced server-side.
 
 from django.db.models import Q
 
-from .models import Block, CloseFriend, Follow, Mute
+from .models import Block, CloseFriend, Follow, Mute, Restrict
 
 
 def is_blocked_between(user_a, user_b):
@@ -75,3 +75,13 @@ def muted_ids(user):
 def close_friend_of_ids(user):
     """Owners who list `user` as a close friend."""
     return CloseFriend.objects.filter(friend=user).values_list("owner_id", flat=True)
+
+
+def has_restricted(restrictor, restricted):
+    if not restrictor or not restricted or not getattr(restricted, "is_authenticated", True):
+        return False
+    return Restrict.objects.filter(restrictor=restrictor, restricted=restricted).exists()
+
+
+def restricted_ids(user):
+    return Restrict.objects.filter(restrictor=user).values_list("restricted_id", flat=True)

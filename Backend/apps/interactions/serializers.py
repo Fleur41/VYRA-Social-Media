@@ -13,6 +13,9 @@ class CommentSerializer(serializers.ModelSerializer):
     post_id = serializers.UUIDField(read_only=True)
     can_delete = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
+    needs_approval = serializers.SerializerMethodField(
+        help_text="Post author only: from someone you restricted, visible only to them and you until approved"
+    )
 
     class Meta:
         model = Comment
@@ -27,12 +30,17 @@ class CommentSerializer(serializers.ModelSerializer):
             "edited_at",
             "created_at",
             "can_delete",
+            "needs_approval",
         )
         read_only_fields = fields
 
     @extend_schema_field(MentionSerializer(many=True))
     def get_mentions(self, obj):
         return MentionSerializer(visible_mentions(obj, self.context), many=True).data
+
+    def get_needs_approval(self, obj) -> bool:
+        # Never tell the commenter: restricting is silent.
+        return obj.restricted and obj.post.author_id == self.context["request"].user.pk
 
     def get_can_delete(self, obj) -> bool:
         uid = self.context["request"].user.pk

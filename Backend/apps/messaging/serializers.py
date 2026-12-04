@@ -141,6 +141,8 @@ class MemberSerializer(serializers.ModelSerializer):
         prefs = getattr(obj.user, "settings", None)
         if not viewer_prefs or (prefs is not None and not prefs.read_receipts_enabled):
             return None
+        if obj.user_id in self.context.get("restricted_by", ()):
+            return None
         return obj.last_read_at
 
 

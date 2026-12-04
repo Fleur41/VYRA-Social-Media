@@ -44,6 +44,10 @@ def _allows(target, actor, field):
         return True
     if not target.is_active or is_blocked_between(target, actor):
         return False
+    from apps.social_graph.selectors import has_restricted
+
+    if has_restricted(target, actor):
+        return False
     audience = getattr(getattr(target, "settings", None), field, Audience.EVERYONE)
     if audience == Audience.NOBODY:
         return False

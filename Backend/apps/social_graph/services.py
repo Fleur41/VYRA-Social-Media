@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from apps.notifications.models import Notification
 from apps.notifications.services import notify, withdraw
 
-from .models import Block, CloseFriend, Follow, Mute
+from .models import Block, CloseFriend, Follow, Mute, Restrict
 from .selectors import is_blocked_between
 
 
@@ -107,6 +107,26 @@ def mute(user, target):
 
 def unmute(user, target):
     Mute.objects.filter(muter=user, muted=target).delete()
+
+
+def restrict(user, target):
+    """Also moves your existing chat with them into your message requests."""
+    from apps.messaging.models import Conversation, Membership
+
+    _ensure_not_self(user, target, "restrict")
+    obj, _ = Restrict.objects.get_or_create(restrictor=user, restricted=target)
+    key = ":".join(sorted([str(user.pk), str(target.pk)]))
+    Membership.objects.filter(
+        conversation__kind=Conversation.Kind.DIRECT,
+        conversation__direct_key=key,
+        user=user,
+        status=Membership.Status.ACTIVE,
+    ).update(status=Membership.Status.REQUEST)
+    return obj
+
+
+def unrestrict(user, target):
+    Restrict.objects.filter(restrictor=user, restricted=target).delete()
 
 
 def add_close_friend(owner, friend):

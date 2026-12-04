@@ -1,4 +1,4 @@
-from django.db.models import F
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
@@ -74,8 +74,11 @@ class LikersView(generics.ListAPIView):
 
 
 def _comments_qs(request):
+    viewer = request.user
     return (
         Comment.objects.filter(author__is_active=True, removed_at__isnull=True)
+        # Restricted comments: only their author and the post's author see them.
+        .filter(Q(restricted=False) | Q(author=viewer) | Q(post__author=viewer))
         .exclude(author_id__in=blocked_user_ids(request.user))
         .select_related("author", "post")
         .prefetch_related("mentions__user")
@@ -129,6 +132,19 @@ class CommentRepliesView(generics.ListAPIView):
     def get_queryset(self):
         parent = _get_comment_for_viewer(self.request, self.kwargs["comment_id"])
         return _comments_qs(self.request).filter(parent=parent)
+
+
+@extend_schema(tags=["interactions"])
+class CommentApproveView(APIView):
+    """Post author: show a comment from someone you restricted to everyone."""
+
+    @extend_schema(request=None, responses=CommentSerializer)
+    def post(self, request, comment_id):
+        comment = _get_comment_for_viewer(request, comment_id)
+        if comment.post.author_id != request.user.pk:
+            raise PermissionDenied("Only the post's author can approve comments.")
+        services.approve_comment(comment)
+        return Response(CommentSerializer(comment, context={"request": request}).data)
 
 
 @extend_schema(tags=["interactions"])

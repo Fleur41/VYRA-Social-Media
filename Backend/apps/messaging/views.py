@@ -49,7 +49,14 @@ class NewestFirstPagination(CursorPagination):
 
 def _ctx(request):
     prefs = UserSettings.objects.filter(user=request.user).first()
-    return {"request": request, "viewer_receipts": prefs.read_receipts_enabled if prefs else True}
+    from apps.social_graph.models import Restrict
+
+    return {
+        "request": request,
+        "viewer_receipts": prefs.read_receipts_enabled if prefs else True,
+        # People who restricted the viewer: the viewer never sees when they've read messages.
+        "restricted_by": set(Restrict.objects.filter(restricted=request.user).values_list("restrictor_id", flat=True)),
+    }
 
 
 def _conversation_response(request, conversation_id, code=status.HTTP_200_OK):

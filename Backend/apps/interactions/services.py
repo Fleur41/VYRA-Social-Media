@@ -41,7 +41,20 @@ def add_comment(*, user, post, body, parent=None):
             raise ValidationError({"parent_id": ["Reply must belong to the same post."]})
         if parent.parent_id is not None:
             parent = parent.parent  # flatten: replies attach to the top-level comment
-    comment = Comment.objects.create(post=post, author=user, body=body, parent=parent)
+    from apps.social_graph.selectors import has_restricted
+
+    restricted = has_restricted(post.author, user)
+    comment = Comment.objects.create(post=post, author=user, body=body, parent=parent, restricted=restricted)
+    if restricted:
+        # Visible only to the commenter and the post's author: no counts, notifications or mentions.
+        return comment
+    _publish(comment)
+    return comment
+
+
+def _publish(comment):
+    """Count a visible comment and tell the people involved."""
+    post, parent, user = comment.post, comment.parent, comment.author
     Post.objects.filter(pk=post.pk).update(comment_count=F("comment_count") + 1)
     if parent is not None:
         Comment.objects.filter(pk=parent.pk).update(reply_count=F("reply_count") + 1)
@@ -49,6 +62,16 @@ def add_comment(*, user, post, body, parent=None):
     if parent is None or parent.author_id != post.author_id:
         notify(recipient=post.author, actor=user, verb=Notification.Verb.COMMENT, post=post, comment=comment)
     _sync_mentions(comment)
+
+
+@transaction.atomic
+def approve_comment(comment):
+    """The post's author shows a restricted person's comment to everyone."""
+    if not comment.restricted:
+        raise ValidationError({"detail": "This comment is already visible."})
+    comment.restricted = False
+    comment.save(update_fields=["restricted", "updated_at"])
+    _publish(comment)
     return comment
 
 
@@ -63,17 +86,22 @@ def edit_comment(comment, body):
     comment.body = body
     comment.edited_at = timezone.now()
     comment.save(update_fields=["body", "edited_at", "updated_at"])
-    _sync_mentions(comment)
+    if not comment.restricted:
+        _sync_mentions(comment)
     return comment
 
 
 @transaction.atomic
 def delete_comment(comment):
-    removed = 1 + (comment.replies.count() if comment.parent_id is None else 0)
+    # Only visible (counted) comments come off the counters.
+    counted = 0 if comment.restricted else 1
+    if comment.parent_id is None:
+        counted += comment.replies.filter(restricted=False).count()
     post_id, parent_id = comment.post_id, comment.parent_id
     comment.delete()
-    Post.objects.filter(pk=post_id).update(comment_count=F("comment_count") - removed)
-    if parent_id:
+    if counted:
+        Post.objects.filter(pk=post_id, comment_count__gte=counted).update(comment_count=F("comment_count") - counted)
+    if parent_id and counted:
         Comment.objects.filter(pk=parent_id, reply_count__gt=0).update(reply_count=F("reply_count") - 1)
 
 
