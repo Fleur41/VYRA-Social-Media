@@ -16,7 +16,7 @@ Play's definitions that matter here:
 | Personal info → Other info | Date of birth (age rules only, never shown); bio, website | DOB required; others optional | App functionality (age safeguards), account management |
 | Location → Approximate location | Only free text the user types (profile location, post place name, listing city); no GPS or coordinates | Optional | App functionality. *Decision:* free text may be declared as "Other info" instead; confirm with the Play guidance at submission. |
 | Messages → Other in-app messages | Direct and group messages, community posts and comments, live chat | Optional | App functionality |
-| Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images) | Optional | App functionality |
+| Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images; video files are stored as uploaded until transcoding strips their metadata) | Optional | App functionality |
 | Audio files → Voice or sound recordings; Other audio | Voice notes; original audio from reels | Optional | App functionality |
 | Files and docs | Message attachments (documents) | Optional | App functionality |
 | App activity → App interactions | Likes, saves, follows, story views, post views (kept 90 days), shares, time in the app per day (kept 90 days), downloads log, mission progress and points | Optional | App functionality, personalization (only with personalization on) |
@@ -59,4 +59,11 @@ All of these need to be named in the privacy policy.
 - [ ] A real `SUPPORT_EMAIL` inbox, with a written process for verified deletion requests by email
 - [ ] Privacy policy URL live, matching this table and naming the providers
 - [ ] Target audience and content questionnaire (13+, user-generated content, messaging, live)
-- [ ] UGC policy: in-app reporting (posts, comments, users, communities, lives, listings, AURI replies), blocking, and the moderation queue are all in place ✅
+- [ ] UGC policy: in-app reporting (posts, comments, users, stories, direct messages, communities, lives, listings, AURI replies), blocking, restrict, hiding stories, appeals and the moderation queue are all in place ✅ (backend)
+- [ ] AI-generated content policy: AURI replies can be reported from inside the app ✅ (backend); AURI is labelled as AI, and nothing is posted or sent without confirmation ✅ (backend)
+- [ ] Content rating questionnaire (IARC): user interaction, shared content, unrestricted chat with message requests, live video
+- [ ] Policy-sensitive features reviewed: downloads only with creator permission and no DRM bypass; no precise location; the Photo Picker instead of broad media permissions; the notification permission asked at a helpful moment; no background location
+- [ ] App signing: Play App Signing turned on; the upload key stored outside the repository; release builds minified
+- [ ] Internal testing track first (dev, staging and prod variants with separate application ids), then closed testing before production
+
+The Android items depend on the app in `Mobile/`, which hasn't started.

@@ -3,14 +3,21 @@
 ## Overview
 ```
  Android app (Kotlin/Compose)
-        │  HTTPS, JSON, Bearer JWT
+        │  HTTPS + JSON + Bearer JWT          WSS (chat, receipts, typing, call signaling)
+        ▼                                      ▼
+ Django REST Framework /api/v1/*      Channels consumer (uvicorn)
+        │                                      │
+        ├──► PostgreSQL (primary data)         └──► Redis channel layer
+        ├──► Redis (cache, throttles, quotas, Celery broker)
+        ├──► S3-compatible object storage (private media, signed URLs)
+        ├──► AI provider (AURI, streamed), translation provider, LiveKit room tokens
         ▼
- Django REST Framework  ──►  PostgreSQL (primary data)
-   /api/v1/*            ──►  Redis (cache, throttles, Celery broker)
-        │               ──►  S3-compatible object storage (private media, signed URLs) + CDN
-        ▼
- Celery workers + beat (token cleanup, orphan media cleanup; later: push, media processing, AI)
+ Celery workers + beat: push (FCM), email, video thumbnails, data exports, live fan-out,
+ reminders, and retention clean-up (stories, views, sessions, chats, snapshots, exports)
+
+ Calls: WebRTC peer-to-peer or via TURN. Live: LiveKit SFU. Neither passes through Django.
 ```
+The full diagram is in the [root README](../../README.md#architecture).
 
 ## ADR-001: Django JWT is the single source of identity
 - **Decision:** Use Django users and SimpleJWT. Firebase Auth is **not** used. Firebase can still be used later for FCM, Analytics and Crashlytics, but not for identity.
@@ -31,7 +38,7 @@
 
 ## ADR-004: Media
 - Uploads happen in two steps: `POST media/` returns an id, then `POST posts/` attaches it. This fits WorkManager retries on Android.
-- Images are checked with Pillow and re-encoded, which strips EXIF data such as GPS location. Videos are checked by size, extension and content type. Transcoding and deeper inspection come in Phase 3.
+- Images are checked with Pillow and re-encoded, which strips EXIF data such as GPS location. Videos are probed with ffprobe and get a generated thumbnail, but the file itself is stored as uploaded, metadata included; stripping it comes with transcoding (THREAT_MODEL.md, open risk 1).
 - In production, files go to a private S3 bucket and are served through signed, expiring URLs (`USE_S3=true`).
 - A post's `allow_downloads` flag records the creator's download permission. Phase 3 enforces it in the download flow.
 
@@ -256,6 +263,11 @@
 - "Is live now" is a fan-out, so it runs in Celery after commit, in batches of 1000 rows and 500-person pushes. It goes to accepted followers (or active members for a community live) who could watch, minus anyone who muted or is blocked either way, and is idempotent on retry. The notifications are deleted when the live ends, so nobody taps through to an ended screen.
 - A join request notifies every moderator and up; once one of them decides (or the person cancels), the request notifications are withdrawn for all of them. Declining sends nothing.
 - Mission points are rows in `PointsEntry`, unique per person and mission, credited inside the completing transaction. Manual steps are self-reported, so "once per mission, ever" is what stops leave-and-rejoin farming. A balance is the sum of the ledger; nothing spends points yet.
+
+## ADR-040: Story replies are messages; hiding is a graph edge; reported stories are kept as evidence
+- A story reply is an ordinary direct message with `kind=story_reply` and a nullable link to the story, sent through `messaging.send_message`, so requests, teen rules, blocks, restrict, retries and pushes all apply unchanged. The story preview in a chat is re-checked against story visibility for each reader, so it disappears when the story expires, is deleted or is hidden from them; the message text stays.
+- "Hide story from" is a `social_graph.StoryHide` edge, applied in `visible_stories_for` (so story pages, tray, replies and reactions all respect it) and in highlight visibility. It overrides follower and close-friend access, and the hidden person isn't told.
+- Stories become a report target. Reporting needs a story you can see now, and a story with an open or in-review report is skipped by the 24-hour purge so the moderator sees the real media. Removal sets `removed_at` (excluded everywhere, including highlights); an overturned appeal clears it if the story hasn't been purged since.
 
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.

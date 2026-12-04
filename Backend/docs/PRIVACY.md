@@ -10,6 +10,7 @@
 | Object-level authorization for posts, comments, likes, saves, reports, lists | ✅ |
 | Block, mute, private accounts, close friends | ✅ |
 | EXIF/GPS stripped from uploaded images | ✅ |
+| Metadata stripped from uploaded videos (phones can record location in the file) | ⏳ with transcoding; until then the privacy policy must not say all media is cleaned |
 | Location is optional, free-text and coarse; no GPS collected | ✅ |
 | Private S3 bucket with signed, expiring media URLs (configuration) | ✅ (needs production bucket) |
 | Account deletion: user, posts, media files, comments, likes, follows, notifications removed | ✅ |
@@ -31,6 +32,8 @@
 | Post views: who saw a post is never shown to anyone; view records are deleted after 90 days (counts stay); post view and share counts are visible only to the author, reel views to everyone | ✅ |
 | Expired stories never served as stories; media purged within 15 minutes of expiry unless you added the story to a highlight or turned on Story archive (off by default) | ✅ |
 | Story viewer lists and view counts visible only to the author | ✅ |
+| Hide your story from specific people (stories and highlights); they aren't told. Story replies are private direct messages that follow your message-request settings; the story preview disappears when the story does | ✅ |
+| A reported story is kept past 24 hours only until a moderator decides | ✅ |
 | Downloads only with creator permission, through expiring links, with an audit log | ✅ |
 | Audio export only for original sound whose creator opted in | ✅ |
 | Translation is user-triggered and limited to visible content; originals untouched; provider configurable | ✅ |

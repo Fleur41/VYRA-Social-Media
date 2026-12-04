@@ -68,11 +68,12 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | POST / DELETE | `users/{username}/mute/` | hide from my feed |
 | POST / DELETE | `users/{username}/restrict/` | quietly limit someone, who isn't told: their new comments on your posts are seen only by them and you until you approve one; their messages (including your existing chat) go to your requests; they can't see when you've read messages; they can't mention or tag you |
 | POST / DELETE | `users/{username}/close-friend/` | |
+| POST / DELETE | `users/{username}/hide-story/` | hide your stories and highlights from them (they aren't told) |
 | GET | `me/follow-requests/` | incoming requests |
 | POST | `me/follow-requests/{username}/accept/` | |
 | POST | `me/follow-requests/{username}/reject/` | |
 | DELETE | `me/followers/{username}/` | remove a follower |
-| GET | `me/blocked/` · `me/muted/` · `me/restricted/` · `me/close-friends/` | |
+| GET | `me/blocked/` · `me/muted/` · `me/restricted/` · `me/close-friends/` · `me/story-hidden/` | |
 
 ## Posts & feed — `apps/posts`
 | Method | Path | Notes |
@@ -116,7 +117,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 ## Moderation — `apps/moderation`
 | Method | Path | Notes |
 |---|---|---|
-| GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only), `message` (a message someone else sent in a chat or request you're in; only that message is sent to moderators, and removing it works like unsending). Reporting the same open target twice returns the first report. 400 if you can't see the target |
+| GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only), `story` (a live story you can see; kept past 24 hours until the report is decided; removal hides it, reversible on appeal while it still exists), `message` (a message someone else sent in a chat or request you're in; only that message is sent to moderators, and removing it works like unsending). Reporting the same open target twice returns the first report. 400 if you can't see the target |
 | GET | `me/moderation/` | decisions about my account or content: `kind, reason, note, content, expires_at, reversed_at, appeal, can_appeal` (never who reported) |
 | POST | `me/moderation/{action_id}/appeal/` | `{message}`; once per decision, within `MODERATION_APPEAL_DAYS` (30); 409 otherwise |
 | POST | `moderation/suspension/` | **public**, `{login, password}` → `{suspended, action}`; 404 if the details don't match a suspended account. Throttle: `auth_login` |
@@ -150,13 +151,14 @@ Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" aft
 Stories expire after 24 hours. Expired stories are never returned here, and they're purged every 15 minutes unless they're in a highlight or the author turned on `archive_stories`.
 | Method | Path | Notes |
 |---|---|---|
-| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions` |
+| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions, allow_replies` |
 | GET | `stories/tray/` | Home circles: `[{user, has_unseen, latest_at, story_count}]`, me first |
 | GET | `users/{username}/stories/` | active stories, oldest first |
 | GET / DELETE | `stories/{id}/` | `view_count` is shown only to the author |
 | POST | `stories/{id}/view/` | mark seen (once per viewer) |
 | GET | `stories/{id}/viewers/` | author only, with each viewer's reaction |
-| POST / DELETE | `stories/{id}/react/` | `emoji` is one of ❤️ 😂 😮 😢 🔥 👏 🙏 😍 |
+| POST / DELETE | `stories/{id}/react/` | `emoji` is one of ❤️ 😂 😮 😢 🔥 👏 🙏 😍. DELETE also removes the notification |
+| POST | `stories/{id}/reply/` | `{body, client_id?}` → 201 with the sent message (`kind: story_reply`). Goes to the author's direct chat under the usual rules (a request if they don't follow you; 403 if they don't take requests or `allow_replies` is off). In chats, `story` is `{id, is_available, media_type, media_url, author}` while the reader can still see the story, then `is_available: false` with nulls |
 
 ## Highlights — `apps/highlights`
 Highlights keep chosen stories on your profile after the 24 hours, with the same privacy as your profile's posts. Close-friends stories in a highlight are shown only to your current close friends; a highlight with nothing you may see doesn't appear. Highlight views aren't recorded.

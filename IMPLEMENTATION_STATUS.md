@@ -87,12 +87,13 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Your activity (likes, comments, recently viewed, Not interested, with bulk removal; time spent with daily limit and break reminder settings) and Restrict (hidden comments with approval, chats to requests, hidden read receipts, no mentions or tags)
 - ✅ Trust: email verification (signed links, app and web), reporting direct messages, versioned Terms/Privacy acceptance (required at sign-up, re-asked on new versions), report a problem with screenshots, and a device list with per-device sign-out
 - ✅ Notifications for story reactions, community join requests and approvals, comments on community posts, going live, interest in listings and completed missions, each with a setting; mission points credited once per mission with `me/points/`
-- ⏭ Next: story gaps (replies as messages, reporting stories, hide story from), then the docs step (threat model, AI and media permission matrices, roadmap and costs, README diagram)
-- 371 tests passing on PostgreSQL 17
+- ✅ Stories: replies arrive as direct messages linked to the story, hide your story from specific people (stories and highlights), report a story (kept as evidence until decided, removable by moderators), and un-reacting withdraws the notification
+- ✅ Docs: threat model, AI and media permission matrices, roadmap and cost control, an architecture diagram in the root README, an extended Play submission checklist; refreshed backend README and architecture overview
+- ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (video transcoding with metadata stripping, staff 2FA, real providers in staging); the Android app starts on the product owner's go-ahead
+- 376 tests passing on PostgreSQL 17
 
 ### Known limitations
-- Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
-- Story replies as DMs aren't wired yet; stories support emoji reactions for now.
+- Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded, including their file metadata (which can contain location).
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
@@ -108,6 +109,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
+- Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
 - Android app (`Mobile/`): starts when the user gives the go-ahead
 
 ## Android: `Mobile/`
