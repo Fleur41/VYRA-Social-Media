@@ -11,6 +11,7 @@ user_urlpatterns = [
     path("mute/", views.MuteView.as_view(), name="user-mute"),
     path("restrict/", views.RestrictView.as_view(), name="user-restrict"),
     path("close-friend/", views.CloseFriendView.as_view(), name="user-close-friend"),
+    path("hide-story/", views.StoryHideView.as_view(), name="user-hide-story"),
 ]
 
 # Mounted under /api/v1/me/
@@ -27,4 +28,5 @@ me_urlpatterns = [
     path("muted/", views.MutedListView.as_view(), name="muted-list"),
     path("restricted/", views.RestrictedListView.as_view(), name="restricted-list"),
     path("close-friends/", views.CloseFriendsListView.as_view(), name="close-friends-list"),
+    path("story-hidden/", views.StoryHiddenListView.as_view(), name="story-hidden-list"),
 ]

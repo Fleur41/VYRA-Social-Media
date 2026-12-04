@@ -35,6 +35,8 @@ class Story(TimeStampedModel):
     alt_text = models.CharField(max_length=500, blank=True)
     audience = models.CharField(max_length=20, choices=Audience.choices, default=Audience.FOLLOWERS)
     allow_reactions = models.BooleanField(default=True)
+    allow_replies = models.BooleanField(default=True)  # replies arrive as direct messages
+    removed_at = models.DateTimeField(null=True, blank=True)  # removed by VYRA moderators (reversible on appeal)
     expires_at = models.DateTimeField(default=default_expiry, db_index=True)
     view_count = models.PositiveIntegerField(default=0)
 

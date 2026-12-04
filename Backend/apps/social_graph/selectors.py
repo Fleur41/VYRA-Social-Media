@@ -85,3 +85,16 @@ def has_restricted(restrictor, restricted):
 
 def restricted_ids(user):
     return Restrict.objects.filter(restrictor=user).values_list("restricted_id", flat=True)
+
+
+def story_hidden_from_ids(viewer):
+    """Owners who hid their stories from `viewer`."""
+    from .models import StoryHide
+
+    return StoryHide.objects.filter(hidden=viewer).values_list("owner_id", flat=True)
+
+
+def hides_story_from(owner, viewer):
+    from .models import StoryHide
+
+    return StoryHide.objects.filter(owner=owner, hidden=viewer).exists()

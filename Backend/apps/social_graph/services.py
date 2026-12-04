@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from apps.notifications.models import Notification
 from apps.notifications.services import notify, withdraw
 
-from .models import Block, CloseFriend, Follow, Mute, Restrict
+from .models import Block, CloseFriend, Follow, Mute, Restrict, StoryHide
 from .selectors import is_blocked_between
 
 
@@ -127,6 +127,16 @@ def restrict(user, target):
 
 def unrestrict(user, target):
     Restrict.objects.filter(restrictor=user, restricted=target).delete()
+
+
+def hide_story_from(owner, target):
+    _ensure_not_self(owner, target, "hide your story from")
+    obj, _ = StoryHide.objects.get_or_create(owner=owner, hidden=target)
+    return obj
+
+
+def unhide_story_from(owner, target):
+    StoryHide.objects.filter(owner=owner, hidden=target).delete()
 
 
 def add_close_friend(owner, friend):

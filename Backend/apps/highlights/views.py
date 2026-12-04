@@ -25,8 +25,14 @@ User = get_user_model()
 
 
 def _context(request, owner):
+    from apps.social_graph.selectors import hides_story_from
+
     ok = selectors.can_see_close_friends(request.user, owner)
-    return {"request": request, "visible_items": lambda h: selectors.visible_items(h.items.all(), close_friends_ok=ok)}
+    hidden = owner.pk != request.user.pk and hides_story_from(owner, request.user)
+    return {
+        "request": request,
+        "visible_items": lambda h: selectors.visible_items(h.items.all(), close_friends_ok=ok, hidden=hidden),
+    }
 
 
 def _profile_owner(request, username):

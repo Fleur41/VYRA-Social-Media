@@ -78,3 +78,22 @@ class CloseFriend(TimeStampedModel):
             models.UniqueConstraint(fields=["owner", "friend"], name="unique_close_friend"),
             models.CheckConstraint(condition=~models.Q(owner=models.F("friend")), name="no_self_close_friend"),
         ]
+
+
+class StoryHide(TimeStampedModel):
+    """
+    "Hide your story from": `hidden` doesn't see `owner`'s stories, highlights or story-only
+    content, even as a follower or close friend. They aren't told; the stories just aren't there.
+    """
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="story_hides_made")
+    hidden = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="story_hides_received")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "hidden"], name="unique_story_hide"),
+            models.CheckConstraint(condition=~models.Q(owner=models.F("hidden")), name="no_self_story_hide"),
+        ]
+
+    def __str__(self):
+        return f"{self.owner_id} hides stories from {self.hidden_id}"

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import selectors, services
-from .models import Block, CloseFriend, Follow, Mute, Restrict
+from .models import Block, CloseFriend, Follow, Mute, Restrict, StoryHide
 from .serializers import FollowStatusSerializer, edge_serializer
 
 User = get_user_model()
@@ -18,6 +18,7 @@ BlockedEdgeSerializer = edge_serializer("blocked")
 MutedEdgeSerializer = edge_serializer("muted")
 RestrictedEdgeSerializer = edge_serializer("restricted")
 FriendEdgeSerializer = edge_serializer("friend")
+HiddenEdgeSerializer = edge_serializer("hidden")
 
 
 def _target(request, username, *, allow_blocked_by_me=False):
@@ -156,6 +157,22 @@ class RestrictView(_ToggleView):
     """Restrict quietly: they aren't told (see apps.social_graph.models.Restrict for what it does)."""
 
     add, remove = staticmethod(services.restrict), staticmethod(services.unrestrict)
+
+
+@extend_schema(tags=["social graph"])
+class StoryHideView(_ToggleView):
+    """Hide your stories and highlights from this person. They aren't told."""
+
+    add, remove = staticmethod(services.hide_story_from), staticmethod(services.unhide_story_from)
+
+
+@extend_schema(tags=["social graph"])
+class StoryHiddenListView(generics.ListAPIView):
+    queryset = StoryHide.objects.none()  # schema hint; real queryset in get_queryset()
+    serializer_class = HiddenEdgeSerializer
+
+    def get_queryset(self):
+        return StoryHide.objects.filter(owner=self.request.user).select_related("hidden")
 
 
 @extend_schema(tags=["social graph"])

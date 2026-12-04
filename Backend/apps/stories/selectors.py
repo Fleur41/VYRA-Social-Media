@@ -6,13 +6,19 @@ stories are never served, whatever the client has cached.
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from apps.social_graph.selectors import blocked_user_ids, close_friend_of_ids, following_ids, muted_ids
+from apps.social_graph.selectors import (
+    blocked_user_ids,
+    close_friend_of_ids,
+    following_ids,
+    muted_ids,
+    story_hidden_from_ids,
+)
 
 from .models import Story, StoryView
 
 
 def active_stories():
-    return Story.objects.filter(expires_at__gt=timezone.now(), author__is_active=True)
+    return Story.objects.filter(expires_at__gt=timezone.now(), author__is_active=True, removed_at__isnull=True)
 
 
 def visible_stories_for(viewer):
@@ -27,6 +33,7 @@ def visible_stories_for(viewer):
     return (
         active_stories()
         .exclude(author_id__in=blocked_user_ids(viewer))
+        .exclude(author_id__in=story_hidden_from_ids(viewer))
         .filter(visible)
         .annotate(viewer_has_seen=Exists(StoryView.objects.filter(story=OuterRef("pk"), viewer=viewer)))
         .select_related("author")
