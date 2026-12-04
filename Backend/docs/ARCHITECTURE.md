@@ -237,6 +237,12 @@
 - Shares count once per person, post and channel (VYRA chat, share sheet, copied link). Chat shares are recorded by the messaging service when a post is sent; the others are reported by the app. The author's own shares don't count.
 - Reel view counts are public, as with plays elsewhere; post view and share counts are the author's insight. Seen-post demotion works with personalization off, because it only reorders what you've already seen and infers nothing about your interests.
 
+## ADR-037: Restrict is silent; time management is measured and enforced on the device
+- Restrict sits between mute and block. A restricted person's new comments on your posts are stored with `restricted=True`: visible only to them and you, not counted, no notifications or mentions, until you approve one. Their messages land in your requests (restricting also moves your existing direct chat there), your read receipts are hidden from them, and they can't mention or tag you. Nothing tells them: the comment API shows `needs_approval` only to the post's author, and restricting creates no notification.
+- Unrestricting doesn't move a chat back out of requests (you accept it as usual) and doesn't approve earlier comments.
+- "Your activity" lists only the requester's own likes, comments, views and Not interested choices, re-filtered through post visibility, with bulk removal through the same services as single actions so counters and notifications stay correct.
+- Time spent is measured by the app (foreground time) and reported as a running daily total; the server keeps the maximum per day for 90 days. Daily limits and break reminders are settings that the app enforces on the device, so they work offline and need no server timers.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

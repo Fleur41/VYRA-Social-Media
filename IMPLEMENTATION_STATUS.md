@@ -84,8 +84,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Feed ranking: ranked Home (with a Latest option) and Reels, each post with a reason; affinity from your own activity only with personalization on; reset recommendations; recommendations summary; "Why am I seeing this?" built from the same signals
 - ✅ Story highlights (with an opt-in story archive and immediate clean-up of orphaned stories) and "Liked by" previews on posts
 - ✅ View and share counts: batched view reporting, shares from chats and the share sheet, author insights, already-seen posts ranked lower, 90-day view retention
-- ⏭ Next: activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
-- 335 tests passing on PostgreSQL 17
+- ✅ Your activity (likes, comments, recently viewed, Not interested, with bulk removal; time spent with daily limit and break reminder settings) and Restrict (hidden comments with approval, chats to requests, hidden read receipts, no mentions or tags)
+- ⏭ Next: email verification, reporting messages, terms acceptance, notifications, mission points
+- 347 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.

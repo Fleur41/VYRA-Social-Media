@@ -41,7 +41,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 |---|---|---|
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
-| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off); `recommendations_reset_at` is read-only |
+| GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | POST | `me/delete/` | `password` → permanent deletion |
 | GET | `me/export/` | latest data export: `{status: pending/running/ready/failed/expired, size_bytes, expires_at, download_url, link_expires_in}`; 204 if none |
@@ -60,12 +60,13 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | GET | `users/{username}/following/` | 〃 |
 | POST / DELETE | `users/{username}/block/` | block removes follows both ways |
 | POST / DELETE | `users/{username}/mute/` | hide from my feed |
+| POST / DELETE | `users/{username}/restrict/` | quietly limit someone, who isn't told: their new comments on your posts are seen only by them and you until you approve one; their messages (including your existing chat) go to your requests; they can't see when you've read messages; they can't mention or tag you |
 | POST / DELETE | `users/{username}/close-friend/` | |
 | GET | `me/follow-requests/` | incoming requests |
 | POST | `me/follow-requests/{username}/accept/` | |
 | POST | `me/follow-requests/{username}/reject/` | |
 | DELETE | `me/followers/{username}/` | remove a follower |
-| GET | `me/blocked/` · `me/muted/` · `me/close-friends/` | |
+| GET | `me/blocked/` · `me/muted/` · `me/restricted/` · `me/close-friends/` | |
 
 ## Posts & feed — `apps/posts`
 | Method | Path | Notes |
@@ -91,6 +92,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 | GET | `posts/{id}/likes/` | who liked |
 | GET / POST | `posts/{id}/comments/` | top-level, oldest first; POST `body, parent_id?` |
 | GET | `comments/{id}/replies/` | |
+| POST | `comments/{id}/approve/` | post author: show a restricted person's comment to everyone (`needs_approval` is true for these, and only you see it) |
 | PATCH / DELETE | `comments/{id}/` | edit: comment author; delete: comment or post author |
 | POST / DELETE | `posts/{id}/save/` | bookmark |
 | GET | `me/saved/` | most recently saved first |
@@ -322,6 +324,19 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+
+## Your activity — `apps/activity`
+Only ever about yourself. Lists leave out posts you can no longer see.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `me/activity/likes/` | posts you liked, most recent like first |
+| POST | `me/activity/likes/remove/` | `{post_ids[≤100]}` unlike in bulk → `{removed}` |
+| GET | `me/activity/comments/` | your comments and replies, newest first |
+| POST | `me/activity/comments/remove/` | `{comment_ids[≤100]}` delete your own in bulk → `{removed}` |
+| GET / DELETE | `me/activity/viewed/` | posts you saw recently (90 days); DELETE forgets them (feeds stop sinking them; view counts don't change) |
+| GET | `me/activity/not-interested/` | posts you marked Not interested; undo with `DELETE posts/{id}/hide/` |
+| GET / POST | `me/activity/time/` | last 7 days of time in the app, today, daily average and your limits. POST `{date, seconds}`: the app's running total for its local date (today or yesterday); the highest value wins, so retries are safe. Kept 90 days |
 
 ## Views, shares and insights — `apps/insights`
 | Method | Path | Notes |
