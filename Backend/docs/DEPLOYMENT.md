@@ -24,7 +24,7 @@ The backend is one Docker image (`Backend/Dockerfile`) run as three kinds of pro
 | API | `uvicorn config.asgi:application --workers 3 --proxy-headers` (the image default). Stateless; scale horizontally. Load balancer must allow WebSocket upgrades on `/ws/` and idle timeouts ≥ 60 s for SSE/WebSockets. | host (e.g. a container platform or VMs) |
 | Worker | `celery -A config worker -l info`. Needs ffmpeg (in the image) and enough disk in `/tmp` for video processing and export archives. | size by video volume |
 | Beat | `celery -A config beat -l info`. **One instance only**, or tasks run twice. | — |
-| PostgreSQL 17 | Managed, encrypted at rest, point-in-time recovery on, daily `scripts/backup_db.sh` as a second copy. Add PgBouncer at scale. | provider |
+| PostgreSQL 17 | Needs the `pg_trgm` extension (created by migration `search/0002`). Managed, encrypted at rest, point-in-time recovery on, daily `scripts/backup_db.sh` as a second copy. Add PgBouncer at scale. | provider |
 | Redis 7 | Cache, throttles, quotas, Channels layer, Celery broker. Persistence not required; a restart loses in-flight tasks and rate counters only. | provider |
 | Object storage | Private bucket, `USE_S3=true`, versioning on, encryption on, no public ACLs. | provider |
 | LiveKit | Cloud or self-hosted; `LIVE_PROVIDER=livekit`. | provider |

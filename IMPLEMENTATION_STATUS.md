@@ -76,6 +76,13 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ✅ Web account deletion
 - `/account/delete/`: a public page for Google Play's deletion link that explains what's deleted and kept, then deletes with login, password and confirmation (no JavaScript, strict CSP, CSRF, rate limits)
 
+### 🚧 Phase 8: backend completion
+- ✅ Search: typo-tolerant search (PostgreSQL trigram) across people, hashtags, communities and posts, with top results and paginated lists
+- ✅ Explore: For You, Trending, popular reels, staff-curated topic tabs and trending hashtag tiles, with explainable ranking (engagement, recency, interests, diversity) and a reason on every item
+- ✅ AURI `trending_topics` tool
+- ⏭ Next: mentions and tagging, home and reels feed ranking with a reset control, story highlights, "liked by", view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
+- 298 tests passing on PostgreSQL 17
+
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
 - Story replies as DMs aren't wired yet; stories support emoji reactions for now.
@@ -83,7 +90,6 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification isn't built yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
-- Search across users and posts isn't built (only hashtag feeds, community and opportunity search).
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
 - Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded, and followers aren't notified when someone goes live.
@@ -91,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
-- Feeds (home, reels) are ordered by recency only.
+- Home and reels feeds are still ordered by recency only (Explore is ranked).
 
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)

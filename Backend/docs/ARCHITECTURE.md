@@ -201,6 +201,15 @@
 - Strict per-page CSP (no scripts; styles by nonce; no framing), `no-store` caching and CSRF. The global CSP stays empty so the API and admin are unaffected.
 - The page states what's kept and for how long, using `BACKUP_RETENTION_DAYS`, `LOG_RETENTION_DAYS` and the snapshot retention, so those settings must match the real infrastructure.
 
+## ADR-032: Search and Explore in PostgreSQL, ranked in Python
+- Search runs in PostgreSQL with pg_trgm word similarity and GIN trigram indexes on captions, usernames, display names, hashtags and community names (`search/0002`). It tolerates typos and works across languages without stemming. A dedicated engine (OpenSearch, Meilisearch) is only worth it at a much larger scale; the selectors are the only place that would change. SQLite (tests) falls back to substring matching.
+- Every query starts from the existing visibility selectors. Hashtag counts and trending only count public posts, so a tag used only on private posts can't be discovered.
+- Explore ranking is explainable rather than engagement-maximising: `(1 + likes + 2×comments + 3×reposts) / (age_hours + 2)^gravity`, ×1.6 for chosen interests (only with personalization on), ×0.5 for accounts already followed, then a diversity pass (one creator at most once in any 4 items). Each item carries a human-readable reason.
+- Candidates are the most recent and most liked posts in the window (`EXPLORE_CANDIDATES`), scored in Python. The ranked id list is cached per person for 5 minutes so pages don't shift. Every page re-checks visibility, so a mute, hide or block applies immediately.
+- Trending hashtags rank by the number of different accounts using them in the window, so one account can't make a tag trend; the list is the same for everyone and cached.
+- Topic tabs (Music, Gaming, ...) are staff-curated sets of hashtags (`Topic`, editable in the admin, seeded by a migration). Regional trending isn't built: the prompt allows it only with an opt-in.
+- Recent searches aren't stored on the server; the app keeps them on the device.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

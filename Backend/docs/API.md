@@ -277,6 +277,7 @@ Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in soc
 | Method | Path | Notes |
 |---|---|---|
 | GET | `auri/status/` | `{available, enabled_for_you, age_restricted, provider, model, usage, save_history, personalization_enabled}`, for the AI status chip |
+| — | AURI tool `trending_topics` | read-only: trending hashtags (public counts) and Explore topics, for "Find trending topics" |
 | GET | `auri/context/` | exactly what AURI is told about you, plus what it never sees |
 | GET / POST | `auri/sessions/` | conversations, newest first |
 | GET / PATCH / DELETE | `auri/sessions/{id}/` | rename or delete |
@@ -307,3 +308,26 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+
+## Search — `apps/search`
+Ranked lists use page numbers (`?page=`, `page_size` ≤ 50, at most 50 pages) and return `{next, previous, results}` without a total count. All search endpoints need `q` (2–100 characters) and are rate limited (`THROTTLE_SEARCH`, 120/min). On PostgreSQL matching is typo-tolerant (pg_trgm); elsewhere it's substring matching.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `search/?q=` | top results: `{query, users (5), hashtags (5), communities (5), posts (10)}` |
+| GET | `search/users/?q=` | exact match, then accounts you follow, then best match. `@name` works |
+| GET | `search/hashtags/?q=` | `{name, post_count}`; counts public posts only, and tags used only on private posts never appear |
+| GET | `search/communities/?q=` | name or slug; communities you're banned from are left out |
+| GET | `search/posts/?q=` | captions or hashtags of posts you can see (mutes and hidden posts excluded). `#tag` means exactly that tag |
+
+## Explore — `apps/search`
+Every post item adds `reason` (e.g. "Trending now", "Because you're interested in #music", "From an account you follow"). Only public original posts with media from other accounts appear; muted, blocked and hidden content never does. The ranked order is kept for `EXPLORE_CACHE_SECONDS` (5 min) so pages are stable; `?refresh=1` on page 1 re-ranks (pull to refresh).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `explore/` | For You: engagement and recency, interests boosted only with personalization on, accounts you follow ranked lower, one creator spread out |
+| GET | `explore/trending/` | the last `TRENDING_WINDOW_HOURS` (48), not personalized |
+| GET | `explore/reels/` | popular reels (reel shape plus `reason`) |
+| GET | `explore/hashtags/` | trending hashtag tiles: `{name, post_count, recent_post_count, account_count, cover_url}`. A tag trends only when `TRENDING_MIN_ACCOUNTS` (3) different accounts use it |
+| GET | `explore/topics/` | topic tabs after For You and Trending: `[{slug, name}]` (staff-curated in the admin) |
+| GET | `explore/topics/{slug}/` | ranked posts carrying any of the topic's hashtags; 404 for an unknown topic |
