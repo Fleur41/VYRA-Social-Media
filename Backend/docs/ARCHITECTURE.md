@@ -223,13 +223,19 @@
 - Affinity comes only from your own explicit actions (likes ×1, saves ×2, comments ×2 over 30 days, log-scaled, up to about 2.5×). "Not interested" on an account's post halves it. It's used only with personalization on and only since `recommendations_reset_at`.
 - Shared primitives (candidates, scores, diversity, versioned per-person cache) live in `apps/recommendations/ranking.py`; Explore uses them too. A reset or any settings change bumps the person's cache version, so changes apply on the next request.
 - "Why am I seeing this?" (`posts/{id}/why/`) is generated from the same signals, so the explanation can't drift from the ranking.
-- No view tracking yet: "seen" posts aren't demoted. That comes with view counts later in Phase 8.
+- Posts seen in the last 7 days rank lower (Home ×0.4, Reels ×0.15, Explore ×0.3): see ADR-036.
 
 ## ADR-035: Highlights keep stories by reference; the archive is opt-in
 - Stories were promised to be purged within 15 minutes of expiry. Highlights keep that promise for everything else: the purge skips only stories referenced by a `HighlightItem`, or all of an author's stories when they turn on `archive_stories` (off by default).
 - Removing a story from its last highlight, or deleting the highlight, deletes an expired story at once, so nothing lingers.
 - Highlight stories are served only through highlight endpoints, never through `stories/{id}/`, which keeps its "expired is never served" rule. Profile privacy (private accounts, blocks) applies, and close-friends stories in a highlight follow the owner's current close-friends list.
 - "Liked by" is computed once per page: the first post's serializer looks up likes from accounts the viewer follows for every post in the list and caches them in the serializer context (constant queries, tested).
+
+## ADR-036: Views are distinct accounts, reported in batches, kept 90 days
+- The app reports on-screen posts in batches (`POST views/`, up to 50) instead of one call per post, so scrolling doesn't flood the API. A view counts when the post was at least half visible for a second (a reel after a second of play), once per person; the author and people who can't see the post never count. A rare parallel batch can over-count by one (`bulk_create(ignore_conflicts)`), which we accept to keep the write path cheap.
+- `PostView` rows (who saw what) exist to sink already-seen posts in feeds and to break down the author's insights by source. They are deleted after `VIEW_RETENTION_DAYS` (90) by a daily task; `Post.view_count` keeps the total. Viewer identities are never exposed (unlike story viewers, which are an expected story feature).
+- Shares count once per person, post and channel (VYRA chat, share sheet, copied link). Chat shares are recorded by the messaging service when a post is sent; the others are reported by the app. The author's own shares don't count.
+- Reel view counts are public, as with plays elsewhere; post view and share counts are the author's insight. Seen-post demotion works with personalization off, because it only reorders what you've already seen and infers nothing about your interests.
 
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.

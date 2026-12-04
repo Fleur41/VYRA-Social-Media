@@ -83,8 +83,9 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Mentions and tagging: linked @mentions in captions and comments, people tags on photos (with positions), consent settings, tag review, remove yourself, Tagged tab, @ autocomplete, notifications that respect `notify_mentions`, data export
 - ✅ Feed ranking: ranked Home (with a Latest option) and Reels, each post with a reason; affinity from your own activity only with personalization on; reset recommendations; recommendations summary; "Why am I seeing this?" built from the same signals
 - ✅ Story highlights (with an opt-in story archive and immediate clean-up of orphaned stories) and "Liked by" previews on posts
-- ⏭ Next: view and share counts, activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
-- 328 tests passing on PostgreSQL 17
+- ✅ View and share counts: batched view reporting, shares from chats and the share sheet, author insights, already-seen posts ranked lower, 90-day view retention
+- ⏭ Next: activity history, restrict, email verification, reporting messages, terms acceptance, notifications, mission points
+- 335 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos aren't transcoded yet (no HLS or renditions); they're served as uploaded.
@@ -100,7 +101,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity).
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
-- Feeds don't track which posts you've already seen yet (comes with view counts).
+- `POST_SHARE_URL` defaults to a `vyra://` deep link; production needs an https App Link domain so shared links open for people outside the app.
 
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)

@@ -82,7 +82,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 
 Visibility: `public` (everyone, or followers if the account is private), `followers`, `close_friends`.
 
-Posts include `mentions: [{id, username}]` (the @names to turn into links) and `tags: [{user, media_id, x, y}]` (approved tags; `x`/`y` are 0–1 on that photo, or null). Comments include `mentions` too. `liked_by` lists up to 2 people you follow who liked the post, newest first (blocked and deactivated accounts left out), for "Liked by @a, @b and N others" with `like_count`; the full list is `posts/{id}/likes/`.
+Posts include `mentions: [{id, username}]` (the @names to turn into links) and `tags: [{user, media_id, x, y}]` (approved tags; `x`/`y` are 0–1 on that photo, or null). Comments include `mentions` too. `liked_by` lists up to 2 people you follow who liked the post, newest first (blocked and deactivated accounts left out), for "Liked by @a, @b and N others" with `like_count`; the full list is `posts/{id}/likes/`. `view_count` is shown to everyone on reels and only to the author on posts (null otherwise); `share_count` is the author's only.
 
 ## Interactions — `apps/interactions`
 | Method | Path | Notes |
@@ -322,6 +322,15 @@ Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`,
 | GET / PATCH | `me/missions/{id}/` | PATCH reminders |
 | POST | `me/missions/{id}/pause/` · `resume/` · `cancel/` | |
 | POST | `me/missions/{id}/steps/{step_id}/complete/` | manual steps only; the others complete from real activity |
+
+## Views, shares and insights — `apps/insights`
+| Method | Path | Notes |
+|---|---|---|
+| POST | `views/` | `{post_ids[≤50], source}`: posts that were on screen (at least half visible for 1 s; a reel after 1 s of play). `source`: feed · reels · explore · profile · search · hashtag · shared · other. Returns `{counted}`; each person counts once per post, your own posts and posts you can't see never count. Throttled (`THROTTLE_VIEWS`) |
+| POST | `posts/{id}/share/` | `{channel: external \| copy_link}` when the share sheet is used or the link copied; returns `{share_url}` (`POST_SHARE_URL`). Sending a post in a chat counts automatically. One share per person, post and channel; the author's own shares don't count |
+| GET | `posts/{id}/insights/` | author only: views, likes, comments, reposts, saves, shares, `shares_by_channel`, `recent_views_by_source`, `recent_views_from_followers` (over the last `VIEW_RETENTION_DAYS`) |
+
+Who viewed a post is never shown to anyone. View records are deleted after 90 days (the counts stay), and posts you saw in the last 7 days rank lower in Home, Reels and Explore.
 
 ## Recommendations — `apps/recommendations`
 Home, Reels and Explore rank by relevance, recency and diversity, not engagement alone (ADR-034). Your interests and your own likes, comments, saves and "Not interested" choices count only when `personalization_enabled` is on, and only since your last reset. Private messages and AURI chats are never used.
