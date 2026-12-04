@@ -77,7 +77,12 @@ def react(story, user, emoji):
         raise PermissionDenied("Reactions are turned off for this story.")
     if emoji not in ALLOWED_REACTIONS:
         raise ValidationError({"emoji": ["Unsupported reaction."]})
-    reaction, _ = StoryReaction.objects.update_or_create(story=story, user=user, defaults={"emoji": emoji})
+    reaction, created = StoryReaction.objects.update_or_create(story=story, user=user, defaults={"emoji": emoji})
+    if created:  # changing your emoji doesn't notify again
+        from apps.notifications.models import Notification
+        from apps.notifications.services import notify
+
+        notify(recipient=story.author, actor=user, verb=Notification.Verb.STORY_REACTION, story=story)
     return reaction
 
 

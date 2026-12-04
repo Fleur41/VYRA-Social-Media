@@ -13,6 +13,34 @@ from .selectors import membership_of, require_rank
 User = get_user_model()
 R, S, A = Membership.Role, Membership.Status, ModLogEntry.Action
 
+
+def _verb():
+    from apps.notifications.models import Notification
+
+    return Notification.Verb
+
+
+def _notify(**kwargs):
+    from apps.notifications.services import notify
+
+    return notify(**kwargs)
+
+
+def _withdraw_join_request(community, user):
+    from apps.notifications.services import withdraw
+
+    withdraw(verbs=[_verb().COMMUNITY_JOIN_REQUEST], actor=user, community=community)
+
+
+def _tell_moderators(community, user):
+    """A join request goes to everyone who can approve it (moderator and up)."""
+    approvers = Membership.objects.filter(
+        community=community, status=S.ACTIVE, role__in=[R.MODERATOR, R.ADMIN, R.OWNER]
+    ).select_related("user__settings")
+    for m in approvers:
+        _notify(recipient=m.user, actor=user, verb=_verb().COMMUNITY_JOIN_REQUEST, community=community)
+
+
 MAX_PINNED = 3
 
 
@@ -103,6 +131,8 @@ def join(user, community):
         return membership_of(user, community)
     if status == S.ACTIVE:
         _bump_members(community, 1)
+    else:
+        _tell_moderators(community, user)
     return m
 
 
@@ -115,6 +145,8 @@ def leave(user, community):
         raise Conflict("Transfer ownership or delete the community before leaving.")
     if m.status == S.ACTIVE:
         _bump_members(community, -1)
+    else:
+        _withdraw_join_request(community, user)  # cancelled before anyone decided
     m.delete()
 
 
@@ -124,12 +156,15 @@ def decide_request(actor, community, username, approve):
     m = _member(community, username)
     if m.status != S.PENDING:
         raise NotFound("There's no pending request from that person.")
+    _withdraw_join_request(community, m.user)  # handled, for every moderator
     if approve:
         m.status = S.ACTIVE
         m.save(update_fields=["status", "updated_at"])
         _bump_members(community, 1)
+        # From VYRA, not the moderator: who approved stays in the mod log.
+        _notify(recipient=m.user, actor=None, verb=_verb().COMMUNITY_JOIN_APPROVED, community=community)
     else:
-        m.delete()
+        m.delete()  # declining is silent
     _log(community, actor, A.APPROVE_MEMBER if approve else A.DECLINE_MEMBER, target_user=m.user)
     return m if approve else None
 
@@ -261,6 +296,14 @@ def add_comment(user, post, body):
     _require_participant(user, post.community)
     comment = CommunityComment.objects.create(post=post, author=user, body=body)
     CommunityPost.objects.filter(pk=post.pk).update(comment_count=F("comment_count") + 1)
+    if post.author_id and post.removed_at is None:
+        _notify(
+            recipient=post.author,
+            actor=user,
+            verb=_verb().COMMUNITY_COMMENT,
+            community=post.community,
+            community_post=post,
+        )
     return comment
 
 

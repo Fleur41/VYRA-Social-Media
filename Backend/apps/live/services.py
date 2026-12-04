@@ -83,6 +83,10 @@ def start(user, session):
         except IntegrityError as exc:
             raise Conflict("You're already live. End that live first.") from exc
         events.session_updated(session)
+        from .tasks import notify_live_started
+
+        sid = str(session.pk)
+        transaction.on_commit(lambda: notify_live_started.delay(sid))
     return session, creds
 
 
@@ -91,6 +95,9 @@ def _end(session, reason):
     session.status, session.ended_at, session.end_reason, session.viewer_count = S.ENDED, now, reason, 0
     session.save(update_fields=["status", "ended_at", "end_reason", "viewer_count", "updated_at"])
     LiveViewer.objects.filter(session=session, left_at__isnull=True).update(left_at=now)
+    from .notifications import retract
+
+    retract(session)
     room = session.room_name
     transaction.on_commit(lambda: _provider_call("end_room", room))
 

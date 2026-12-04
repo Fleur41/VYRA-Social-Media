@@ -11,3 +11,11 @@ def end_stale_lives():
 @shared_task
 def purge_live_chat():
     return services.purge_old_chat()
+
+
+@shared_task
+def notify_live_started(session_id):
+    """Fan out "@host is live now" after the live starts. See notifications.live_audience."""
+    from .notifications import announce
+
+    return announce(session_id)

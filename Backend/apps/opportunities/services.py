@@ -119,6 +119,11 @@ def respond(user, opp, message=""):
         response.status, response.message = OpportunityResponse.Status.SENT, message
         response.save(update_fields=["status", "message", "updated_at"])
     Opportunity.objects.filter(pk=opp.pk).update(response_count=F("response_count") + 1)
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify
+
+    # The note itself stays in the listing's responses; the notification only says who.
+    notify(recipient=opp.organizer, actor=user, verb=Notification.Verb.OPPORTUNITY_RESPONSE, opportunity=opp)
     return response
 
 
@@ -129,3 +134,7 @@ def withdraw(user, opp):
     ).update(status=OpportunityResponse.Status.WITHDRAWN, updated_at=timezone.now())
     if updated:
         Opportunity.objects.filter(pk=opp.pk, response_count__gt=0).update(response_count=F("response_count") - 1)
+        from apps.notifications.models import Notification
+        from apps.notifications.services import withdraw as withdraw_notification
+
+        withdraw_notification(verbs=[Notification.Verb.OPPORTUNITY_RESPONSE], actor=user, opportunity=opp)
