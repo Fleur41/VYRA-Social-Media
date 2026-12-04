@@ -115,6 +115,9 @@ class UserSettings(models.Model):
     allow_mentions_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
     allow_tags_from = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
     review_tags = models.BooleanField(default=False)  # on -> tags wait for your approval before showing
+    # Off (default): stories are deleted 15 minutes after they expire unless they're in a highlight.
+    # On: expired stories are kept in your private archive so you can add them to highlights later.
+    archive_stories = models.BooleanField(default=False)
     # Off -> others don't see when you've read their messages (and you don't see theirs).
     read_receipts_enabled = models.BooleanField(default=True)
     # Who may message you directly: everyone (others' messages land in requests) or nobody new.
