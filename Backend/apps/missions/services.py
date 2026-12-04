@@ -6,7 +6,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from common.exceptions import Conflict
 
-from .models import MissionEnrollment, MissionStep, MissionTemplate, StepProgress
+from .models import MissionEnrollment, MissionStep, MissionTemplate, PointsEntry, StepProgress
 
 E = MissionEnrollment.Status
 
@@ -56,10 +56,35 @@ def cancel(enrollment):
 
 
 def _maybe_complete(enrollment):
-    if not enrollment.progress.filter(completed_at__isnull=True).exists():
-        enrollment.status = E.COMPLETED
-        enrollment.completed_at = timezone.now()
-        enrollment.save(update_fields=["status", "completed_at", "updated_at"])
+    if enrollment.status == E.COMPLETED or enrollment.progress.filter(completed_at__isnull=True).exists():
+        return
+    enrollment.status = E.COMPLETED
+    enrollment.completed_at = timezone.now()
+    enrollment.save(update_fields=["status", "completed_at", "updated_at"])
+    _reward(enrollment)
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify
+
+    notify(
+        recipient=enrollment.user, actor=None, verb=Notification.Verb.MISSION_COMPLETED, mission_enrollment=enrollment
+    )
+
+
+def _reward(enrollment):
+    """Credit the mission's points, once per person and mission (see PointsEntry)."""
+    points = enrollment.template.reward_points
+    if not points:
+        return None
+    entry, _ = PointsEntry.objects.get_or_create(
+        user=enrollment.user, template=enrollment.template, defaults={"enrollment": enrollment, "points": points}
+    )
+    return entry
+
+
+def points_total(user):
+    from django.db.models import Sum
+
+    return PointsEntry.objects.filter(user=user).aggregate(total=Sum("points"))["total"] or 0
 
 
 @transaction.atomic

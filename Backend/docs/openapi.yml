@@ -4163,6 +4163,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSavedOpportunityList'
           description: ''
+  /api/v1/me/points/:
+    get:
+      operationId: me_points_retrieve
+      description: 'Points from completed missions: each mission pays once per person.'
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Points'
+          description: ''
   /api/v1/me/problems/:
     get:
       operationId: me_problems_list
@@ -9986,6 +10001,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/UserSummary'
           readOnly: true
+          nullable: true
+          description: null for VYRA's own notifications
         post_id:
           type: string
           format: uuid
@@ -9994,6 +10011,44 @@ components:
         comment_id:
           type: string
           format: uuid
+          readOnly: true
+          nullable: true
+        story_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        community_slug:
+          type: string
+          readOnly: true
+          nullable: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        community_name:
+          type: string
+          readOnly: true
+          nullable: true
+        community_post_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        live_session_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        opportunity_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        mission_enrollment_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        mission_title:
+          type: string
           readOnly: true
           nullable: true
         is_read:
@@ -10006,11 +10061,19 @@ components:
       required:
       - actor
       - comment_id
+      - community_name
+      - community_post_id
+      - community_slug
       - created_at
       - id
       - is_read
+      - live_session_id
       - message
+      - mission_enrollment_id
+      - mission_title
+      - opportunity_id
       - post_id
+      - story_id
       - verb
     Opportunity:
       type: object
@@ -11438,6 +11501,14 @@ components:
           type: boolean
         notify_messages:
           type: boolean
+        notify_communities:
+          type: boolean
+        notify_live:
+          type: boolean
+        notify_opportunities:
+          type: boolean
+        notify_missions:
+          type: boolean
         allow_mentions_from:
           $ref: '#/components/schemas/AudienceEnum'
         allow_tags_from:
@@ -11518,6 +11589,56 @@ components:
       - user
       - x
       - y
+    Points:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: All points earned. No cash value and not spendable yet
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointsEntry'
+          description: Latest 50 entries, newest first
+      required:
+      - recent
+      - total
+    PointsEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/PointsEntryReasonEnum'
+          readOnly: true
+        points:
+          type: integer
+          readOnly: true
+        mission_slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        mission_title:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - mission_slug
+      - mission_title
+      - points
+      - reason
+    PointsEntryReasonEnum:
+      enum:
+      - mission_completed
+      type: string
+      description: '* `mission_completed` - Mission completed'
     Post:
       type: object
       properties:
@@ -13910,6 +14031,14 @@ components:
           type: boolean
         notify_messages:
           type: boolean
+        notify_communities:
+          type: boolean
+        notify_live:
+          type: boolean
+        notify_opportunities:
+          type: boolean
+        notify_missions:
+          type: boolean
         allow_mentions_from:
           $ref: '#/components/schemas/AudienceEnum'
         allow_tags_from:
@@ -13984,6 +14113,13 @@ components:
       - comment_mention
       - tag
       - tag_request
+      - story_reaction
+      - community_join_request
+      - community_join_approved
+      - community_comment
+      - live_started
+      - opportunity_response
+      - mission_completed
       type: string
       description: |-
         * `follow` - started following you
@@ -13997,6 +14133,13 @@ components:
         * `comment_mention` - mentioned you in a comment
         * `tag` - tagged you in a post
         * `tag_request` - wants to tag you in a post
+        * `story_reaction` - reacted to your story
+        * `community_join_request` - asked to join your community
+        * `community_join_approved` - Your request to join was approved
+        * `community_comment` - commented on your community post
+        * `live_started` - is live now
+        * `opportunity_response` - is interested in your listing
+        * `mission_completed` - You completed a mission
     ViewerMembership:
       type: object
       properties:

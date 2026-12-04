@@ -6,12 +6,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .models import MissionEnrollment, MissionTemplate, StepProgress
+from .models import MissionEnrollment, MissionTemplate, PointsEntry, StepProgress
 from .serializers import (
     EnrollmentSerializer,
     JoinSerializer,
     MissionSummarySerializer,
     MissionTemplateSerializer,
+    PointsSerializer,
     ReminderUpdateSerializer,
     SuggestedMissionSerializer,
     SuggestionsSerializer,
@@ -130,3 +131,12 @@ class StepCompleteView(APIView):
     def post(self, request, enrollment_id, step_id):
         services.complete_manual_step(_mine(request, enrollment_id), step_id)
         return Response(EnrollmentSerializer(_mine(request, enrollment_id)).data)
+
+
+@extend_schema(tags=["missions"], responses=PointsSerializer)
+class MyPointsView(APIView):
+    """Points from completed missions: each mission pays once per person."""
+
+    def get(self, request):
+        recent = PointsEntry.objects.filter(user=request.user).select_related("template")[:50]
+        return Response(PointsSerializer({"total": services.points_total(request.user), "recent": recent}).data)

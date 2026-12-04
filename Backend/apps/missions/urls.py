@@ -8,6 +8,7 @@ urlpatterns = [
     path("missions/<slug:slug>/", views.MissionDetailView.as_view(), name="mission-detail"),
     path("missions/<slug:slug>/join/", views.MissionJoinView.as_view(), name="mission-join"),
     path("me/missions/", views.MyMissionsView.as_view(), name="my-missions"),
+    path("me/points/", views.MyPointsView.as_view(), name="my-points"),
     path("me/missions/<uuid:enrollment_id>/", views.MyMissionDetailView.as_view(), name="my-mission-detail"),
     path("me/missions/<uuid:enrollment_id>/pause/", views.MissionPauseView.as_view(), name="my-mission-pause"),
     path("me/missions/<uuid:enrollment_id>/resume/", views.MissionResumeView.as_view(), name="my-mission-resume"),

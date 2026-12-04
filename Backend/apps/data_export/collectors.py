@@ -197,7 +197,7 @@ def messages(user):
 
 def auri_and_missions(user):
     from apps.auri.models import AuriAction, AuriMessage, AuriSession
-    from apps.missions.models import MissionEnrollment, StepProgress
+    from apps.missions.models import MissionEnrollment, PointsEntry, StepProgress
 
     return {
         "auri_conversations": _rows(AuriSession.objects.filter(user=user), "id", "title", "created_at"),
@@ -224,6 +224,7 @@ def auri_and_missions(user):
         "mission_steps": _rows(
             StepProgress.objects.filter(enrollment__user=user), "enrollment_id", "step__title", "count", "completed_at"
         ),
+        "points": _rows(PointsEntry.objects.filter(user=user), "reason", "template__slug", "points", "created_at"),
     }, []
 
 

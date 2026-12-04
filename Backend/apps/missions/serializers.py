@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import MissionEnrollment, MissionStep, MissionTemplate, StepProgress
+from .models import MissionEnrollment, MissionStep, MissionTemplate, PointsEntry, StepProgress
 
 
 class ResourceSerializer(serializers.Serializer):
@@ -147,3 +147,18 @@ class JoinSerializer(serializers.Serializer):
 class ReminderUpdateSerializer(serializers.Serializer):
     reminders_enabled = serializers.BooleanField(required=False)
     reminder_hour_utc = serializers.IntegerField(min_value=0, max_value=23, required=False)
+
+
+class PointsEntrySerializer(serializers.ModelSerializer):
+    mission_slug = serializers.SlugField(source="template.slug", read_only=True)
+    mission_title = serializers.CharField(source="template.title", read_only=True)
+
+    class Meta:
+        model = PointsEntry
+        fields = ("id", "reason", "points", "mission_slug", "mission_title", "created_at")
+        read_only_fields = fields
+
+
+class PointsSerializer(serializers.Serializer):
+    total = serializers.IntegerField(help_text="All points earned. No cash value and not spendable yet")
+    recent = PointsEntrySerializer(many=True, help_text="Latest 50 entries, newest first")
