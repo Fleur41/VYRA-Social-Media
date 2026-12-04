@@ -276,6 +276,13 @@ The full diagram is in the [root README](../../README.md#architecture).
 - Progressive MP4 rather than HLS: with a private bucket, HLS needs every segment signed or a signed-cookie CDN. MP4 with faststart streams fine in ExoPlayer, and the app picks a rendition by connection. HLS comes with the CDN.
 - Cost: `VIDEO_PRESET` (veryfast) and `VIDEO_CRF` (23) trade CPU against file size; transcoding runs only in Celery workers, which can be scaled separately.
 
+## ADR-042: Two-factor authentication, required for staff
+- Authenticator-app codes (TOTP, RFC 6238: SHA-1, 6 digits, 30 s), implemented with the standard library (`twofactor/totp.py`), so any authenticator app works and there's no SMS cost or SIM-swap risk. Secrets are Fernet-encrypted at rest with `TWO_FACTOR_ENCRYPTION_KEY`; codes are single-use (the last accepted time step is stored), 5 wrong codes lock the code step for 15 minutes, and 10 letter-only recovery codes are stored as keyed hashes.
+- Sign-in is two steps: a correct password returns a signed 5-minute challenge (bound to the session version), and `auth/2fa/verify/` exchanges it plus a code for tokens carrying an `mfa` claim, kept across refreshes and password changes.
+- Optional for everyone; required for staff, superusers and moderators (`STAFF_REQUIRE_2FA`, on by default; production refuses to start without it, `vyra.E006`). Moderation endpoints and the production API schema need the `mfa` claim (403 `two_factor_required` otherwise). The admin sends signed-in staff to `/admin/2fa/` (setup the first time, a code afterwards) until the session has passed it.
+- The admin can also be limited to networks (`ADMIN_ALLOWED_NETWORKS`; others get 404) and moved (`ADMIN_URL`). Client IPs now trust `X-Forwarded-For` only for `TRUSTED_PROXY_COUNT` proxies (also DRF's `NUM_PROXIES`). Before, the header was taken as sent, so anyone could forge an IP to dodge per-IP throttles.
+- Lost phone and recovery codes: a superuser resets 2FA in the admin, and the person sets it up again.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

@@ -49,6 +49,7 @@
 | Unsend within 15 minutes removes the body, attachment, reactions and cached translations | ✅ |
 | Direct messages are never auto-translated, analysed or used for personalisation; translation only when a member asks | ✅ |
 | Admin shows message metadata only; bodies are excluded from the admin form | ✅ |
+| Staff and moderators need two-factor authentication for the admin and the moderation queue; anyone can turn it on; authenticator secrets encrypted, recovery codes hashed | ✅ |
 | Calls: media is peer-to-peer (WebRTC), never stored or relayed through Django; signaling is not persisted | ✅ |
 | TURN credentials are short-lived (HMAC); no long-lived TURN secret ships in the app | ✅ |
 | End-to-end encryption of messages | ⏳ Not in the MVP. Messages are encrypted in transit (TLS) and at rest (database or disk encryption at the host). |

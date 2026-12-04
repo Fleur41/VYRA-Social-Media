@@ -44,6 +44,8 @@ private data.
 | **Accounts and sessions** ||||
 | A1 | Credential stuffing, password guessing | login 10/min and register 5/min throttles; failed logins logged per account; Django password validators; passwords hashed with Django's PBKDF2 | `accounts`, settings `THROTTLE_*` |
 | A2 | Stolen token or phone | 15-min access tokens; refresh rotation with blacklist; per-device sessions that can be signed out (refresh dies at once, access within its lifetime); logout everywhere; password change and reset revoke every session | `accounts/sessions.py`, `authentication.py`, ADR-038 |
+| A2b | Stolen staff or moderator password | two-factor authentication required for the admin and staff API endpoints; codes single-use and rate-limited; secrets encrypted; optional network allowlist for the admin | `twofactor`, ADR-042 |
+| A2c | Forged client IP (`X-Forwarded-For`) to dodge per-IP limits or the admin allowlist | the header is trusted only for `TRUSTED_PROXY_COUNT` proxies | `common/net.py` |
 | A3 | Account discovery through reset | reset always returns 202; login errors don't say which part was wrong | `accounts/views.py` |
 | A4 | Email takeover of the reset channel | email verification with signed links bound to the address | `accounts/verification.py` |
 | A5 | Suspended person evades | suspension bumps the session version and blocks login; content hidden | `moderation` |
@@ -80,15 +82,13 @@ private data.
 ## Open risks (ranked)
 1. **No malware scanning** of uploads (needs a provider). Files are never executed and are served
    from the bucket, not the API host.
-2. **Staff accounts have no second factor**, and the admin is at `/admin/`. Before launch: restrict
-   the admin by network or add 2FA, and keep staff few.
-3. **No automatic content classifiers** (nudity, hate, spam). Reports, throttles and the listing
+2. **No automatic content classifiers** (nudity, hate, spam). Reports, throttles and the listing
    heuristic are the only signals; moderation load grows with users.
-4. **Messages aren't end-to-end encrypted.** They're protected in transit and access-controlled on
+3. **Messages aren't end-to-end encrypted.** They're protected in transit and access-controlled on
    the server; staff with database access could read them. State this honestly in the privacy policy.
-5. **Self-declared age.** No verification; accounts from before age collection count as adults until
+4. **Self-declared age.** No verification; accounts from before age collection count as adults until
    they add a birth date.
-6. **Providers not yet exercised for real** (AURI, LiveKit, FCM, TURN, translation): the integrations
+5. **Providers not yet exercised for real** (AURI, LiveKit, FCM, TURN, translation): the integrations
    are tested against fakes only.
 
 ## How to keep this current

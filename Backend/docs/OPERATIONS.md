@@ -53,10 +53,13 @@ Restoring production (data loss or corruption):
 |---|---|---|
 | `JWT_SIGNING_KEY` | Set a new value, redeploy | Every access and refresh token becomes invalid: everyone signs in again. Do it after a suspected leak. |
 | `DJANGO_SECRET_KEY` | Set a new value, redeploy | Password-reset links, signed download and export links and admin sessions stop working. JWTs are unaffected when `JWT_SIGNING_KEY` is separate. |
+| `TWO_FACTOR_ENCRYPTION_KEY` | Don't, unless it leaked | Stored authenticator secrets can't be decrypted: everyone with 2FA must have it reset in the admin and set it up again. Without this key set, the same happens when `DJANGO_SECRET_KEY` changes. |
 | `METRICS_TOKEN` | Update the API and Prometheus together | Scrapes fail in between. |
 | `TURN_SECRET` | Update coturn and the API together | Calls in setup fail during the switch; credentials are short-lived. |
 | `LIVEKIT_API_SECRET`, `ANTHROPIC_API_KEY`, FCM service account, SMTP, S3 keys | Create the new credential at the provider, deploy it, then revoke the old one | No downtime when done in that order. |
 | Database password | Add the new password (or user), deploy, then remove the old one | — |
+
+Lost authenticator and recovery codes: confirm the person's identity, then a superuser uses the "Reset two-factor" action in the admin (Two-factor devices); they set it up again at their next sign-in. Recorded as `two_factor_disabled`.
 
 Signing out one person (lost phone): staff can suspend and lift, or the person uses "Sign out everywhere" (`auth/logout-all/`), which also changes their session version.
 

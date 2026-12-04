@@ -89,9 +89,10 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Notifications for story reactions, community join requests and approvals, comments on community posts, going live, interest in listings and completed missions, each with a setting; mission points credited once per mission with `me/points/`
 - ✅ Stories: replies arrive as direct messages linked to the story, hide your story from specific people (stories and highlights), report a story (kept as evidence until decided, removable by moderators), and un-reacting withdraws the notification
 - ✅ Docs: threat model, AI and media permission matrices, roadmap and cost control, an architecture diagram in the root README, an extended Play submission checklist; refreshed backend README and architecture overview
-- ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (staff 2FA, real providers in staging); the Android app starts on the product owner's go-ahead
+- ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (real providers in staging); the Android app starts on the product owner's go-ahead
 - ✅ Video transcoding: every post, reel, story and message video becomes an H.264 MP4 without metadata (the original is deleted) before others can see it; 720p and 480p versions for posts and reels
-- 382 tests passing on PostgreSQL 17
+- ✅ Two-factor authentication: authenticator-app codes with recovery codes, two-step sign-in, required for staff and moderators in the admin and the moderation API; admin network allowlist; client IPs no longer forgeable through `X-Forwarded-For`
+- 399 tests passing on PostgreSQL 17
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.

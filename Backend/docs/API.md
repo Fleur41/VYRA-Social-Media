@@ -28,7 +28,8 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `auth/register/` | `username, email, password, birth_date (YYYY-MM-DD), accept_terms (must be true), display_name?` | **public** → `{user, tokens}`. 400 under `MIN_SIGNUP_AGE` (13); nothing is stored. Teens start private. Records acceptance of the current legal documents and emails a confirmation link |
-| POST | `auth/login/` | `login` (username or email), `password` | **public** → `{user, tokens}` |
+| POST | `auth/login/` | `login` (username or email), `password` | **public** → `{user, tokens}`. With two-factor on, a correct password returns **401** `two_factor_required` with `details: {challenge, expires_in}` and no tokens |
+| POST | `auth/2fa/verify/` | `challenge`, `code` (6-digit authenticator code or a recovery code) | **public** → `{user, tokens}`, tokens marked as two-factor. 400 `invalid_code` / `challenge_expired` (5 min, or after sign-out everywhere); 429 after 5 wrong codes in 15 min |
 | POST | `auth/token/refresh/` | `refresh` | **public** → new `{access, refresh}`; old refresh revoked |
 | POST | `auth/logout/` | `refresh` | revoke this device |
 | POST | `auth/logout-all/` | – | revoke every device (access tokens die immediately) |
@@ -47,6 +48,11 @@ Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
 | GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `notify_communities`, `notify_live`, `notify_opportunities`, `notify_missions` (all default on); `recommendations_reset_at` is read-only |
 | GET | `me/security-events/` | login/logout/password audit trail |
+| GET | `me/2fa/` | `{enabled, required, confirmed_at, recovery_codes_left}`; `required` is true for staff and moderators |
+| POST | `me/2fa/setup/` | `password` → `{secret, otpauth_uri}` (show the URI as a QR code). Restarts an unfinished setup; 409 when already on |
+| POST | `me/2fa/confirm/` | `code` → `{recovery_codes, access, refresh}`: 2FA is on, 10 single-use recovery codes are shown once, and this device gets two-factor tokens |
+| POST | `me/2fa/disable/` | `password`, `code` (or a recovery code) → 204 |
+| POST | `me/2fa/recovery-codes/` | `code` (authenticator only) → new `recovery_codes`; the old ones stop working |
 | GET | `me/sessions/` | where you're signed in: `device_name, platform, app_version, ip_address, created_at, last_seen_at, is_current`, most recent first |
 | DELETE | `me/sessions/{id}/` | sign that device out: refresh fails at once, its access token within the access lifetime, its push registration is removed. 404 for others' sessions |
 | POST | `me/delete/` | `password` → permanent deletion |
@@ -126,6 +132,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 A suspended account's login returns `403 account_suspended` (only with the right password).
 
 ### Staff queue (`is_staff` or the `moderation.review_report` permission; 403 otherwise)
+The token must come from a two-factor sign-in (`mfa` claim); otherwise 403 `two_factor_required` (`STAFF_REQUIRE_2FA`).
 | Method | Path | Notes |
 |---|---|---|
 | GET | `moderation/queue/?status=&target_type=&reason=` | oldest first; default `open` + `reviewing`. Items carry `content_snapshot`, `reported_user`, `open_reports_on_target`, `prior_actions_against_user`, `target_exists`; never the reporter |

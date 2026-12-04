@@ -8,7 +8,7 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 ### 1. Finish the backend before launch
 - ✅ **Video transcoding** (2026-12-04): metadata-free H.264 MP4 for every video, plus 720p and 480p
   versions of post and reel videos (ADR-041). HLS follows the CDN.
-- **Staff hardening:** admin restricted by network or 2FA; named moderators.
+- ✅ **Staff hardening** (2026-12-04): two-factor authentication required for staff and moderators, optional admin network allowlist and path (ADR-042). Still to do: name the moderators.
 - **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
   device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
   deliberate decision.

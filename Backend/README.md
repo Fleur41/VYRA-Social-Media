@@ -45,6 +45,7 @@ Backend/
 │   ├── moderation/      reports, queue, actions, appeals
 │   ├── legal/           versioned Terms and Privacy, acceptance
 │   ├── support/         report a problem
+│   ├── twofactor/       authenticator-app 2FA, required for staff; admin guard
 │   └── data_export/     "Download your data" ZIP archives
 ├── docs/              API, ARCHITECTURE, THREAT_MODEL, AI_PERMISSIONS, MEDIA_PERMISSIONS, PRIVACY,
 │                      DEPLOYMENT, OPERATIONS, PLAY_DATA_SAFETY, ROADMAP, openapi.yml

@@ -80,5 +80,7 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] Privacy policy and terms published (Anthropic, LiveKit and other processors disclosed; age rules described)
 - [ ] Each document's current version added in the admin (Legal documents) so sign-up records acceptance; `EMAIL_VERIFY_URL` set to an App Link (or `https://<host>/account/verify-email/`)
 - [ ] `SUPPORT_EMAIL` set to a monitored inbox; `BACKUP_RETENTION_DAYS` and `LOG_RETENTION_DAYS` match the real backup lifecycle rule and log retention (they're shown on `/account/delete/`)
-- [ ] Moderators named, staff accounts with strong passwords; admin reachable only over HTTPS
+- [ ] Moderators named, staff accounts with strong passwords and two-factor set up (`/admin/2fa/`); admin reachable only over HTTPS, ideally limited with `ADMIN_ALLOWED_NETWORKS` and moved with `ADMIN_URL`
+- [ ] `TRUSTED_PROXY_COUNT` set to the number of proxies in front of the API (1 behind a single load balancer), so rate limits and audit IPs see real client addresses
+- [ ] `TWO_FACTOR_ENCRYPTION_KEY` set (its own random value, stored with the other secrets)
 - [ ] Load test on staging at the expected launch traffic, with targets met
