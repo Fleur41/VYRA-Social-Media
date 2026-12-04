@@ -192,6 +192,13 @@ MAX_IMAGE_UPLOAD_BYTES = env.int("MAX_IMAGE_UPLOAD_BYTES", default=10 * 1024 * 1
 MAX_VIDEO_UPLOAD_BYTES = env.int("MAX_VIDEO_UPLOAD_BYTES", default=200 * 1024 * 1024)
 MAX_MEDIA_PER_POST = 10
 MAX_VIDEO_SECONDS = env.int("MAX_VIDEO_SECONDS", default=600)
+# Transcoding (posts, reels, stories, message videos): H.264 MP4 without metadata. The shorter side of
+# the main file is capped at the first value; smaller versions are made for the others.
+VIDEO_RENDITIONS = [int(v) for v in env.list("VIDEO_RENDITIONS", default=["1080", "720", "480"])]
+VIDEO_CRF = env.int("VIDEO_CRF", default=23)  # lower = better quality, bigger files
+VIDEO_PRESET = env("VIDEO_PRESET", default="veryfast")  # slower presets = smaller files, more CPU
+VIDEO_TRANSCODE_TIMEOUT_SECONDS = env.int("VIDEO_TRANSCODE_TIMEOUT_SECONDS", default=900)
+MAX_STORY_VIDEO_SECONDS = env.int("MAX_STORY_VIDEO_SECONDS", default=60)
 MAX_REEL_SECONDS = env.int("MAX_REEL_SECONDS", default=180)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 

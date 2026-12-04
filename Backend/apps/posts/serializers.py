@@ -12,12 +12,22 @@ from apps.tagging.serializers import (
 )
 from common.fields import MediaURLField
 
-from .models import Post, PostMedia
+from .models import MediaRendition, Post, PostMedia
+
+
+class RenditionSerializer(serializers.ModelSerializer):
+    url = MediaURLField(source="file")
+
+    class Meta:
+        model = MediaRendition
+        fields = ("label", "url", "width", "height", "size")
+        read_only_fields = fields
 
 
 class MediaSerializer(serializers.ModelSerializer):
     url = MediaURLField(source="file")
     thumbnail_url = MediaURLField(source="thumbnail")
+    renditions = RenditionSerializer(many=True, read_only=True, help_text="Smaller versions of a video, largest first")
 
     class Meta:
         model = PostMedia
@@ -34,6 +44,7 @@ class MediaSerializer(serializers.ModelSerializer):
             "has_audio",
             "processing_status",
             "processing_error",
+            "renditions",
         )
         read_only_fields = fields
 

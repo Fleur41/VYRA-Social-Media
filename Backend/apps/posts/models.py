@@ -108,3 +108,25 @@ class PostMedia(TimeStampedModel):
     class Meta:
         ordering = ("position", "created_at")
         indexes = [models.Index(fields=["owner", "post"])]
+
+
+def rendition_upload_to(instance, filename):
+    return f"posts/{instance.media.owner_id}/{uuid.uuid4().hex}.mp4"
+
+
+class MediaRendition(models.Model):
+    """A smaller version of a processed video (e.g. 720p, 480p) for slow or metered connections."""
+
+    media = models.ForeignKey(PostMedia, on_delete=models.CASCADE, related_name="renditions")
+    label = models.CharField(max_length=10)  # "720p": the shorter side
+    file = models.FileField(upload_to=rendition_upload_to)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    size = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        ordering = ("-height", "-width")
+        constraints = [models.UniqueConstraint(fields=["media", "label"], name="unique_media_rendition")]
+
+    def __str__(self):
+        return f"{self.media_id} {self.label}"

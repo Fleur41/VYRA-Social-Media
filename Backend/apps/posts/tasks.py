@@ -22,12 +22,7 @@ def cleanup_orphan_media(max_age_hours=24):
 @shared_task(bind=True, max_retries=3, default_retry_delay=30)
 def process_video(self, media_id):
     """Inspect an uploaded video, store metadata + thumbnail, mark it ready or failed."""
-    import io
     import logging
-
-    from django.core.files.base import ContentFile
-
-    from apps.visual_search.hashing import dhash
 
     from . import video
 
@@ -40,26 +35,64 @@ def process_video(self, media_id):
         logger.error("video_processing_unavailable media=%s reason=ffmpeg_missing", media_id)
         raise self.retry()
 
+    import tempfile
+
     try:
-        ext = "." + media.file.name.rsplit(".", 1)[-1]
-        with video.local_copy(media.file, suffix=ext) as path:
-            info = video.probe(path)
-            max_seconds = settings.MAX_VIDEO_SECONDS
-            if info.duration > max_seconds:
-                raise video.VideoProcessingError(f"Video is longer than {max_seconds} seconds.")
-            thumb = video.extract_thumbnail(path, at_seconds=min(1.0, info.duration / 2))
+        with tempfile.TemporaryDirectory() as tmp:
+            ext = "." + media.file.name.rsplit(".", 1)[-1]
+            with video.local_copy(media.file, suffix=ext) as path:
+                info = video.probe(path)
+                max_seconds = settings.MAX_VIDEO_SECONDS
+                if info.duration > max_seconds:
+                    raise video.VideoProcessingError(f"Video is longer than {max_seconds} seconds.")
+                main_side, extra_sides = video.rendition_sizes(info.width, info.height)
+                main = video.transcode(path, f"{tmp}/main.mp4", main_side)
+            out = video.probe(main)
+            thumb = video.extract_thumbnail(main, at_seconds=min(1.0, out.duration / 2))
+            extras = []
+            for side in extra_sides:
+                path = video.transcode(main, f"{tmp}/{side}.mp4", side)
+                extras.append((f"{side}p", path, video.probe(path)))
+            _store_processed(media, main, out, thumb, extras)
     except video.VideoProcessingError as exc:
         media.processing_status = PostMedia.ProcessingStatus.FAILED
         media.processing_error = str(exc)[:255]
         media.save(update_fields=["processing_status", "processing_error", "updated_at"])
         logger.info("video_processing_failed media=%s reason=%s", media_id, exc)
         return "failed"
+    return "ready"
 
+
+def _store_processed(media, main, info, thumb, extras):
+    """Swap the upload for the clean MP4 (the original, metadata and all, is deleted) and save versions."""
+    import io
+
+    from django.core.files import File
+    from django.core.files.base import ContentFile
+    from django.db import transaction
+
+    from apps.visual_search.hashing import dhash
+
+    from .models import MediaRendition
+
+    original = media.file.name
+    with open(main, "rb") as fh:
+        media.file.save("video.mp4", File(fh), save=False)
     media.duration_seconds = round(info.duration, 2)
     media.width, media.height, media.has_audio = info.width, info.height, info.has_audio
     media.thumbnail.save("thumb.jpg", ContentFile(thumb), save=False)
     media.phash = dhash(io.BytesIO(thumb))
     media.processing_status = PostMedia.ProcessingStatus.READY
     media.processing_error = ""
-    media.save()
-    return "ready"
+    with transaction.atomic():
+        media.save()
+        for old in media.renditions.all():  # a retried task starts clean
+            old.delete()
+        for label, path, rinfo in extras:
+            rendition = MediaRendition(media=media, label=label, width=rinfo.width, height=rinfo.height)
+            with open(path, "rb") as fh:
+                rendition.file.save(f"{label}.mp4", File(fh), save=False)
+            rendition.size = rendition.file.size
+            rendition.save()
+    if original and original != media.file.name:
+        media.file.storage.delete(original)

@@ -130,3 +130,74 @@ def extract_audio(path):
         raise VideoProcessingError("Could not extract audio.") from exc
     finally:
         os.unlink(out)
+
+
+def _scale_filter(short_side):
+    """Fit the shorter side to `short_side` (never upscale), keeping even dimensions for H.264."""
+    s = int(short_side)
+    return f"scale='if(gt(iw,ih),-2,trunc(min({s},iw)/2)*2)':'if(gt(iw,ih),trunc(min({s},ih)/2)*2,-2)'"
+
+
+def transcode(src, dest, short_side):
+    """
+    Re-encode to a widely playable MP4 (H.264 + AAC, streamable with faststart) whose shorter side
+    is at most `short_side`. All container, stream and chapter metadata is dropped, so nothing
+    the phone recorded (such as location or device details) survives. Rotation is applied to the
+    pixels. Raises VideoProcessingError on failure.
+    """
+    from django.conf import settings
+
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        src,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
+        "-map_metadata",
+        "-1",
+        "-map_chapters",
+        "-1",
+        "-vf",
+        _scale_filter(short_side),
+        "-c:v",
+        "libx264",
+        "-preset",
+        settings.VIDEO_PRESET,
+        "-crf",
+        str(settings.VIDEO_CRF),
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-ac",
+        "2",
+        "-movflags",
+        "+faststart",
+        "-fflags",
+        "+bitexact",
+        dest,
+    ]
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=settings.VIDEO_TRANSCODE_TIMEOUT_SECONDS, check=True)  # nosec B603
+    except subprocess.SubprocessError as exc:
+        raise VideoProcessingError("Could not process this video.") from exc
+    if not os.path.exists(dest) or os.path.getsize(dest) == 0:
+        raise VideoProcessingError("Could not process this video.")
+    return dest
+
+
+def rendition_sizes(width, height):
+    """(main, extras): the main file's short-side cap and the smaller versions worth making."""
+    from django.conf import settings
+
+    ladder = sorted(settings.VIDEO_RENDITIONS, reverse=True)  # e.g. [1080, 720, 480]
+    short = min(width, height)
+    main = min(ladder[0], short)
+    return main, [r for r in ladder[1:] if r < main]
