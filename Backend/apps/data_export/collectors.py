@@ -266,8 +266,11 @@ def communities_opportunities_live(user):
 
 
 def activity_and_safety(user):
+    from apps.accounts.models import LoginSession
     from apps.downloads.models import DownloadEvent
+    from apps.legal.models import Acceptance
     from apps.moderation.models import ModerationAction, Report
+    from apps.support.models import ProblemReport
     from apps.translation.models import TranslationFeedback
 
     return {
@@ -296,7 +299,31 @@ def activity_and_safety(user):
         ),
         "downloads": _rows(DownloadEvent.objects.filter(user=user), "kind", "post_id", "audio_id", "created_at"),
         "translation_feedback": _rows(TranslationFeedback.objects.filter(user=user), "rating", "comment", "created_at"),
-    }, []
+        "signed_in_devices": _rows(
+            LoginSession.objects.filter(user=user),
+            "device_name",
+            "platform",
+            "app_version",
+            "ip_address",
+            "created_at",
+            "last_seen_at",
+            "revoked_at",
+        ),
+        "legal_acceptances": _rows(
+            Acceptance.objects.filter(user=user), "document__kind", "document__version", "accepted_at"
+        ),
+        "problem_reports": _rows(
+            ProblemReport.objects.filter(user=user),
+            "category",
+            "description",
+            "app_version",
+            "device_model",
+            "os_version",
+            "status",
+            "reply",
+            "created_at",
+        ),
+    }, _files("problem_reports", [(f"{r.pk}", r.screenshot) for r in ProblemReport.objects.filter(user=user)])
 
 
 SECTIONS = {

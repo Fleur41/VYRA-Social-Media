@@ -23,6 +23,7 @@ def register(anon, username, birth_date):
             "email": f"{username}@example.com",
             "password": "Str0ng-pass-123",
             "birth_date": birth_date,
+            "accept_terms": True,
         },
         format="json",
     )

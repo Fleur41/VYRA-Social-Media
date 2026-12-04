@@ -1,0 +1,19 @@
+{% extends "accounts/web/base.html" %}
+{% block title %}Confirm your email · VYRA{% endblock %}
+{% block content %}
+{% if done %}
+<h1>Your email is confirmed</h1>
+<p>Thanks. You can close this page and go back to VYRA.</p>
+{% elif failed %}
+<h1>This link didn't work</h1>
+<p>It may have expired or already been replaced. Open VYRA and ask for a new confirmation email in Settings.</p>
+{% else %}
+<h1>Confirm your email</h1>
+<p>Press the button to confirm this address for your VYRA account.</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit">Confirm my email</button>
+</form>
+{% endif %}
+{% endblock %}

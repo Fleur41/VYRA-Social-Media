@@ -9,6 +9,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, serializers, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import CursorPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -27,7 +28,9 @@ from .serializers import (
     AccountDeleteSerializer,
     AuthResponseSerializer,
     AvatarSerializer,
+    EmailVerifyConfirmSerializer,
     LoginSerializer,
+    LoginSessionSerializer,
     MeSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
@@ -49,9 +52,32 @@ def _me(request):
     return with_profile_counts(User.objects.filter(pk=request.user.pk)).get()
 
 
+def _current_session(request):
+    from .models import LoginSession
+    from .sessions import SESSION_CLAIM
+
+    sid = request.auth.get(SESSION_CLAIM) if request.auth is not None else None
+    return LoginSession.objects.filter(pk=sid, user=request.user).first() if sid else None
+
+
+def _revoke_current_session(request):
+    from . import sessions
+
+    current = _current_session(request)
+    if current is not None:
+        sessions.revoke(current)
+
+
+def _sid(tokens):
+    from .sessions import SESSION_CLAIM
+
+    return RefreshToken(tokens["refresh"]).get(SESSION_CLAIM)
+
+
 def _auth_payload(request, user):
     user = with_profile_counts(User.objects.filter(pk=user.pk)).get()
-    return {"user": MeSerializer(user, context={"request": request}).data, "tokens": services.issue_tokens(user)}
+    tokens = services.issue_tokens(user, request)
+    return {"user": MeSerializer(user, context={"request": request}).data, "tokens": tokens}
 
 
 # ---------------------------------------------------------------------------
@@ -64,9 +90,14 @@ class RegisterView(APIView):
     throttle_scope = "auth_register"
 
     def post(self, request):
+        from apps.legal.services import accept_current
+
         ser = RegisterSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        user = services.register_user(**ser.validated_data, request=request)
+        data = dict(ser.validated_data)
+        data.pop("accept_terms")
+        user = services.register_user(**data, request=request)
+        accept_current(user, request)
         return Response(_auth_payload(request, user), status=status.HTTP_201_CREATED)
 
 
@@ -100,6 +131,19 @@ class RefreshView(TokenRefreshView):
 
     throttle_scope = "auth_login"
 
+    def post(self, request, *args, **kwargs):
+        from rest_framework_simplejwt.exceptions import InvalidToken
+
+        from . import sessions
+
+        try:
+            sid = RefreshToken(request.data.get("refresh", "")).get(sessions.SESSION_CLAIM)
+        except TokenError:
+            sid = None  # the parent reports the bad token
+        if sid and sessions.touch(sid, request) is None:
+            raise InvalidToken("This device was signed out.")
+        return super().post(request, *args, **kwargs)
+
 
 @extend_schema(tags=["auth"], request=RefreshTokenSerializer, responses={204: None})
 class LogoutView(APIView):
@@ -115,6 +159,7 @@ class LogoutView(APIView):
             token.blacklist()
         except TokenError:
             pass  # already invalid/expired — logout is still successful for the client
+        _revoke_current_session(request)
         services.record_event(request.user, SecurityEvent.Type.LOGOUT, request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -136,8 +181,17 @@ class PasswordChangeView(APIView):
     def post(self, request):
         ser = PasswordChangeSerializer(data=request.data, context={"request": request})
         ser.is_valid(raise_exception=True)
+        current = _current_session(request)
         services.change_password(request.user, ser.validated_data["new_password"], request)
-        return Response(services.issue_tokens(request.user))
+        # This device stays signed in, as a fresh session with the same device details.
+        tokens = services.issue_tokens(request.user, request)
+        if current is not None:
+            from .models import LoginSession
+
+            LoginSession.objects.filter(pk=_sid(tokens)).update(
+                device_name=current.device_name, platform=current.platform, app_version=current.app_version
+            )
+        return Response(tokens)
 
 
 @extend_schema(tags=["auth"], request=PasswordResetRequestSerializer, responses={202: None})
@@ -306,3 +360,68 @@ class ProfileView(generics.RetrieveAPIView):
 
             raise NotFound("User not found.")
         return user
+
+
+# ---------------------------------------------------------------------------
+# Where you're signed in
+# ---------------------------------------------------------------------------
+@extend_schema(tags=["account"], responses=LoginSessionSerializer(many=True))
+class SessionListView(APIView):
+    """Devices signed in to your account, most recently used first. Name devices with the X-Device-Name header."""
+
+    def get(self, request):
+        from . import sessions
+
+        current = request.auth.get(sessions.SESSION_CLAIM) if request.auth is not None else None
+        data = LoginSessionSerializer(sessions.active_for(request.user), many=True, context={"current_sid": current})
+        return Response(data.data)
+
+
+@extend_schema(tags=["account"], responses={204: None})
+class SessionDetailView(APIView):
+    """Sign one device out. Refresh stops at once; its access token stops within a minute or two."""
+
+    def delete(self, request, session_id):
+        from . import sessions
+        from .models import LoginSession
+
+        session = get_object_or_404(LoginSession, pk=session_id, user=request.user, revoked_at__isnull=True)
+        sessions.revoke(session)
+        services.record_event(request.user, SecurityEvent.Type.SESSION_REVOKED, request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------------------
+# Email verification
+# ---------------------------------------------------------------------------
+@extend_schema(tags=["auth"], request=None, responses={202: None, 204: None})
+class EmailVerifySendView(APIView):
+    """Email a confirmation link (also sent at sign-up). 204 if already verified."""
+
+    throttle_scope = "email_verify"
+
+    def post(self, request):
+        from . import verification
+
+        if request.user.email_verified:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        verification.send(request.user)
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+@extend_schema(tags=["auth"], request=EmailVerifyConfirmSerializer, responses={204: None})
+class EmailVerifyConfirmView(APIView):
+    """Confirm with the token from the link (the app opens EMAIL_VERIFY_URL?token=...)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_scope = "email_verify"
+
+    def post(self, request):
+        from . import verification
+
+        ser = EmailVerifyConfirmSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        if verification.confirm(ser.validated_data["token"], request) is None:
+            raise ValidationError({"token": ["This link is invalid or has expired. Ask for a new one in the app."]})
+        return Response(status=status.HTTP_204_NO_CONTENT)

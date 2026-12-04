@@ -9,7 +9,7 @@ from rest_framework import serializers
 from common.fields import MediaURLField
 
 from .age import age_group, validate_birth_date
-from .models import UserSettings, username_validator
+from .models import LoginSession, UserSettings, username_validator
 
 User = get_user_model()
 
@@ -156,6 +156,14 @@ class RegisterSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     display_name = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
     birth_date = serializers.DateField(help_text="Used only for age rules; never shown to others.")
+    accept_terms = serializers.BooleanField(
+        help_text="Must be true: agrees to the current Terms, Privacy Policy and Community Guidelines (GET legal/)"
+    )
+
+    def validate_accept_terms(self, value):
+        if value is not True:
+            raise serializers.ValidationError("You need to accept the Terms and Privacy Policy to create an account.")
+        return value
 
     def validate_birth_date(self, value):
         try:
@@ -214,6 +222,31 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError({"detail": "Invalid login or password."}, code="invalid_credentials")
         attrs["user"] = user
         return attrs
+
+
+class EmailVerifyConfirmSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=500)
+
+
+class LoginSessionSerializer(serializers.ModelSerializer):
+    is_current = serializers.SerializerMethodField(help_text="The device making this request")
+
+    class Meta:
+        model = LoginSession
+        fields = (
+            "id",
+            "device_name",
+            "platform",
+            "app_version",
+            "ip_address",
+            "created_at",
+            "last_seen_at",
+            "is_current",
+        )
+        read_only_fields = fields
+
+    def get_is_current(self, obj) -> bool:
+        return str(obj.pk) == str(self.context.get("current_sid"))
 
 
 class TokenPairSerializer(serializers.Serializer):

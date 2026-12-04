@@ -11,6 +11,8 @@ auth_urlpatterns = [
     path("password/change/", views.PasswordChangeView.as_view(), name="auth-password-change"),
     path("password/reset/", views.PasswordResetRequestView.as_view(), name="auth-password-reset"),
     path("password/reset/confirm/", views.PasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
+    path("email/verify/", views.EmailVerifySendView.as_view(), name="auth-email-verify"),
+    path("email/verify/confirm/", views.EmailVerifyConfirmView.as_view(), name="auth-email-verify-confirm"),
 ]
 
 account_urlpatterns = [
@@ -18,6 +20,8 @@ account_urlpatterns = [
     path("avatar/", views.AvatarView.as_view(), name="me-avatar"),
     path("settings/", views.SettingsView.as_view(), name="me-settings"),
     path("security-events/", views.SecurityEventListView.as_view(), name="me-security-events"),
+    path("sessions/", views.SessionListView.as_view(), name="me-sessions"),
+    path("sessions/<uuid:session_id>/", views.SessionDetailView.as_view(), name="me-session"),
     path("delete/", views.AccountDeleteView.as_view(), name="me-delete"),
 ]
 

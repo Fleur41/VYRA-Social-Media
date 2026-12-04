@@ -48,6 +48,14 @@ class MarkAllReadView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def _session_id(request):
+    from apps.accounts.models import LoginSession
+    from apps.accounts.sessions import SESSION_CLAIM
+
+    sid = request.auth.get(SESSION_CLAIM) if request.auth is not None else None
+    return sid if sid and LoginSession.objects.filter(pk=sid, user=request.user).exists() else None
+
+
 @extend_schema(tags=["notifications"])
 class DeviceRegisterView(APIView):
     """Register this phone's FCM token. Re-registering a token moves it to the current user."""
@@ -61,6 +69,7 @@ class DeviceRegisterView(APIView):
             token=data["token"],
             defaults={
                 "user": request.user,
+                "session_id": _session_id(request),
                 "platform": data.get("platform", Device.Platform.ANDROID),
                 "app_version": data.get("app_version", ""),
                 "locale": data.get("locale", ""),

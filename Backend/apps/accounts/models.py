@@ -138,6 +138,32 @@ class UserSettings(models.Model):
         return f"Settings({self.user_id})"
 
 
+class LoginSession(TimeStampedModel):
+    """
+    One signed-in device: created at sign-in, carried in every token as the `sid` claim and
+    kept across refreshes. Listing these is "Where you're signed in"; revoking one signs that
+    device out (refresh fails at once, its access token within a minute or two).
+    """
+
+    class Platform(models.TextChoices):
+        ANDROID = "android", "Android"
+        IOS = "ios", "iOS"
+        WEB = "web", "Web"
+        OTHER = "other", "Other"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="login_sessions")
+    device_name = models.CharField(max_length=60, blank=True)  # from the X-Device-Name header, e.g. "Pixel 8"
+    platform = models.CharField(max_length=10, choices=Platform.choices, default=Platform.OTHER)
+    app_version = models.CharField(max_length=40, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)  # last seen; shown only to the owner
+    last_seen_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "revoked_at", "-last_seen_at"])]
+
+
 class SecurityEvent(TimeStampedModel):
     """Audit log of security-relevant account events. Never stores secrets."""
 
@@ -152,6 +178,8 @@ class SecurityEvent(TimeStampedModel):
         PASSWORD_RESET = "password_reset", "Password reset"
         PRIVACY_CHANGED = "privacy_changed", "Account privacy changed"
         DATA_EXPORT_REQUESTED = "data_export_requested", "Data export requested"
+        SESSION_REVOKED = "session_revoked", "Signed out a device"
+        EMAIL_VERIFIED = "email_verified", "Email verified"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
     event_type = models.CharField(max_length=40, choices=Type.choices)

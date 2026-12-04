@@ -74,6 +74,8 @@ LOCAL_APPS = [
     "apps.highlights",
     "apps.insights",
     "apps.activity",
+    "apps.legal",
+    "apps.support",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -235,6 +237,8 @@ REST_FRAMEWORK = {
         "lives": env("THROTTLE_LIVES", default="20/day"),
         "live_comments": env("THROTTLE_LIVE_COMMENTS", default="30/min"),
         "search": env("THROTTLE_SEARCH", default="120/min"),
+        "email_verify": env("THROTTLE_EMAIL_VERIFY", default="5/hour"),
+        "support": env("THROTTLE_SUPPORT", default="10/hour"),
         "views": env("THROTTLE_VIEWS", default="240/min"),
         "shares": env("THROTTLE_SHARES", default="60/min"),
     },
@@ -268,6 +272,8 @@ SPECTACULAR_SETTINGS = {
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
         "PostKindEnum": "apps.posts.models.Post.Kind",
         "FeedOrderEnum": "apps.accounts.models.UserSettings.FeedOrder",
+        "ProblemCategoryEnum": "apps.support.models.ProblemReport.Category",
+        "CategoryEnum": "apps.missions.models.MissionTemplate.Category",
         "AudienceEnum": "apps.accounts.models.UserSettings.Audience",
         "PostTagStatusEnum": "apps.tagging.models.PostTag.Status",
         "ConversationKindEnum": "apps.messaging.models.Conversation.Kind",
@@ -324,6 +330,14 @@ CELERY_BEAT_SCHEDULE = {
     "flush-expired-tokens-daily": {
         "task": "apps.accounts.tasks.flush_expired_tokens",
         "schedule": 60 * 60 * 24,
+    },
+    "purge-closed-problem-reports": {
+        "task": "apps.support.tasks.purge_closed_problem_reports",
+        "schedule": crontab(hour=4, minute=10),
+    },
+    "purge-old-sessions": {
+        "task": "apps.accounts.tasks.purge_old_sessions",
+        "schedule": crontab(hour=4, minute=0),
     },
     "purge-daily-usage": {
         "task": "apps.activity.tasks.purge_daily_usage",
@@ -443,6 +457,10 @@ LOGGING = {
 
 # Deep link / web URL the reset email points to; the app reads ?uid=&token=.
 PASSWORD_RESET_URL = env("PASSWORD_RESET_URL", default="vyra://auth/reset-password")
+# Where the email confirmation link points; the app (or the web page at /account/verify-email/) reads ?token=.
+EMAIL_VERIFY_URL = env("EMAIL_VERIFY_URL", default="vyra://auth/verify-email")
+EMAIL_VERIFY_DAYS = env.int("EMAIL_VERIFY_DAYS", default=3)
+SESSION_RETENTION_DAYS = env.int("SESSION_RETENTION_DAYS", default=30)  # signed-out/unused sessions are forgotten
 
 # ---------------------------------------------------------------------------
 # Translation provider (see apps/translation/providers/__init__.py)
@@ -575,6 +593,7 @@ init_sentry(
 # lifecycle rule and log retention (docs/OPERATIONS.md).
 # ---------------------------------------------------------------------------
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@vyra.local")
+SUPPORT_RETENTION_DAYS = env.int("SUPPORT_RETENTION_DAYS", default=365)  # closed problem reports
 BACKUP_RETENTION_DAYS = env.int("BACKUP_RETENTION_DAYS", default=35)
 LOG_RETENTION_DAYS = env.int("LOG_RETENTION_DAYS", default=30)
 WEB_DELETE_MAX_ATTEMPTS = env.int("WEB_DELETE_MAX_ATTEMPTS", default=5)  # per IP and per login, per 15 minutes

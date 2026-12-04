@@ -14,10 +14,12 @@ from apps.accounts import web as account_web
 from apps.activity import urls as activity_urls
 from apps.highlights import urls as highlights_urls
 from apps.interactions import urls as interactions_urls
+from apps.legal import urls as legal_urls
 from apps.posts import urls as posts_urls
 from apps.recommendations import urls as recommendations_urls
 from apps.social_graph import urls as social_graph_urls
 from apps.stories import urls as stories_urls
+from apps.support import urls as support_urls
 from apps.tagging import urls as tagging_urls
 from common import health
 from common.observability import metrics_view
@@ -41,6 +43,8 @@ me_scoped = (
     + recommendations_urls.me_urlpatterns
     + highlights_urls.me_urlpatterns
     + activity_urls.me_urlpatterns
+    + legal_urls.me_urlpatterns
+    + support_urls.me_urlpatterns
 )
 
 api_v1 = [
@@ -73,6 +77,8 @@ api_v1 = [
     path("", include("apps.recommendations.urls")),
     path("", include("apps.highlights.urls")),
     path("", include("apps.insights.urls")),
+    path("", include("apps.legal.urls")),
+    path("", include("apps.support.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
@@ -80,6 +86,7 @@ api_v1 = [
 urlpatterns = [
     path("metrics", metrics_view, name="metrics"),
     path("account/delete/", account_web.delete_account_page, name="web-account-delete"),
+    path("account/verify-email/", account_web.verify_email_page, name="web-verify-email"),
     path("admin/", admin.site.urls),
     path("api/v1/", include(api_v1)),
 ]

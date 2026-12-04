@@ -45,6 +45,10 @@ class Device(TimeStampedModel):
         WEB = "web", "Web"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices")
+    # The sign-in session that registered it: signing that device out removes it.
+    session = models.ForeignKey(
+        "accounts.LoginSession", null=True, blank=True, on_delete=models.SET_NULL, related_name="push_devices"
+    )
     token = models.CharField(max_length=512, unique=True)
     platform = models.CharField(max_length=10, choices=Platform.choices, default=Platform.ANDROID)
     app_version = models.CharField(max_length=40, blank=True)

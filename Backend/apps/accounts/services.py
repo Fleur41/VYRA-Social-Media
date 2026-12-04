@@ -34,10 +34,15 @@ def record_event(user, event_type, request=None):
     logger.info("security_event type=%s user=%s", event_type, user.pk)
 
 
-def issue_tokens(user):
+def issue_tokens(user, request=None, session=None):
+    """A token pair for a new sign-in session (or `session`, to keep the same device)."""
+    from . import sessions
+
+    session = session or sessions.start(user, request)
     refresh = RefreshToken.for_user(user)
-    # Copied into the access token too; checked by VyraJWTAuthentication.
+    # Both are copied into the access token too; checked by VyraJWTAuthentication.
     refresh[SESSION_VERSION_CLAIM] = user.session_version
+    refresh[sessions.SESSION_CLAIM] = str(session.pk)
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 
@@ -57,11 +62,17 @@ def register_user(*, username, email, password, display_name="", birth_date=None
     )
     UserSettings.objects.create(user=user)
     record_event(user, SecurityEvent.Type.REGISTER, request)
+    from . import verification
+
+    verification.send(user)
     return user
 
 
 def revoke_all_sessions(user):
     """Blacklist every refresh token and invalidate already-issued access tokens."""
+    from . import sessions
+
+    sessions.revoke_all(user)
     for token in OutstandingToken.objects.filter(user=user):
         BlacklistedToken.objects.get_or_create(token=token)
     # Signed-out phones must stop receiving pushes.

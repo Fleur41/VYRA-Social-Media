@@ -589,6 +589,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/IdeasResult'
           description: ''
+  /api/v1/auth/email/verify/:
+    post:
+      operationId: auth_email_verify_create
+      description: Email a confirmation link (also sent at sign-up). 204 if already
+        verified.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          description: No response body
+        '204':
+          description: No response body
+  /api/v1/auth/email/verify/confirm/:
+    post:
+      operationId: auth_email_verify_confirm_create
+      description: Confirm with the token from the link (the app opens EMAIL_VERIFY_URL?token=...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerifyConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailVerifyConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailVerifyConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
@@ -2810,6 +2847,24 @@ paths:
                 items:
                   $ref: '#/components/schemas/Language'
           description: ''
+  /api/v1/legal/:
+    get:
+      operationId: legal_list
+      description: Current Terms, Privacy Policy and Community Guidelines (for the
+        sign-up screen and Settings).
+      tags:
+      - legal
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LegalDocument'
+          description: ''
   /api/v1/live-comments/{comment_id}/:
     delete:
       operationId: live_comments_destroy
@@ -3715,6 +3770,49 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/me/legal/:
+    get:
+      operationId: me_legal_retrieve
+      description: What you've accepted and what's waiting. When `acceptance_required`,
+        show the accept screen.
+      tags:
+      - legal
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyLegalStatus'
+          description: ''
+  /api/v1/me/legal/accept/:
+    post:
+      operationId: me_legal_accept_create
+      description: Accept current document versions (after an update).
+      tags:
+      - legal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyLegalStatus'
+          description: ''
   /api/v1/me/missions/:
     get:
       operationId: me_missions_list
@@ -4065,6 +4163,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSavedOpportunityList'
           description: ''
+  /api/v1/me/problems/:
+    get:
+      operationId: me_problems_list
+      description: Your problem reports and the team's replies, newest first.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - support
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProblemReportList'
+          description: ''
   /api/v1/me/recommendations/:
     get:
       operationId: me_recommendations_retrieve
@@ -4191,6 +4317,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSecurityEventList'
           description: ''
+  /api/v1/me/sessions/:
+    get:
+      operationId: me_sessions_list
+      description: Devices signed in to your account, most recently used first. Name
+        devices with the X-Device-Name header.
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoginSession'
+          description: ''
+  /api/v1/me/sessions/{session_id}/:
+    delete:
+      operationId: me_sessions_destroy
+      description: Sign one device out. Refresh stops at once; its access token stops
+        within a minute or two.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/settings/:
     get:
       operationId: me_settings_retrieve
@@ -4715,6 +4878,7 @@ paths:
           - community_post
           - live
           - live_comment
+          - message
           - opportunity
           - post
           - user
@@ -6438,6 +6602,31 @@ paths:
                 items:
                   $ref: '#/components/schemas/TrayEntry'
           description: ''
+  /api/v1/support/problems/:
+    post:
+      operationId: support_problems_create
+      description: Report a problem to the VYRA team (abuse goes to reports/ instead).
+        Screenshot optional, EXIF removed.
+      tags:
+      - support
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProblemReportCreateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProblemReportCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemReport'
+          description: ''
   /api/v1/translate/:
     post:
       operationId: translate_create
@@ -6964,6 +7153,18 @@ paths:
           description: ''
 components:
   schemas:
+    AcceptRequest:
+      type: object
+      properties:
+        document_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 1
+      required:
+      - document_ids
     AccountDeleteRequest:
       type: object
       properties:
@@ -8195,7 +8396,7 @@ components:
           format: uuid
           readOnly: true
         platform:
-          $ref: '#/components/schemas/PlatformEnum'
+          $ref: '#/components/schemas/DevicePlatformEnum'
         app_version:
           type: string
           maxLength: 40
@@ -8214,6 +8415,16 @@ components:
       - created_at
       - id
       - last_seen_at
+    DevicePlatformEnum:
+      enum:
+      - android
+      - ios
+      - web
+      type: string
+      description: |-
+        * `android` - Android
+        * `ios` - iOS
+        * `web` - Web
     DeviceRequest:
       type: object
       properties:
@@ -8223,7 +8434,7 @@ components:
           minLength: 1
           maxLength: 512
         platform:
-          $ref: '#/components/schemas/PlatformEnum'
+          $ref: '#/components/schemas/DevicePlatformEnum'
         app_version:
           type: string
           maxLength: 40
@@ -8342,6 +8553,15 @@ components:
       required:
       - since
       - user
+    EmailVerifyConfirmRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - token
     EmojiRequest:
       type: object
       properties:
@@ -8749,6 +8969,59 @@ components:
         * `hi` - हिन्दी
         * `pt` - Português
         * `zh-hans` - 中文
+    LegalDocument:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LegalDocumentKindEnum'
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+          description: e.g. "2026-12-01"
+        title:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        summary_of_changes:
+          type: string
+          readOnly: true
+          description: Shown when people are asked to accept again
+        requires_acceptance:
+          type: boolean
+          readOnly: true
+          description: Off for informational updates people don't need to accept
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - kind
+      - published_at
+      - requires_acceptance
+      - summary_of_changes
+      - title
+      - url
+      - version
+    LegalDocumentKindEnum:
+      enum:
+      - terms
+      - privacy
+      - community_guidelines
+      type: string
+      description: |-
+        * `terms` - Terms of Service
+        * `privacy` - Privacy Policy
+        * `community_guidelines` - Community Guidelines
     LikeState:
       type: object
       properties:
@@ -8980,6 +9253,60 @@ components:
       required:
       - login
       - password
+    LoginSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        device_name:
+          type: string
+          readOnly: true
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/LoginSessionPlatformEnum'
+          readOnly: true
+        app_version:
+          type: string
+          readOnly: true
+        ip_address:
+          type: string
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_current:
+          type: boolean
+          readOnly: true
+          description: The device making this request
+      required:
+      - app_version
+      - created_at
+      - device_name
+      - id
+      - ip_address
+      - is_current
+      - last_seen_at
+      - platform
+    LoginSessionPlatformEnum:
+      enum:
+      - android
+      - ios
+      - web
+      - other
+      type: string
+      description: |-
+        * `android` - Android
+        * `ios` - iOS
+        * `web` - Web
+        * `other` - Other
     Me:
       type: object
       properties:
@@ -9595,6 +9922,24 @@ components:
       - reversed_at
       - target_id
       - target_type
+    MyLegalStatus:
+      type: object
+      properties:
+        acceptance_required:
+          type: boolean
+          description: Show the accept screen before anything else
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocument'
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocument'
+      required:
+      - acceptance_required
+      - current
+      - pending
     MyResponse:
       type: object
       properties:
@@ -10562,6 +10907,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Post'
+    PaginatedProblemReportList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProblemReport'
     PaginatedQueueItemList:
       type: object
       required:
@@ -11154,16 +11518,6 @@ components:
       - user
       - x
       - y
-    PlatformEnum:
-      enum:
-      - android
-      - ios
-      - web
-      type: string
-      description: |-
-        * `android` - Android
-        * `ios` - iOS
-        * `web` - Web
     Post:
       type: object
       properties:
@@ -11502,6 +11856,113 @@ components:
         * `public` - Public
         * `followers` - Followers
         * `close_friends` - Close friends
+    ProblemCategoryEnum:
+      enum:
+      - bug
+      - account
+      - privacy
+      - feedback
+      - other
+      type: string
+      description: |-
+        * `bug` - Something isn't working
+        * `account` - Account or sign-in
+        * `privacy` - Privacy or data
+        * `feedback` - Idea or feedback
+        * `other` - Something else
+    ProblemReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/ProblemCategoryEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        screenshot_url:
+          type: string
+          format: uri
+          readOnly: true
+        app_version:
+          type: string
+          readOnly: true
+        device_model:
+          type: string
+          readOnly: true
+        os_version:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProblemReportStatusEnum'
+          readOnly: true
+        reply:
+          type: string
+          readOnly: true
+          description: Shown to the person in the app
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - app_version
+      - category
+      - closed_at
+      - created_at
+      - description
+      - device_model
+      - id
+      - os_version
+      - reply
+      - screenshot_url
+      - status
+    ProblemReportCreateRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ProblemCategoryEnum'
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        screenshot:
+          type: string
+          format: binary
+        app_version:
+          type: string
+          default: ''
+          maxLength: 40
+        device_model:
+          type: string
+          default: ''
+          maxLength: 80
+        os_version:
+          type: string
+          default: ''
+          maxLength: 40
+      required:
+      - category
+      - description
+    ProblemReportStatusEnum:
+      enum:
+      - open
+      - in_progress
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `in_progress` - In progress
+        * `closed` - Closed
     ProcessingStatusEnum:
       enum:
       - pending
@@ -12249,7 +12710,12 @@ components:
           type: string
           format: date
           description: Used only for age rules; never shown to others.
+        accept_terms:
+          type: boolean
+          description: 'Must be true: agrees to the current Terms, Privacy Policy
+            and Community Guidelines (GET legal/)'
       required:
+      - accept_terms
       - birth_date
       - email
       - password
@@ -12388,6 +12854,7 @@ components:
       - live_comment
       - opportunity
       - auri_message
+      - message
       type: string
       description: |-
         * `post` - post
@@ -12400,6 +12867,7 @@ components:
         * `live_comment` - live_comment
         * `opportunity` - opportunity
         * `auri_message` - auri_message
+        * `message` - message
     ReportReasonEnum:
       enum:
       - spam
@@ -12450,6 +12918,7 @@ components:
       - live_comment
       - opportunity
       - auri_message
+      - message
       type: string
       description: |-
         * `post` - Post
@@ -12462,6 +12931,7 @@ components:
         * `live_comment` - Live chat message
         * `opportunity` - Opportunity
         * `auri_message` - AURI reply
+        * `message` - Direct message
     ReportedUser:
       type: object
       description: Compact user shape embedded in posts, comments, notifications and

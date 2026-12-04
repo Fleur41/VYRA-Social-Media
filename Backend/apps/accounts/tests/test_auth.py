@@ -20,6 +20,7 @@ def register(client, username="simon_muriithi", email="simon@example.com", passw
             "password": password,
             "display_name": "Simon",
             "birth_date": "1995-04-12",
+            "accept_terms": True,
         },
     )
 

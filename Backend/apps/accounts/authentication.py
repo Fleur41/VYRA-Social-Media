@@ -12,7 +12,12 @@ class VyraJWTAuthentication(JWTAuthentication):
     """
 
     def get_user(self, validated_token):
+        from .sessions import SESSION_CLAIM, is_revoked
+
         user = super().get_user(validated_token)
         if validated_token.get(SESSION_VERSION_CLAIM) != user.session_version:
+            raise AuthenticationFailed("Session has been revoked.", code="session_revoked")
+        sid = validated_token.get(SESSION_CLAIM)
+        if sid and is_revoked(sid):  # this one device was signed out
             raise AuthenticationFailed("Session has been revoked.", code="session_revoked")
         return user

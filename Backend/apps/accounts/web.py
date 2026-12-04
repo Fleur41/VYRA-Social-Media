@@ -97,3 +97,18 @@ def delete_account_page(request):
     delete_account(user)
     logger.info("account_deleted_via_web")
     return render(request, "accounts/web/delete_account_done.html", _context(None))
+
+
+@never_cache
+@csp_override(PAGE_CSP)
+@require_http_methods(["GET", "POST"])
+def verify_email_page(request):
+    """For links opened on a computer: a button (POST) confirms, so link scanners can't do it for you."""
+    from .verification import confirm
+
+    token = request.GET.get("token", "") if request.method == "GET" else request.POST.get("token", "")
+    if request.method == "GET":
+        return render(request, "accounts/web/verify_email.html", {"token": token, "done": False})
+    user = confirm(token, request) if token else None
+    status = 200 if user else 400
+    return render(request, "accounts/web/verify_email.html", {"done": bool(user), "failed": not user}, status=status)
