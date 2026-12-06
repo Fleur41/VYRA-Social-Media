@@ -5,6 +5,7 @@ from django.db.models import F
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
+from apps.antispam.checks import screen
 from common.exceptions import Conflict
 
 from .models import Community, CommunityComment, CommunityPost, Membership, ModLogEntry
@@ -241,12 +242,14 @@ def _require_participant(user, community):
 
 def create_post(user, community, *, body, link_url=""):
     _require_participant(user, community)
+    screen(user, f"{body}\n{link_url}", "community_post")
     return CommunityPost.objects.create(community=community, author=user, body=body, link_url=link_url)
 
 
 def update_post(user, post, **fields):
     if post.author_id != user.pk:
         raise PermissionDenied("You can only edit your own posts.")
+    screen(user, f"{fields.get('body', '')}\n{fields.get('link_url', '')}".strip(), "community_post")
     for name, value in fields.items():
         setattr(post, name, value)
     post.edited_at = timezone.now()
@@ -294,6 +297,7 @@ def set_pinned(actor, post, pinned):
 @transaction.atomic
 def add_comment(user, post, body):
     _require_participant(user, post.community)
+    screen(user, body, "community_comment")
     comment = CommunityComment.objects.create(post=post, author=user, body=body)
     CommunityPost.objects.filter(pk=post.pk).update(comment_count=F("comment_count") + 1)
     if post.author_id and post.removed_at is None:

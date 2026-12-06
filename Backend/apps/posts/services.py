@@ -80,6 +80,9 @@ def _sync_people(post, tags=None):
 
 @transaction.atomic
 def create_post(*, author, caption="", media_ids=(), tags=None, **fields):
+    from apps.antispam.checks import screen
+
+    screen(author, caption, "post")
     media_ids = list(dict.fromkeys(media_ids))  # de-duplicate, keep order
     media = list(PostMedia.objects.select_for_update().filter(id__in=media_ids, owner=author, post__isnull=True))
     if len(media) != len(media_ids):
@@ -100,6 +103,10 @@ def create_post(*, author, caption="", media_ids=(), tags=None, **fields):
 @transaction.atomic
 def update_post(post, *, tags=None, **fields):
     caption_changed = "caption" in fields and fields["caption"] != post.caption
+    if caption_changed:
+        from apps.antispam.checks import screen
+
+        screen(post.author, fields["caption"], "post")
     audience_changed = "visibility" in fields and fields["visibility"] != post.visibility
     for key, value in fields.items():
         setattr(post, key, value)

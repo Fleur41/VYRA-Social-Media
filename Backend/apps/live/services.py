@@ -174,6 +174,9 @@ def post_comment(user, session, body):
         raise Conflict("Chat opens when the live starts.")
     if not session.chat_enabled:
         raise PermissionDenied("The host turned chat off.")
+    from apps.antispam.checks import screen
+
+    screen(user, body, "live_comment")
     comment = LiveComment.objects.create(session=session, author=user, body=body)
     events.comment_posted(comment)
     return comment

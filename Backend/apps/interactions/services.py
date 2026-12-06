@@ -34,6 +34,9 @@ def unlike(user, post):
 
 @transaction.atomic
 def add_comment(*, user, post, body, parent=None):
+    from apps.antispam.checks import screen
+
+    screen(user, body, "comment")
     if not post.comments_enabled:
         raise PermissionDenied("Comments are turned off for this post.")
     if parent is not None:
@@ -83,6 +86,9 @@ def _sync_mentions(comment):
 
 @transaction.atomic
 def edit_comment(comment, body):
+    from apps.antispam.checks import screen
+
+    screen(comment.author, body, "comment")
     comment.body = body
     comment.edited_at = timezone.now()
     comment.save(update_fields=["body", "edited_at", "updated_at"])

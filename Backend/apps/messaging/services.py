@@ -322,6 +322,9 @@ def send_message(
                 raise ValidationError({"client_id": ["This client_id was used in another conversation."]})
             return existing, False
     _check_can_send(membership)
+    from apps.antispam.checks import screen
+
+    screen(sender, body, "message")
 
     body = (body or "").strip()
     attachment = shared_post = reply_to = None

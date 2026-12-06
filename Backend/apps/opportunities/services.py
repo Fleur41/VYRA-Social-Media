@@ -37,6 +37,9 @@ def _after_screen(opp, flagged):
 def create_opportunity(organizer, *, community=None, **fields):
     if community is not None and not is_active_member(organizer, community):
         raise PermissionDenied("Join this community before posting opportunities in it.")
+    from apps.antispam.checks import screen
+
+    screen(organizer, f"{fields.get('title', '')}\n{fields.get('description', '')}", "opportunity")
     opp = Opportunity(organizer=organizer, community=community, **fields)
     flagged = _screen(opp)
     opp.save()
