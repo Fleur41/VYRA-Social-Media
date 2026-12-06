@@ -301,6 +301,12 @@ The full diagram is in the [root README](../../README.md#architecture).
 - A stopped write gets 400 `looks_like_spam` with a plain reason. A `SpamSignal` row records who, where and which rule, never the text, and is deleted after 90 days. The request's transaction rolls back, so the middleware writes the signal after the view returns. Five stops in 24 hours files one automatic `spam` report on the account for moderators.
 - Rules over a classifier: they're predictable, explainable to the person, and cost nothing to run. A toxicity or spam classifier can be added behind the same function when moderation load justifies it.
 
+## ADR-046: Product decisions: no crossposting, no AURI premium tier, deleted senders' messages keep their text
+Decided by the product owner on 2026-12-06.
+- **No crossposting at launch.** Settings won't have a crossposting section, and the app ships without it. Each outside platform needs its own developer account, app review, tokens to store and upkeep. People share posts through the phone's share sheet (`POST_SHARE_URL`, share counts in ADR-036). Revisit if users ask for it.
+- **The AURI crown is AURI's brand mark, not a premium tier.** AURI is free for adults within the daily limits (`AURI_DAILY_REQUESTS`, `AURI_DAILY_TOKENS`, the global cap), which already keep costs bounded. There's no subscription, entitlement or billing code. A paid tier would need Google Play Billing and real prices, and would be decided separately.
+- **Messages from a deleted account keep their text** in the recipients' chats, with `sender: null` (the app shows "Deleted account"); attachments are deleted with the account. The conversation belongs to the recipients too, and this matches common messaging apps. The deletion page and privacy policy say so, and `test_messages_from_a_deleted_account_keep_their_text_without_attachments` holds it in place.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

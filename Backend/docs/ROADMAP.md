@@ -14,8 +14,9 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 - **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
   device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
   deliberate decision.
-- **Decisions waiting on the product owner:** keep crossposting in settings? Is the AURI crown a
-  premium tier? Should messages from deleted accounts keep their text?
+- ✅ **Product decisions** (2026-12-06, ADR-046): no crossposting at launch (the share sheet covers
+  sharing); the AURI crown is the brand mark, not a premium tier; messages from deleted accounts keep
+  their text, shown as from a deleted account.
 - **Launch checklist:** `DEPLOYMENT.md` "Before the first public launch" and the Play submission list
   in `PLAY_DATA_SAFETY.md`.
 

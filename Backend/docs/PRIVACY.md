@@ -21,7 +21,7 @@
 | Data export ("Download your data"): password re-entry, a ZIP built in the background, a signed short-lived link, deleted after 7 days or when the account is deleted | ✅ |
 | Exports leave out other people's messages, internal moderation notes, reporters and device push tokens | ✅ |
 | Account deletion on the web without the app (`/account/delete/`), with what's kept and for how long stated on the page | ✅ |
-| Messages a deleted account sent stay in recipients' chats (sender shown as deleted); attachments are removed | ⚠️ policy decision |
+| Messages a deleted account sent stay in recipients' chats (sender shown as deleted); attachments are removed. Stated on the deletion page; must also be in the privacy policy | ✅ decided (ADR-046) |
 | Account deletion repairs counters on other people's content and hands community ownership to the next most senior member | ✅ |
 | Malware scanning of uploads | ⏳ needs a provider |
 | Moderation appeals: one per decision within 30 days, reviewed by a different moderator; suspended people can appeal without signing in | ✅ |
