@@ -96,7 +96,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 419 tests passing (SQLite; PostgreSQL 17 run pending)
+- 420 tests passing on PostgreSQL 17 (419 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
