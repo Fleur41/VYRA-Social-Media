@@ -267,3 +267,23 @@ def test_inbox_preview_respects_hidden_and_cleared_messages(make_user, client_fo
     assert inbox(k)[0]["last_message"] is None  # cleared chat: no preview
     send(d, conv["id"], "third")
     assert inbox(k)[0]["last_message"]["body"] == "third"
+
+
+def test_messages_from_a_deleted_account_keep_their_text_without_attachments(make_user, client_for, image_file):
+    """Product decision (ADR-046): recipients keep the text; the sender is null, attachments go."""
+    from apps.accounts.services import delete_account
+
+    leaver, friend = make_user("leaver"), make_user("friend")
+    client_for(friend).post("/api/v1/users/leaver/follow/")
+    conv = dm(client_for(leaver), "friend")
+    assert send(client_for(leaver), conv["id"], "Meet at 6?").status_code == 201
+    att = client_for(leaver).post("/api/v1/messages/attachments/", {"file": image_file()}, format="multipart").json()
+    assert send(client_for(leaver), conv["id"], "", attachment_id=att["id"]).status_code == 201
+
+    delete_account(leaver)
+
+    msgs = client_for(friend).get(f"/api/v1/conversations/{conv['id']}/messages/").json()["results"]
+    by_body = {m["body"]: m for m in msgs}
+    assert by_body["Meet at 6?"]["sender"] is None
+    assert not Attachment.objects.filter(pk=att["id"]).exists()
+    assert all(m["sender"] is None for m in msgs)
