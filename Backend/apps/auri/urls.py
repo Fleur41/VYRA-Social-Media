@@ -34,5 +34,6 @@ urlpatterns = [
     path("auri/actions/<uuid:action_id>/cancel/", views.ActionCancelView.as_view(), name="auri-action-cancel"),
     path("auri/tools/captions/", long_running(views.CaptionToolView.as_view()), name="auri-captions"),
     path("auri/tools/ideas/", long_running(views.IdeasToolView.as_view()), name="auri-ideas"),
+    path("auri/tools/alt-text/", long_running(views.AltTextToolView.as_view()), name="auri-alt-text"),
     path("posts/<uuid:post_id>/why/", views.WhyThisPostView.as_view(), name="post-why"),
 ]

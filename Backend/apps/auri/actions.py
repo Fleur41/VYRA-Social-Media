@@ -71,17 +71,51 @@ def _join_mission(user, p):
     return {"enrollment_id": str(enrollment.pk)}
 
 
+def _join_community(user, p):
+    from apps.communities.selectors import get_community
+    from apps.communities.services import join
+
+    membership = join(user, get_community(user, p["slug"]))
+    return {"slug": p["slug"], "status": membership.status}
+
+
+def _respond_opportunity(user, p):
+    from apps.opportunities.selectors import get_opportunity
+    from apps.opportunities.services import respond
+
+    response = respond(user, get_opportunity(user, p["opportunity_id"]), p.get("message", ""))
+    return {"opportunity_id": p["opportunity_id"], "response_id": str(response.pk)}
+
+
+def _share_post(user, p):
+    from apps.messaging.selectors import get_membership
+    from apps.messaging.services import send_message, start_direct
+
+    conversation = start_direct(user, _target(p["username"]))
+    message, _ = send_message(
+        membership=get_membership(user, conversation.pk), body=p.get("body", ""), shared_post_id=p["post_id"]
+    )
+    return {"conversation_id": str(conversation.pk), "message_id": str(message.pk)}
+
+
 EXECUTE = {
     AuriAction.Kind.CREATE_POST: _create_post,
     AuriAction.Kind.SEND_MESSAGE: _send_message,
     AuriAction.Kind.FOLLOW_USER: _follow,
     AuriAction.Kind.JOIN_MISSION: _join_mission,
+    AuriAction.Kind.JOIN_COMMUNITY: _join_community,
+    AuriAction.Kind.RESPOND_OPPORTUNITY: _respond_opportunity,
+    AuriAction.Kind.SHARE_POST: _share_post,
 }
 
 EDITABLE = {
     AuriAction.Kind.CREATE_POST: {"caption": 2200, "visibility": None},
     AuriAction.Kind.SEND_MESSAGE: {"body": 1000},
+    AuriAction.Kind.RESPOND_OPPORTUNITY: {"message": 1000},
+    AuriAction.Kind.SHARE_POST: {"body": 1000},
 }
+# Optional text: a response note or a message alongside a shared post may be left empty.
+MAY_BE_EMPTY = {(AuriAction.Kind.RESPOND_OPPORTUNITY, "message"), (AuriAction.Kind.SHARE_POST, "body")}
 
 
 @transaction.atomic
@@ -95,7 +129,7 @@ def edit(user, action_id, changes):
     if unknown or not changes:
         raise ValidationError({"detail": f"Editable fields: {sorted(allowed) or 'none'}."})
     for key, value in changes.items():
-        if not isinstance(value, str) or not value.strip():
+        if not isinstance(value, str) or (not value.strip() and (action.kind, key) not in MAY_BE_EMPTY):
             raise ValidationError({key: ["Can't be empty."]})
         if key == "visibility" and value not in ("public", "followers", "close_friends"):
             raise ValidationError({key: ["Invalid visibility."]})

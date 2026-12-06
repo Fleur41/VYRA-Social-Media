@@ -86,8 +86,10 @@ class FakeAIProvider(AIProvider):
             text=reply, tool_calls=calls, stop_reason=stop, usage=usage, model=self.model, assistant_content=content
         )
 
-    async def structured(self, *, system, prompt, schema):
+    async def structured(self, *, system, prompt, schema, images=None):
         props = schema.get("properties", {})
+        if "alt_text" in props:
+            return {"alt_text": f"{PREFIX}a photo ({len(images or [])} image seen)"}, Usage(40, 20)
         if "captions" in props:
             return {"captions": [f"{PREFIX}caption {i}" for i in range(1, 4)], "hashtags": ["vyra", "demo"]}, Usage(
                 30, 30

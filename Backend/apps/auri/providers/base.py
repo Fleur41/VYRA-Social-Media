@@ -61,8 +61,13 @@ class AIProvider:
     ) -> ProviderTurn:
         raise NotImplementedError
 
-    async def structured(self, *, system: str, prompt: str, schema: dict) -> tuple[dict, Usage]:
-        """One-shot JSON output that matches `schema` (captions, ideas...)."""
+    async def structured(
+        self, *, system: str, prompt: str, schema: dict, images: list[tuple[str, bytes]] | None = None
+    ) -> tuple[dict, Usage]:
+        """
+        One-shot JSON output that matches `schema` (captions, ideas, alt text...). `images` are
+        (media type, bytes) pairs sent with the prompt, only for features the user asked for.
+        """
         raise NotImplementedError
 
     def tool_result_message(self, results: list[tuple[str, str, bool]]) -> dict:

@@ -43,6 +43,18 @@ TOOLS = [
         "input_schema": _schema({}, []),
     },
     {
+        "name": "search_communities",
+        "description": "Find communities the user can see by keyword or topic, for community suggestions. "
+        "Returns up to 5 with member counts and whether the user is already in them.",
+        "input_schema": _schema({"query": {"type": "string", "description": "Keyword or topic"}}, ["query"]),
+    },
+    {
+        "name": "search_opportunities",
+        "description": "Find open collaborations, projects, learning events, creator partnerships and volunteering "
+        "the user can see (never jobs). Returns up to 5 with provenance and deadlines.",
+        "input_schema": _schema({"query": {"type": "string", "description": "Keyword or topic"}}, ["query"]),
+    },
+    {
         "name": "propose_post",
         "description": "Draft a text post for the user to review. Does NOT publish anything.",
         "input_schema": _schema(
@@ -70,6 +82,35 @@ TOOLS = [
         "name": "propose_mission",
         "description": "Suggest starting an AURI Mission by slug; the user must confirm. Does NOT enroll.",
         "input_schema": _schema({"slug": {"type": "string"}}, ["slug"]),
+    },
+    {
+        "name": "propose_join_community",
+        "description": "Suggest joining a community by slug; the user must confirm. Does NOT join.",
+        "input_schema": _schema({"slug": {"type": "string"}}, ["slug"]),
+    },
+    {
+        "name": "propose_opportunity_response",
+        "description": "Draft a response to an open opportunity for the user to review. Does NOT send it.",
+        "input_schema": _schema(
+            {
+                "opportunity_id": {"type": "string"},
+                "message": {"type": "string", "description": "Up to 1000 characters"},
+            },
+            ["opportunity_id", "message"],
+        ),
+    },
+    {
+        "name": "propose_share_post",
+        "description": "Suggest sharing a post with someone in a direct message; the user must confirm. "
+        "Does NOT send anything. The original author stays credited.",
+        "input_schema": _schema(
+            {
+                "post_id": {"type": "string"},
+                "username": {"type": "string"},
+                "note": {"type": "string", "description": "Optional message, up to 1000 characters; may be empty"},
+            },
+            ["post_id", "username", "note"],
+        ),
     },
 ]
 TOOL_NAMES = {t["name"] for t in TOOLS}
@@ -198,6 +239,66 @@ def trending_topics(ctx):
     }
 
 
+def _uuid(value, label):
+    import uuid
+
+    try:
+        return uuid.UUID(str(value))
+    except ValueError:
+        raise ToolError(f"Unknown {label}.") from None
+
+
+def search_communities(ctx, query):
+    from apps.communities.selectors import communities_for, search
+
+    q = query.strip().lstrip("#")[:100]
+    if not q:
+        raise ToolError("Empty query.")
+    found = search(communities_for(ctx["user"]), q=q).order_by("-member_count")[:5]
+    if not found:
+        found = search(communities_for(ctx["user"]), topic=q.lower()).order_by("-member_count")[:5]
+    return {
+        "results": [
+            {
+                "slug": c.slug,
+                "name": _untrusted(c.name),
+                "description": _untrusted(c.description[:200]),
+                "topics": c.topics,
+                "members": c.member_count,
+                "private": c.visibility != "public",
+                "your_status": c.viewer_status or "not_a_member",
+            }
+            for c in found
+        ]
+    }
+
+
+def search_opportunities(ctx, query):
+    from apps.opportunities.selectors import filter_listings, visible_opportunities
+
+    q = query.strip()[:100]
+    if not q:
+        raise ToolError("Empty query.")
+    found = filter_listings(visible_opportunities(ctx["user"]), {"q": q}).order_by("-created_at")[:5]
+    return {
+        "results": [
+            {
+                "opportunity_id": str(o.pk),
+                "kind": o.kind,
+                "title": _untrusted(o.title),
+                "description": _untrusted(o.description[:280]),
+                "organizer": f"@{o.organizer.username}",
+                "community": o.community.slug if o.community_id else None,
+                "location_type": o.location_type,
+                "apply_by": o.apply_by.isoformat() if o.apply_by else None,
+                "already_responded": o.viewer_responded,
+            }
+            for o in found
+        ],
+        "note": "Listings are posted by members, not VYRA. Never promise the user a role or payment.",
+    }
+
+
 def get_my_profile(ctx):
     from apps.posts.models import Post
     from apps.social_graph.models import Follow
@@ -248,6 +349,59 @@ def propose_mission(ctx, slug):
     return _propose(ctx, AuriAction.Kind.JOIN_MISSION, {"slug": slug}, f"Start mission: {template.title}")
 
 
+def propose_join_community(ctx, slug):
+    from apps.communities.selectors import communities_for
+
+    community = communities_for(ctx["user"]).filter(slug=slug.strip().lower()).first()
+    if community is None:
+        raise ToolError("Unknown community. Use search_communities for valid slugs.")
+    if community.viewer_status in ("active", "pending"):
+        raise ToolError("The user is already a member or has asked to join.")
+    if community.viewer_status == "banned":
+        raise ToolError("The user can't join this community.")
+    verb = "Ask to join" if community.visibility != "public" else "Join"
+    return _propose(ctx, AuriAction.Kind.JOIN_COMMUNITY, {"slug": community.slug}, f"{verb} {community.name}")
+
+
+def propose_opportunity_response(ctx, opportunity_id, message):
+    from apps.opportunities.selectors import visible_opportunities
+
+    message = message.strip()
+    if len(message) > 1000:
+        raise ToolError("Message must be at most 1000 characters.")
+    opp = visible_opportunities(ctx["user"]).filter(pk=_uuid(opportunity_id, "opportunity")).first()
+    if opp is None or opp.status != "open":
+        raise ToolError("This opportunity isn't open. Use search_opportunities.")
+    if opp.organizer_id == ctx["user"].pk:
+        raise ToolError("This is the user's own listing.")
+    if opp.viewer_responded:
+        raise ToolError("The user already responded to this listing.")
+    return _propose(
+        ctx,
+        AuriAction.Kind.RESPOND_OPPORTUNITY,
+        {"opportunity_id": str(opp.pk), "message": message},
+        f"Respond to: {opp.title[:80]}",
+    )
+
+
+def propose_share_post(ctx, post_id, username, note):
+    from apps.posts.selectors import get_visible_post_or_none
+
+    note = note.strip()
+    if len(note) > 1000:
+        raise ToolError("Note must be at most 1000 characters.")
+    post = get_visible_post_or_none(ctx["user"], _uuid(post_id, "post"))
+    if post is None:
+        raise ToolError("Post not found.")
+    target = _find_user(ctx["user"], username)
+    return _propose(
+        ctx,
+        AuriAction.Kind.SHARE_POST,
+        {"post_id": str(post.pk), "username": target.username, "body": note},
+        f"Share @{post.author.username}'s post with @{target.username}",
+    )
+
+
 EXECUTORS = {
     "search_public_posts": search_public_posts,
     "trending_topics": trending_topics,
@@ -257,6 +411,11 @@ EXECUTORS = {
     "propose_message": propose_message,
     "propose_follow": propose_follow,
     "propose_mission": propose_mission,
+    "search_communities": search_communities,
+    "search_opportunities": search_opportunities,
+    "propose_join_community": propose_join_community,
+    "propose_opportunity_response": propose_opportunity_response,
+    "propose_share_post": propose_share_post,
 }
 
 

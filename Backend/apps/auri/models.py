@@ -63,6 +63,9 @@ class AuriAction(TimeStampedModel):
         SEND_MESSAGE = "send_message", "Send a message"
         FOLLOW_USER = "follow_user", "Follow an account"
         JOIN_MISSION = "join_mission", "Start a mission"
+        JOIN_COMMUNITY = "join_community", "Join a community"
+        RESPOND_OPPORTUNITY = "respond_opportunity", "Respond to an opportunity"
+        SHARE_POST = "share_post", "Share a post in a message"
 
     class Status(models.TextChoices):
         PROPOSED = "proposed", "Waiting for confirmation"

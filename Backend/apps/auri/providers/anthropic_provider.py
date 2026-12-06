@@ -99,12 +99,23 @@ class AnthropicProvider(AIProvider):
             refusal_category=getattr(stop_details, "category", None) if stop_details else None,
         )
 
-    async def structured(self, *, system, prompt, schema):
+    async def structured(self, *, system, prompt, schema, images=None):
+        content = prompt
+        if images:
+            import base64
+
+            content = [
+                {
+                    "type": "image",
+                    "source": {"type": "base64", "media_type": media_type, "data": base64.b64encode(data).decode()},
+                }
+                for media_type, data in images
+            ] + [{"type": "text", "text": prompt}]
         try:
             message = await self.client.beta.messages.create(
                 **self._request(
                     system=system,
-                    messages=[{"role": "user", "content": prompt}],
+                    messages=[{"role": "user", "content": content}],
                     output_config={"effort": settings.AURI_EFFORT, "format": {"type": "json_schema", "schema": schema}},
                 )
             )

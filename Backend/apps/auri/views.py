@@ -20,10 +20,12 @@ from . import actions as action_service
 from . import quotas
 from .models import AuriAction, AuriMessage, AuriSession
 from .orchestrator import AuriAgeRestricted, AuriDisabled, run_turn
-from .prompts import CAPTIONS_SYSTEM, IDEAS_SYSTEM, user_context
+from .prompts import ALT_TEXT_SYSTEM, CAPTIONS_SYSTEM, IDEAS_SYSTEM, user_context
 from .providers import AIFailed, AIUnavailable, get_provider
 from .serializers import (
     ActionEditSerializer,
+    AltTextRequestSerializer,
+    AltTextResultSerializer,
     AuriActionSerializer,
     AuriFeedbackSerializer,
     AuriMessageSerializer,
@@ -398,11 +400,11 @@ class ContextView(APIView):
         )
 
 
-def _structured(request, system, prompt, schema):
+def _structured(request, system, prompt, schema, images=None):
     _preflight(request.user, count=True)
     provider = get_provider()
     try:
-        data, usage = async_to_sync(provider.structured)(system=system, prompt=prompt, schema=schema)
+        data, usage = async_to_sync(provider.structured)(system=system, prompt=prompt, schema=schema, images=images)
     except AIUnavailable as exc:
         raise AuriUnavailableError() from exc
     except AIFailed as exc:
@@ -472,6 +474,62 @@ class IdeasToolView(APIView):
         d = ser.validated_data
         prompt = f"Days: {d['days']}\nLanguage: {d['language']}\n<untrusted_content>{d['topic']}</untrusted_content>"
         return Response(_structured(request, IDEAS_SYSTEM, prompt, IDEAS_SCHEMA))
+
+
+ALT_TEXT_SCHEMA = {
+    "type": "object",
+    "properties": {"alt_text": {"type": "string"}},
+    "required": ["alt_text"],
+    "additionalProperties": False,
+}
+ALT_TEXT_MAX_SIDE = 1568  # larger images cost more and add nothing for a description
+
+
+def _image_for_ai(field_file):
+    """A downscaled JPEG copy with no metadata; the stored file is never changed."""
+    import io
+
+    from PIL import Image, ImageOps
+
+    with field_file.open("rb") as fh, Image.open(fh) as img:
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        img.thumbnail((ALT_TEXT_MAX_SIDE, ALT_TEXT_MAX_SIDE))
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=85)
+    return "image/jpeg", out.getvalue()
+
+
+@extend_schema(tags=["auri"], request=AltTextRequestSerializer, responses=AltTextResultSerializer)
+class AltTextToolView(APIView):
+    """
+    Suggests alt text for one of your own photos (or a video's thumbnail). The image goes to the AI
+    provider only because you asked, isn't kept by VYRA beyond your upload, and nothing is saved: you
+    review and edit the text before adding it to your post.
+    """
+
+    throttle_scope = "auri"
+
+    def post(self, request):
+        from apps.posts.models import PostMedia
+
+        ser = AltTextRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        media = PostMedia.objects.filter(pk=d["media_id"], owner=request.user).first()
+        if media is None:
+            raise NotFound("Media not found.")
+        source = media.file if media.media_type == PostMedia.MediaType.IMAGE else media.thumbnail
+        if not source:
+            raise ValidationError({"media_id": ["This video has no preview frame yet. Try again in a moment."]})
+        try:
+            image = _image_for_ai(source)
+        except (OSError, ValueError) as exc:
+            raise ValidationError({"media_id": ["This file can't be read as an image."]}) from exc
+        prompt = f"Language: {d['language']}"
+        if d["note"]:
+            prompt += f"\nThe author's note: <untrusted_content>{d['note']}</untrusted_content>"
+        data = _structured(request, ALT_TEXT_SYSTEM, prompt, ALT_TEXT_SCHEMA, images=[image])
+        return Response({"alt_text": data["alt_text"][:500], "media_id": media.pk, "ai_generated": True})
 
 
 @extend_schema(tags=["auri"], responses=WhySerializer)

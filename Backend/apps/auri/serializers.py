@@ -45,7 +45,8 @@ class AuriFeedbackSerializer(serializers.Serializer):
 class ActionEditSerializer(serializers.Serializer):
     caption = serializers.CharField(max_length=2200, required=False)
     visibility = serializers.CharField(required=False)
-    body = serializers.CharField(max_length=1000, required=False)
+    body = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+    message = serializers.CharField(max_length=1000, required=False, allow_blank=True)
 
 
 class UsageSerializer(serializers.Serializer):
@@ -78,6 +79,18 @@ class CaptionRequestSerializer(serializers.Serializer):
         choices=["friendly", "professional", "funny", "inspiring", "minimal"], default="friendly"
     )
     language = serializers.CharField(max_length=10, default="en")
+
+
+class AltTextRequestSerializer(serializers.Serializer):
+    media_id = serializers.UUIDField(help_text="One of your own uploaded photos or videos (its thumbnail is used)")
+    language = serializers.CharField(max_length=10, default="en")
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class AltTextResultSerializer(serializers.Serializer):
+    alt_text = serializers.CharField()
+    media_id = serializers.UUIDField()
+    ai_generated = serializers.BooleanField()
 
 
 class CaptionResultSerializer(serializers.Serializer):

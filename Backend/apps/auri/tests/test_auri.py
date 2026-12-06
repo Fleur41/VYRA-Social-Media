@@ -252,3 +252,87 @@ def test_trending_topics_tool_reads_public_trends(make_user, create_post, settin
     content, is_error = run_tool(ctx, "trending_topics", {})
     assert not is_error
     assert '"#mashemeji"' in content and "Music" in content
+
+
+def test_community_opportunity_and_share_tools_only_draft(make_user, client_for, create_post):
+    from apps.communities.models import Community, Membership
+    from apps.communities.services import create_community
+    from apps.opportunities.models import OpportunityResponse
+    from apps.opportunities.services import create_opportunity
+
+    me, owner, friend = make_user("me"), make_user("owner"), make_user("friend")
+    community = create_community(owner, slug="street-photo", name="Street photography", topics=["photography"])
+    secret = create_community(owner, slug="hidden-club", name="Hidden photography", visibility="private")
+    opp = create_opportunity(
+        owner, kind="collaboration", title="Photo walk partner", description="Shoot Nairobi streets together"
+    )
+    post = create_post(owner, "Golden hour on Moi Avenue")
+    ctx = {"user": me, "session": None, "message": None, "actions": []}
+
+    found = json.loads(run_tool(ctx, "search_communities", {"query": "photography"})[0])["results"]
+    assert {c["slug"] for c in found} == {"street-photo", "hidden-club"}
+    assert next(c for c in found if c["slug"] == "hidden-club")["private"] is True
+    assert found[0]["name"].startswith("<untrusted_content>")
+    listing = json.loads(run_tool(ctx, "search_opportunities", {"query": "photo walk"})[0])["results"]
+    assert [o["opportunity_id"] for o in listing] == [str(opp.pk)]
+
+    for name, data in [
+        ("propose_join_community", {"slug": "street-photo"}),
+        ("propose_opportunity_response", {"opportunity_id": str(opp.pk), "message": "I'd love to join!"}),
+        ("propose_share_post", {"post_id": post["id"], "username": "friend", "note": ""}),
+    ]:
+        content, is_error = run_tool(ctx, name, data)
+        assert not is_error, content
+        assert json.loads(content)["status"] == "draft_created_awaiting_user_confirmation"
+    # Nothing has happened yet.
+    assert not Membership.objects.filter(user=me, community=community).exists()
+    assert not OpportunityResponse.objects.filter(user=me).exists()
+    assert not friend.conversation_memberships.exists()
+
+    client = client_for(me)
+    for action in ctx["actions"]:
+        res = client.post(f"/api/v1/auri/actions/{action.pk}/confirm/")
+        assert res.status_code == 200 and res.json()["status"] == "confirmed", res.content
+    assert Membership.objects.get(user=me, community=community).status == "active"
+    assert OpportunityResponse.objects.get(user=me).message == "I'd love to join!"
+    assert friend.conversation_memberships.count() == 1
+
+    # Joining a private community is only a request; bad input is a tool error, not an exception.
+    ctx["actions"].clear()
+    run_tool(ctx, "propose_join_community", {"slug": "hidden-club"})
+    client.post(f"/api/v1/auri/actions/{ctx['actions'][0].pk}/confirm/")
+    assert Membership.objects.get(user=me, community=secret).status == "pending"
+    assert run_tool(ctx, "propose_join_community", {"slug": "street-photo"})[1] is True  # already a member
+    assert run_tool(ctx, "propose_opportunity_response", {"opportunity_id": "nope", "message": ""})[1] is True
+    assert run_tool(ctx, "propose_share_post", {"post_id": post["id"], "username": "ghost", "note": ""})[1] is True
+    assert Community.objects.count() == 2
+
+
+def test_alt_text_suggestion_for_your_own_photo_only(make_user, client_for, image_file):
+    from unittest import mock
+
+    from apps.auri.providers.fake import FakeAIProvider
+
+    me, other = make_user("me"), make_user("other")
+    client = client_for(me)
+    media = client.post("/api/v1/media/", {"file": image_file(exif_gps=True)}, format="multipart").json()
+
+    with mock.patch.object(FakeAIProvider, "structured", wraps=FakeAIProvider().structured) as spy:
+        res = client.post("/api/v1/auri/tools/alt-text/", {"media_id": media["id"], "note": "my dog"}, format="json")
+    assert res.status_code == 200, res.content
+    body = res.json()
+    assert body["ai_generated"] is True and body["alt_text"].startswith("[demo AURI]")
+    images = spy.call_args.kwargs["images"]
+    assert len(images) == 1 and images[0][0] == "image/jpeg"
+    assert "<untrusted_content>my dog</untrusted_content>" in spy.call_args.kwargs["prompt"]
+    # Nothing is saved automatically.
+    from apps.posts.models import PostMedia
+
+    assert PostMedia.objects.get(pk=media["id"]).alt_text == ""
+
+    # Someone else's media isn't reachable, and quotas count it like any AURI request.
+    assert (
+        client_for(other).post("/api/v1/auri/tools/alt-text/", {"media_id": media["id"]}, format="json").status_code
+        == 404
+    )
+    assert client.get("/api/v1/auri/status/").json()["usage"]["requests_used"] == 1
