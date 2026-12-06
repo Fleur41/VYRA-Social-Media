@@ -24,6 +24,7 @@ def _files(prefix, items):
 def account(user):
     from apps.accounts.models import SecurityEvent, UserSettings
     from apps.notifications.models import Device
+    from apps.social_login.models import SocialIdentity
 
     profile = {
         "id": user.pk,
@@ -55,6 +56,10 @@ def account(user):
         # Push tokens are credentials for the device, so they're left out.
         "devices": _rows(
             Device.objects.filter(user=user), "platform", "app_version", "locale", "created_at", "last_seen_at"
+        ),
+        # The provider's account id is an identifier for sign-in only; the provider and email are enough.
+        "linked_sign_in_accounts": _rows(
+            SocialIdentity.objects.filter(user=user), "provider", "email", "created_at", "last_used_at"
         ),
     }
     return data, _files("profile", [("avatar", user.avatar)])

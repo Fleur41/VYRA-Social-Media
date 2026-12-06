@@ -77,6 +77,8 @@ LOCAL_APPS = [
     "apps.legal",
     "apps.support",
     "apps.twofactor",
+    "apps.social_login",
+    "apps.antispam",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -91,6 +93,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.twofactor.middleware.AdminGuardMiddleware",  # admin: network allowlist + staff 2FA
+    "apps.antispam.checks.AntispamMiddleware",  # records writes stopped by spam checks after rollback
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Sends a policy only for views that set one (the web account-deletion page); SECURE_CSP stays empty.
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
@@ -218,6 +221,11 @@ TWO_FACTOR_ISSUER = env("TWO_FACTOR_ISSUER", default="VYRA")
 TWO_FACTOR_ENCRYPTION_KEY = env("TWO_FACTOR_ENCRYPTION_KEY", default="")
 TWO_FACTOR_MAX_ATTEMPTS = env.int("TWO_FACTOR_MAX_ATTEMPTS", default=5)  # wrong codes per 15 minutes
 TWO_FACTOR_CHALLENGE_SECONDS = env.int("TWO_FACTOR_CHALLENGE_SECONDS", default=300)
+
+# Sign in with Google / Apple (apps/social_login, ADR-043). Each is off until its client ids are
+# set: the OAuth client ids (Google) or the app's bundle/service ids (Apple) that tokens are issued for.
+GOOGLE_OAUTH_CLIENT_IDS = env.list("GOOGLE_OAUTH_CLIENT_IDS", default=[])
+APPLE_CLIENT_IDS = env.list("APPLE_CLIENT_IDS", default=[])
 # The admin's path, and the networks allowed to reach it (CIDRs; empty = anywhere).
 ADMIN_URL = env("ADMIN_URL", default="admin/").strip("/") + "/"
 ADMIN_ALLOWED_NETWORKS = env.list("ADMIN_ALLOWED_NETWORKS", default=[])
@@ -419,6 +427,10 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-orphan-media-hourly": {
         "task": "apps.posts.tasks.cleanup_orphan_media",
         "schedule": 60 * 60,
+    },
+    "purge-spam-signals": {
+        "task": "apps.antispam.tasks.purge_spam_signals",
+        "schedule": crontab(minute=15, hour=4),
     },
 }
 
@@ -644,3 +656,15 @@ SEEN_DEMOTION_DAYS = env.int("SEEN_DEMOTION_DAYS", default=7)  # posts seen this
 # Link handed to the share sheet. Use an https App Link in production so it opens VYRA.
 POST_SHARE_URL = env("POST_SHARE_URL", default="vyra://posts/{id}")
 USAGE_RETENTION_DAYS = env.int("USAGE_RETENTION_DAYS", default=90)  # time-spent totals per day
+
+# Anti-spam checks on everything people write (apps/antispam, ADR-045)
+ANTISPAM_ENABLED = env.bool("ANTISPAM_ENABLED", default=True)
+ANTISPAM_MAX_LINKS = env.int("ANTISPAM_MAX_LINKS", default=3)  # per post, comment or message
+ANTISPAM_MAX_MENTIONS = env.int("ANTISPAM_MAX_MENTIONS", default=15)
+ANTISPAM_NEW_ACCOUNT_HOURS = env.int("ANTISPAM_NEW_ACCOUNT_HOURS", default=24)
+ANTISPAM_NEW_ACCOUNT_LINKS_PER_HOUR = env.int("ANTISPAM_NEW_ACCOUNT_LINKS_PER_HOUR", default=5)
+ANTISPAM_REPEAT_LIMIT = env.int("ANTISPAM_REPEAT_LIMIT", default=3)  # same text this many times, then stopped
+ANTISPAM_REPEAT_WINDOW_SECONDS = env.int("ANTISPAM_REPEAT_WINDOW_SECONDS", default=600)
+ANTISPAM_REPEAT_MIN_CHARS = env.int("ANTISPAM_REPEAT_MIN_CHARS", default=12)  # "thanks!" may repeat freely
+ANTISPAM_STRIKES_TO_REPORT = env.int("ANTISPAM_STRIKES_TO_REPORT", default=5)  # per 24 hours
+ANTISPAM_SIGNAL_RETENTION_DAYS = env.int("ANTISPAM_SIGNAL_RETENTION_DAYS", default=90)

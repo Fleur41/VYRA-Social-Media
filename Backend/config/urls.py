@@ -18,6 +18,7 @@ from apps.legal import urls as legal_urls
 from apps.posts import urls as posts_urls
 from apps.recommendations import urls as recommendations_urls
 from apps.social_graph import urls as social_graph_urls
+from apps.social_login import urls as social_login_urls
 from apps.stories import urls as stories_urls
 from apps.support import urls as support_urls
 from apps.tagging import urls as tagging_urls
@@ -48,6 +49,7 @@ me_scoped = (
     + legal_urls.me_urlpatterns
     + support_urls.me_urlpatterns
     + twofactor_urls.me_urlpatterns
+    + social_login_urls.me_urlpatterns
 )
 
 api_v1 = [
@@ -55,6 +57,7 @@ api_v1 = [
     path("health/ready/", health.readiness, name="health-ready"),
     path("auth/", include(accounts_urls.auth_urlpatterns)),
     path("auth/", include(twofactor_urls.auth_urlpatterns)),
+    path("auth/", include(social_login_urls.auth_urlpatterns)),
     path("me/", include(me_scoped)),
     path("users/", include(accounts_urls.user_urlpatterns[:1])),
     path("users/<str:username>/", include(accounts_urls.user_urlpatterns[1:])),
