@@ -51,7 +51,8 @@ def issue_tokens(user, request=None, session=None, mfa=False):
 
 
 @transaction.atomic
-def register_user(*, username, email, password, display_name="", birth_date=None, request=None):
+def register_user(*, username, email, password, display_name="", birth_date=None, request=None, email_verified=False):
+    """`password=None` makes an account without a password (Google or Apple sign-in)."""
     from .age import is_teen
 
     user = User(birth_date=birth_date)
@@ -63,12 +64,14 @@ def register_user(*, username, email, password, display_name="", birth_date=None
         display_name=display_name,
         birth_date=birth_date,
         is_private=teen,  # teens start private; they can change it later
+        email_verified=email_verified,
     )
     UserSettings.objects.create(user=user)
     record_event(user, SecurityEvent.Type.REGISTER, request)
-    from . import verification
+    if not email_verified:
+        from . import verification
 
-    verification.send(user)
+        verification.send(user)
     return user
 
 

@@ -188,6 +188,8 @@ class SecurityEvent(TimeStampedModel):
         TWO_FACTOR_DISABLED = "two_factor_disabled", "Two-factor authentication turned off"
         TWO_FACTOR_FAILED = "two_factor_failed", "Wrong two-factor code"
         TWO_FACTOR_RECOVERY_USED = "two_factor_recovery_used", "Recovery code used"
+        SOCIAL_LINKED = "social_linked", "Google or Apple account linked"
+        SOCIAL_UNLINKED = "social_unlinked", "Google or Apple account unlinked"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
     event_type = models.CharField(max_length=40, choices=Type.choices)

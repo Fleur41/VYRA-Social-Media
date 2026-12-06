@@ -110,11 +110,27 @@ class MeSerializer(serializers.ModelSerializer):
             "date_joined",
             "birth_date",
             "age_group",
+            "has_password",
         )
-        read_only_fields = ("id", "email", "email_verified", "avatar_url", "is_verified", "date_joined", "age_group")
+        read_only_fields = (
+            "id",
+            "email",
+            "email_verified",
+            "avatar_url",
+            "is_verified",
+            "date_joined",
+            "age_group",
+            "has_password",
+        )
         extra_kwargs = {"birth_date": {"write_only": True, "required": False}}
 
     age_group = serializers.SerializerMethodField(help_text="teen, adult or unknown (no birth date yet)")
+    has_password = serializers.SerializerMethodField(
+        help_text="False for accounts made with Google or Apple until they set a password (password/change/)"
+    )
+
+    def get_has_password(self, obj) -> bool:
+        return obj.has_usable_password()
 
     def get_age_group(self, obj) -> str:
         return age_group(obj)
@@ -264,15 +280,18 @@ class RefreshTokenSerializer(serializers.Serializer):
 
 
 class PasswordChangeSerializer(serializers.Serializer):
-    current_password = serializers.CharField(write_only=True)
+    current_password = serializers.CharField(
+        write_only=True,
+        required=False,
+        help_text="Required, except for accounts made with Google or Apple setting their first password",
+    )
     new_password = serializers.CharField(write_only=True)
 
-    def validate_current_password(self, value):
-        if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError("Current password is incorrect.")
-        return value
-
     def validate(self, attrs):
+        user = self.context["request"].user
+        # Accounts created with Google or Apple have no password until they set one here.
+        if user.has_usable_password() and not user.check_password(attrs.get("current_password", "")):
+            raise serializers.ValidationError({"current_password": ["Current password is incorrect."]})
         password_validation.validate_password(attrs["new_password"], user=self.context["request"].user)
         return attrs
 
