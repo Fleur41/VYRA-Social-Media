@@ -32,6 +32,11 @@ actions.py, prompts.py, quotas.py, orchestrator.py), `apps/translation/`, `apps/
 | `propose_message` | resolves a username | refuses blocked, inactive and own accounts | creates a draft | yes: sends through `messaging.services` (message requests, teen rules, blocks and restrict all apply) | body ≤ 1000; 1 h expiry |
 | `propose_follow` | resolves a username | refuses blocked, inactive and own accounts | creates a draft | yes: follows through `social_graph.services` (private accounts get a request) | 1 h expiry |
 | `propose_mission` | the mission slug | active missions only | creates a draft | yes: joins through `missions.services` | 1 h expiry |
+| `search_communities` | communities matching a keyword or topic | only communities the person can see; private ones marked | no | – | 5 results, names and descriptions wrapped as untrusted |
+| `search_opportunities` | open listings matching a keyword | only listings the person can see; never jobs | no | – | 5 results, wrapped as untrusted |
+| `propose_join_community` | the community slug | refuses communities the person can't see or is already in | creates a draft | yes: joins through `communities.services` (private communities get a request) | 1 h expiry |
+| `propose_opportunity_response` | the listing id | refuses listings that aren't visible and open, the person's own, or already answered | creates a draft | yes: responds through `opportunities.services` | message ≤ 1000; 1 h expiry |
+| `propose_share_post` | the post id and a username | refuses posts the person can't see and blocked, inactive or own accounts | creates a draft | yes: sends a shared-post message through `messaging.services` | note ≤ 1000, may be empty; 1 h expiry |
 
 Drafts can be edited before confirming (`PATCH auri/actions/{id}/`) and cancelled. AURI's reply says
 "draft created, waiting for your confirmation"; the system prompt forbids claiming anything was done.
@@ -42,11 +47,13 @@ Drafts can be edited before confirming (`PATCH auri/actions/{id}/`) and cancelle
 |---|---|---|---|
 | `auri/tools/captions/` | a description the person types (≤ 1000), tone, language | 3 captions, up to 6 hashtags | no |
 | `auri/tools/ideas/` | a topic (≤ 300), days (1–14), language | a content plan | no |
+| `auri/tools/alt-text/` | one of the person's own uploads (a video's thumbnail), as a downscaled JPEG without metadata, plus an optional note (≤ 300) | suggested alt text (≤ 500) | no: the person edits it and adds it to the post themselves |
 | `posts/{id}/why/` | nothing: built from ranking signals on the server | the reasons a post was shown | no |
 
 ## Data sent to the AI provider (Anthropic)
 - **Chat:** the system prompt, the user-context text above, the last `AURI_HISTORY_MESSAGES` (20)
   messages of that conversation, and tool results.
+- **Images:** only through `auri/tools/alt-text/`, one image the person chose, their own upload.
 - **Retention on VYRA:** conversations are kept while history is on (`auri_save_history`). With it
   off they're deleted 24 hours after the last activity. People can clear one conversation or delete
   all AURI history. Logs record token counts and status, not prompt text.

@@ -534,6 +534,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/Status'
           description: ''
+  /api/v1/auri/tools/alt-text/:
+    post:
+      operationId: auri_tools_alt_text_create
+      description: |-
+        Suggests alt text for one of your own photos (or a video's thumbnail). The image goes to the AI
+        provider only because you asked, isn't kept by VYRA beyond your upload, and nothing is saved: you
+        review and edit the text before adding it to your post.
+      tags:
+      - auri
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltTextRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AltTextRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AltTextRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AltTextResult'
+          description: ''
   /api/v1/auri/tools/captions/:
     post:
       operationId: auri_tools_captions_create
@@ -815,6 +845,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/social/{provider}/:
+    post:
+      operationId: auth_social_create
+      description: 'Sign in with a Google or Apple ID token. A linked account signs
+        in (200; two-factor still applies). A new account needs `username`, `birth_date`
+        and `accept_terms: true`; without them the answer is 400 `signup_required`
+        with `details.suggested_username`. If the email already has a VYRA account
+        the answer is 409 `account_exists`: sign in with the password and link from
+        `me/social-accounts/`. 503 `provider_unavailable` when the provider isn''t
+        configured.'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialSignInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SocialSignInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialSignInRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/social/providers/:
+    get:
+      operationId: auth_social_providers_retrieve
+      description: Which sign-in buttons the app should show (a provider is off until
+        configured).
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialProviders'
           description: ''
   /api/v1/auth/token/refresh/:
     post:
@@ -4560,6 +4651,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserSettings'
           description: ''
+  /api/v1/me/social-accounts/:
+    get:
+      operationId: me_social_accounts_list
+      description: Google and Apple accounts linked to yours (for sign-in only; VYRA
+        reads nothing else from them).
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SocialIdentity'
+          description: ''
+  /api/v1/me/social-accounts/{provider}/:
+    post:
+      operationId: me_social_accounts_create
+      description: Link a Google or Apple account so you can sign in with it. 409
+        if it's linked to another account.
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SocialLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SocialLinkRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialIdentity'
+          description: ''
+    delete:
+      operationId: me_social_accounts_destroy
+      description: 'Unlink. Refused (409) if it''s your only way to sign in: set a
+        password first.'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/stories/archive/:
     get:
       operationId: me_stories_archive_list
@@ -7503,6 +7663,39 @@ components:
           minItems: 1
       required:
       - usernames
+    AltTextRequestRequest:
+      type: object
+      properties:
+        media_id:
+          type: string
+          format: uuid
+          description: One of your own uploaded photos or videos (its thumbnail is
+            used)
+        language:
+          type: string
+          minLength: 1
+          default: en
+          maxLength: 10
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - media_id
+    AltTextResult:
+      type: object
+      properties:
+        alt_text:
+          type: string
+        media_id:
+          type: string
+          format: uuid
+        ai_generated:
+          type: boolean
+      required:
+      - ai_generated
+      - alt_text
+      - media_id
     AppealCreateRequest:
       type: object
       properties:
@@ -7766,12 +7959,18 @@ components:
       - send_message
       - follow_user
       - join_mission
+      - join_community
+      - respond_opportunity
+      - share_post
       type: string
       description: |-
         * `create_post` - Publish a post
         * `send_message` - Send a message
         * `follow_user` - Follow an account
         * `join_mission` - Start a mission
+        * `join_community` - Join a community
+        * `respond_opportunity` - Respond to an opportunity
+        * `share_post` - Share a post in a message
     AuriActionStatusEnum:
       enum:
       - proposed
@@ -9691,6 +9890,11 @@ components:
           type: string
           readOnly: true
           description: teen, adult or unknown (no birth date yet)
+        has_password:
+          type: boolean
+          readOnly: true
+          description: False for accounts made with Google or Apple until they set
+            a password (password/change/)
       required:
       - age_group
       - avatar_url
@@ -9699,6 +9903,7 @@ components:
       - email_verified
       - followers_count
       - following_count
+      - has_password
       - id
       - is_verified
       - posts_count
@@ -11542,12 +11747,13 @@ components:
           type: string
           writeOnly: true
           minLength: 1
+          description: Required, except for accounts made with Google or Apple setting
+            their first password
         new_password:
           type: string
           writeOnly: true
           minLength: 1
       required:
-      - current_password
       - new_password
     PasswordRequest:
       type: object
@@ -11596,7 +11802,9 @@ components:
           minLength: 1
         body:
           type: string
-          minLength: 1
+          maxLength: 1000
+        message:
+          type: string
           maxLength: 1000
     PatchedAudioUpdateRequest:
       type: object
@@ -12535,6 +12743,14 @@ components:
       - organizer
       - organizer_joined_at
       - organizer_verified
+    ProviderEnum:
+      enum:
+      - google
+      - apple
+      type: string
+      description: |-
+        * `google` - Google
+        * `apple` - Apple
     QueueItem:
       type: object
       properties:
@@ -13732,6 +13948,84 @@ components:
       - matched_media_id
       - post
       - similarity
+    SocialIdentity:
+      type: object
+      properties:
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - email
+      - last_used_at
+      - provider
+    SocialLinkRequest:
+      type: object
+      properties:
+        id_token:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        nonce:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - id_token
+    SocialProviders:
+      type: object
+      properties:
+        google:
+          type: boolean
+        apple:
+          type: boolean
+      required:
+      - apple
+      - google
+    SocialSignInRequest:
+      type: object
+      properties:
+        id_token:
+          type: string
+          minLength: 1
+          description: The ID token from the Google or Apple SDK
+          maxLength: 8000
+        nonce:
+          type: string
+          minLength: 1
+          description: The raw nonce the app passed to the SDK (recommended)
+          maxLength: 200
+        username:
+          type: string
+          minLength: 1
+          maxLength: 30
+        birth_date:
+          type: string
+          format: date
+          description: Used only for age rules; never shown to others.
+        display_name:
+          type: string
+          default: ''
+          maxLength: 50
+        accept_terms:
+          type: boolean
+          default: false
+      required:
+      - id_token
     SourceEnum:
       enum:
       - feed

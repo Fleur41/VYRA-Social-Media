@@ -59,6 +59,8 @@ Restoring production (data loss or corruption):
 | `LIVEKIT_API_SECRET`, `ANTHROPIC_API_KEY`, FCM service account, SMTP, S3 keys | Create the new credential at the provider, deploy it, then revoke the old one | No downtime when done in that order. |
 | Database password | Add the new password (or user), deploy, then remove the old one | — |
 
+Spam: the admin's **Spam signals** shows which rules stop whom (no text is stored); five stops in a day files an automatic report on the account. Add scam domains and phrases under **Blocked terms** (they apply within 5 minutes). If a rule stops real people, raise its `ANTISPAM_*` setting, or set `ANTISPAM_ENABLED=false` in an emergency.
+
 Lost authenticator and recovery codes: confirm the person's identity, then a superuser uses the "Reset two-factor" action in the admin (Two-factor devices); they set it up again at their next sign-in. Recorded as `two_factor_disabled`.
 
 Signing out one person (lost phone): staff can suspend and lift, or the person uses "Sign out everywhere" (`auth/logout-all/`), which also changes their session version.

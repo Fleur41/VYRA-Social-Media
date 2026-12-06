@@ -92,7 +92,10 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ⏭ Next: product-owner decisions (crossposting, AURI crown, deleted-account messages), then the pre-launch backend items in `Backend/docs/ROADMAP.md` (real providers in staging); the Android app starts on the product owner's go-ahead
 - ✅ Video transcoding: every post, reel, story and message video becomes an H.264 MP4 without metadata (the original is deleted) before others can see it; 720p and 480p versions for posts and reels
 - ✅ Two-factor authentication: authenticator-app codes with recovery codes, two-step sign-in, required for staff and moderators in the admin and the moderation API; admin network allowlist; client IPs no longer forgeable through `X-Forwarded-For`
-- 399 tests passing on PostgreSQL 17
+- ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
+- ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
+- ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
+- 418 tests passing (SQLite; PostgreSQL 17 run pending)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -101,11 +104,12 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
-- AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding (alt text from photos) isn't built.
+- AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.
 - Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded.
 - Communities don't notify members about every new post (by design, to avoid noise), and community posts are text plus a link (no media).
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
-- Moderation has no automatic content classifiers (images, text toxicity).
+- Moderation has no automatic content classifiers (images, text toxicity). Spam checks are rules, not a classifier.
+- Sign in with Google and Apple is tested with locally signed tokens; it needs real client ids and a device test.
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - `POST_SHARE_URL` defaults to a `vyra://` deep link; production needs an https App Link domain so shared links open for people outside the app.
 

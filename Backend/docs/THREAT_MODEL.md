@@ -44,6 +44,7 @@ private data.
 | **Accounts and sessions** ||||
 | A1 | Credential stuffing, password guessing | login 10/min and register 5/min throttles; failed logins logged per account; Django password validators; passwords hashed with Django's PBKDF2 | `accounts`, settings `THROTTLE_*` |
 | A2 | Stolen token or phone | 15-min access tokens; refresh rotation with blacklist; per-device sessions that can be signed out (refresh dies at once, access within its lifetime); logout everywhere; password change and reset revoke every session | `accounts/sessions.py`, `authentication.py`, ADR-038 |
+| A2c | Google or Apple sign-in used to take over an account | ID tokens verified server-side (signature, issuer, audience, expiry, nonce); identities keyed on the provider's `sub`; an existing email is never linked automatically, only by the signed-in owner; the last sign-in method can't be unlinked | `social_login`, ADR-043 |
 | A2b | Stolen staff or moderator password | two-factor authentication required for the admin and staff API endpoints; codes single-use and rate-limited; secrets encrypted; optional network allowlist for the admin | `twofactor`, ADR-042 |
 | A2c | Forged client IP (`X-Forwarded-For`) to dodge per-IP limits or the admin allowlist | the header is trusted only for `TRUSTED_PROXY_COUNT` proxies | `common/net.py` |
 | A3 | Account discovery through reset | reset always returns 202; login errors don't say which part was wrong | `accounts/views.py` |
@@ -57,7 +58,7 @@ private data.
 | B5 | Over-broad data in exports | exports leave out other people's messages, internal moderation notes, reporters and push tokens; password re-entry and a short-lived signed link | `data_export` |
 | B6 | Minors exposed to adults | age gate at sign-up (13+), teen accounts start private and only get messages from people they follow; live 16+, AURI 18+ | `accounts/age.py` |
 | **Abuse** ||||
-| C1 | Spam (follows, comments, messages) | per-action throttles; message requests limited until accepted; reports and blocks | settings `DEFAULT_THROTTLE_RATES`, `messaging` |
+| C1 | Spam (follows, comments, messages) | per-action throttles; message requests limited until accepted; automatic checks on everything people write (repeats, links, mentions, new-account links, blocked terms) with repeat offenders reported to moderators; reports and blocks | settings `DEFAULT_THROTTLE_RATES`, `messaging`, `antispam`, ADR-045 |
 | C2 | Scam listings | keyword screening holds suspicious listings for review; reports; organizers named | `opportunities/safety.py` |
 | C3 | Points farming | points paid once per person per mission; automatic steps confirmed by real activity, never self-reported | `missions`, ADR-039 |
 | C4 | Harassment through replies, tags, mentions | restrict, block, mention and tag settings, tag review, story hiding, reply switches | `social_graph`, `tagging`, `stories` |
@@ -82,8 +83,9 @@ private data.
 ## Open risks (ranked)
 1. **No malware scanning** of uploads (needs a provider). Files are never executed and are served
    from the bucket, not the API host.
-2. **No automatic content classifiers** (nudity, hate, spam). Reports, throttles and the listing
-   heuristic are the only signals; moderation load grows with users.
+2. **No automatic content classifiers** (nudity, hate). Spam has rule-based checks (ADR-045); for
+   everything else reports, throttles and the listing heuristic are the only signals, and moderation
+   load grows with users.
 3. **Messages aren't end-to-end encrypted.** They're protected in transit and access-controlled on
    the server; staff with database access could read them. State this honestly in the privacy policy.
 4. **Self-declared age.** No verification; accounts from before age collection count as adults until

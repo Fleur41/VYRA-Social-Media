@@ -1,6 +1,6 @@
 # Roadmap and cost control
 
-Status as of 2026-12-04. The backend covers the build prompt's phases 1–7 and the Phase 8
+Status as of 2026-12-06. The backend covers the build prompt's phases 1–7 and the Phase 8
 completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitations.
 
 ## Roadmap
@@ -9,6 +9,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 - ✅ **Video transcoding** (2026-12-04): metadata-free H.264 MP4 for every video, plus 720p and 480p
   versions of post and reel videos (ADR-041). HLS follows the CDN.
 - ✅ **Staff hardening** (2026-12-04): two-factor authentication required for staff and moderators, optional admin network allowlist and path (ADR-042). Still to do: name the moderators.
+- ✅ **Sign in with Google and Apple** (ADR-043), **more AURI drafts and alt text from photos**
+  (ADR-044) and **automatic anti-spam checks** (ADR-045).
 - **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
   device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
   deliberate decision.
@@ -28,7 +30,7 @@ Starts only with the product owner's go-ahead. Order, following the build prompt
 7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.
 
 ### 3. After launch, driven by real usage
-- Automatic content classifiers (images, text toxicity, spam) as moderation load grows.
+- Automatic content classifiers (images, text toxicity; spam already has rule-based checks) as moderation load grows.
 - Malware scanning of uploads.
 - Search on a dedicated engine (OpenSearch) if PostgreSQL trigram search slows down.
 - Embedding-based visual search and recommendations, replacing perceptual hashes.

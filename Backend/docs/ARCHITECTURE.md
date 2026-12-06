@@ -283,6 +283,24 @@ The full diagram is in the [root README](../../README.md#architecture).
 - The admin can also be limited to networks (`ADMIN_ALLOWED_NETWORKS`; others get 404) and moved (`ADMIN_URL`). Client IPs now trust `X-Forwarded-For` only for `TRUSTED_PROXY_COUNT` proxies (also DRF's `NUM_PROXIES`). Before, the header was taken as sent, so anyone could forge an IP to dodge per-IP throttles.
 - Lost phone and recovery codes: a superuser resets 2FA in the admin, and the person sets it up again.
 
+## ADR-043: Sign in with Google and Apple; VYRA stays the only account system
+- The app gets an ID token from the platform SDK (Credential Manager for Google, Sign in with Apple) and posts it to `auth/social/{provider}/`. The server checks the signature against the provider's published keys, the issuer, the audience (`GOOGLE_OAUTH_CLIENT_IDS` / `APPLE_CLIENT_IDS`), expiry and, when sent, the nonce (Apple hashes it). Then VYRA issues its own JWTs, so sessions, the device list, sign-out everywhere, suspensions and two-factor work exactly as with a password.
+- A `SocialIdentity` is keyed on the provider's stable `sub`, never the email: emails change and can be recycled. One identity per provider per account.
+- A new identity whose email already belongs to a VYRA account is **not** linked automatically (409 `account_exists`): the person signs in with their password and links it from Settings. Auto-linking by email would let anyone who controls a provider account with that address take over the VYRA account.
+- A new identity with a new email still goes through sign-up: username, date of birth and accepted Terms (400 `signup_required` with a suggested username). The account has no password until the person sets one (`password/change/` without `current_password`, only while none is set), and the last sign-in method can't be unlinked.
+- Each provider is off until its client ids are set (`auth/social/providers/` tells the app which buttons to show; otherwise an honest 503). Data export lists linked providers and emails, not the provider's account id.
+
+## ADR-044: More AURI drafts, and alt text from your own photos
+- Three new draft kinds: join a community, respond to an opportunity, share a post in a direct message. Like the others they only create an `AuriAction`; confirming runs the normal service (`communities.join`, `opportunities.respond`, `messaging.send_message`), so privacy, blocks, teen rules, message requests and anti-spam apply unchanged. Joining a private community becomes a request.
+- Two new read tools, `search_communities` and `search_opportunities`, use the same visibility selectors as the app (max 5 results, member-written text wrapped as untrusted). The system prompt adds that listings come from members, not VYRA, so AURI never promises a role or payment.
+- `auri/tools/alt-text/` sends one image to the provider, and only when the person asks: their own upload (or a video's thumbnail), re-encoded as a downscaled JPEG without metadata, in memory. Nothing is saved: the app shows the suggestion and the person edits it before adding it to the post. It counts against AURI quotas like any request, and the prompt forbids guessing identity or sensitive traits.
+
+## ADR-045: Automatic anti-spam checks on everything people write
+- `antispam.screen(user, text, surface)` runs before posts, comments, messages, community posts and comments, live chat and opportunity listings are saved. Rules: a staff-managed blocked-term list, too many links or mentions, links from accounts younger than `ANTISPAM_NEW_ACCOUNT_HOURS`, and the same text (12+ characters) more than `ANTISPAM_REPEAT_LIMIT` times in 10 minutes. Every limit is a setting, staff are exempt, and `ANTISPAM_ENABLED=false` turns it off.
+- Only the text being written is read, plus short-lived counters in the cache (the repeat check stores a hash, not the text). No outside service, no reading of other messages, no machine learning.
+- A stopped write gets 400 `looks_like_spam` with a plain reason. A `SpamSignal` row records who, where and which rule, never the text, and is deleted after 90 days. The request's transaction rolls back, so the middleware writes the signal after the view returns. Five stops in 24 hours files one automatic `spam` report on the account for moderators.
+- Rules over a classifier: they're predictable, explainable to the person, and cost nothing to run. A toxicity or spam classifier can be added behind the same function when moderation load justifies it.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

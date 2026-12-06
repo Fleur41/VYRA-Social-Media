@@ -83,4 +83,6 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] Moderators named, staff accounts with strong passwords and two-factor set up (`/admin/2fa/`); admin reachable only over HTTPS, ideally limited with `ADMIN_ALLOWED_NETWORKS` and moved with `ADMIN_URL`
 - [ ] `TRUSTED_PROXY_COUNT` set to the number of proxies in front of the API (1 behind a single load balancer), so rate limits and audit IPs see real client addresses
 - [ ] `TWO_FACTOR_ENCRYPTION_KEY` set (its own random value, stored with the other secrets)
+- [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the Android OAuth client ids) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
+- [ ] Anti-spam: seed known scam domains as Blocked terms in the admin; review `ANTISPAM_*` limits
 - [ ] Load test on staging at the expected launch traffic, with targets met

@@ -33,7 +33,8 @@ Calls: audio and video go peer-to-peer (or through TURN) and are never stored; c
 
 | Provider | Data | When |
 |---|---|---|
-| Anthropic (AURI) | The user's AURI messages and the context shown in `auri/context/` | Only when the user uses AURI (18+) |
+| Anthropic (AURI) | The user's AURI messages and the context shown in `auri/context/`; one of their own photos when they ask for alt text | Only when the user uses AURI (18+) |
+| Google, Apple (sign-in) | Nothing is sent to them by the backend; the app's sign-in SDK talks to them, and the backend only fetches their public keys | Only when the user signs in with Google or Apple |
 | LiveKit | Live video and participant identity | Only during lives |
 | Translation provider (if configured) | The text the user asked to translate | Only when the user taps translate |
 | Firebase Cloud Messaging | Push token and content-free notification text | When push is on |

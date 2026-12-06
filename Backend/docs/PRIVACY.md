@@ -6,6 +6,8 @@
 | Same login error whether or not the account exists; password reset doesn't reveal accounts | ✅ |
 | Rate limits on login, register, reset, uploads, comments, follows, reports, messages, calls | ✅ |
 | Security audit log (`SecurityEvent`) with no secrets or tokens | ✅ |
+| Sign in with Google or Apple: ID tokens verified on the server, VYRA reads only the account id, email and name; an existing account is never linked automatically; linked providers are in the data export | ✅ |
+| Anti-spam checks read only the text being written; stopped writes are logged by rule, never with the text, and deleted after 90 days | ✅ |
 | Refresh token rotation and blacklist; immediate access-token revocation | ✅ |
 | Object-level authorization for posts, comments, likes, saves, reports, lists | ✅ |
 | Block, mute, private accounts, close friends | ✅ |
@@ -56,6 +58,7 @@
 | AURI is off when no provider is configured (an honest 503); it can be turned off per user (`auri_enabled`) | ✅ |
 | AURI never acts on its own: every post, message, follow or mission is a draft that needs explicit confirmation, runs with the user's permissions, and is reported only when the backend confirms it | ✅ |
 | AURI never reads private messages or private content the user can't see; tools follow the same visibility rules | ✅ |
+| AURI alt text: an image goes to the AI provider only when the person asks, only their own upload, without metadata; nothing is saved | ✅ |
 | AURI uses interests only with personalization on; `auri/context/` shows exactly what it is told | ✅ |
 | Other users' content is passed to the model as untrusted data (prompt-injection defence) | ✅ |
 | AURI history: users can clear or delete it; with `auri_save_history` off, conversations are deleted 24 hours after the last activity | ✅ |

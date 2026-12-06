@@ -30,10 +30,12 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | POST | `auth/register/` | `username, email, password, birth_date (YYYY-MM-DD), accept_terms (must be true), display_name?` | **public** → `{user, tokens}`. 400 under `MIN_SIGNUP_AGE` (13); nothing is stored. Teens start private. Records acceptance of the current legal documents and emails a confirmation link |
 | POST | `auth/login/` | `login` (username or email), `password` | **public** → `{user, tokens}`. With two-factor on, a correct password returns **401** `two_factor_required` with `details: {challenge, expires_in}` and no tokens |
 | POST | `auth/2fa/verify/` | `challenge`, `code` (6-digit authenticator code or a recovery code) | **public** → `{user, tokens}`, tokens marked as two-factor. 400 `invalid_code` / `challenge_expired` (5 min, or after sign-out everywhere); 429 after 5 wrong codes in 15 min |
+| GET | `auth/social/providers/` | – | **public** → `{google: bool, apple: bool}`: which sign-in buttons to show |
+| POST | `auth/social/{google\|apple}/` | `id_token`, `nonce?`; for a new account also `username, birth_date, accept_terms, display_name?` | **public**. Linked account → 200 `{user, tokens}` (two-factor and suspensions apply as with a password). New account → 201. Without sign-up details 400 `signup_required` with `details: {missing, suggested_username, email, display_name}`; 409 `account_exists` if the email already has an account (sign in with the password and link it); 400 `email_required`; 401 `invalid_token`; 503 `provider_unavailable` when not configured |
 | POST | `auth/token/refresh/` | `refresh` | **public** → new `{access, refresh}`; old refresh revoked |
 | POST | `auth/logout/` | `refresh` | revoke this device |
 | POST | `auth/logout-all/` | – | revoke every device (access tokens die immediately) |
-| POST | `auth/password/change/` | `current_password, new_password` | signs out other devices, returns fresh tokens |
+| POST | `auth/password/change/` | `current_password, new_password` | signs out other devices, returns fresh tokens. Accounts made with Google or Apple (`me.has_password` false) leave out `current_password` to set their first password |
 | POST | `auth/password/reset/` | `email` | **public**, always 202 |
 | POST | `auth/password/reset/confirm/` | `uid, token, new_password` | **public** |
 | POST | `auth/email/verify/` | – | email a new confirmation link → 202; 204 if already verified. 5/hour |
@@ -53,6 +55,9 @@ Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`
 | POST | `me/2fa/confirm/` | `code` → `{recovery_codes, access, refresh}`: 2FA is on, 10 single-use recovery codes are shown once, and this device gets two-factor tokens |
 | POST | `me/2fa/disable/` | `password`, `code` (or a recovery code) → 204 |
 | POST | `me/2fa/recovery-codes/` | `code` (authenticator only) → new `recovery_codes`; the old ones stop working |
+| GET | `me/social-accounts/` | linked Google and Apple accounts: `provider, email, created_at, last_used_at` |
+| POST | `me/social-accounts/{provider}/` | `id_token`, `nonce?` → 201: link it for sign-in. 409 `already_linked` if it's linked to another account |
+| DELETE | `me/social-accounts/{provider}/` | 204; 409 `last_sign_in_method` when there's no password and nothing else linked |
 | GET | `me/sessions/` | where you're signed in: `device_name, platform, app_version, ip_address, created_at, last_seen_at, is_current`, most recent first |
 | DELETE | `me/sessions/{id}/` | sign that device out: refresh fails at once, its access token within the access lifetime, its push registration is removed. 404 for others' sessions |
 | POST | `me/delete/` | `password` → permanent deletion |
@@ -319,12 +324,15 @@ Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in soc
 | POST | `auri/messages/{id}/retry/` | regenerate the latest reply |
 | POST | `auri/messages/{id}/feedback/` | `{rating: up\|down\|report, note?}` |
 | GET | `auri/actions/?status=proposed` | drafts waiting for you |
-| GET / PATCH | `auri/actions/{id}/` | PATCH `{caption?, visibility?}` (post) or `{body?}` (message) |
+| GET / PATCH | `auri/actions/{id}/` | PATCH `{caption?, visibility?}` (post), `{body?}` (message, shared post; may be empty for a shared post) or `{message?}` (opportunity response, may be empty). Kinds: `create_post`, `send_message`, `follow_user`, `join_mission`, `join_community`, `respond_opportunity`, `share_post` |
 | POST | `auri/actions/{id}/confirm/` | runs it for real: 200 `confirmed` with `result`, or the real error status with `failed` and `error`; 409 if not pending |
 | POST | `auri/actions/{id}/cancel/` | |
 | POST | `auri/tools/captions/` | `{description, tone, language}` → `{captions[3], hashtags[]}` |
 | POST | `auri/tools/ideas/` | `{topic, days ≤14, language}` → `{ideas: [{day, title, description, format}]}` |
+| POST | `auri/tools/alt-text/` | `{media_id, language?, note?}` → `{alt_text, media_id, ai_generated}` for one of your own uploads (a video uses its thumbnail; 400 until it has one). Nothing is saved; 404 for others' media |
 | GET | `posts/{id}/why/` | "Why am I seeing this?": `{reasons, controls, personalization_enabled}`, built from the same signals the feeds rank with (apps/recommendations), no AI |
+
+Chat tools AURI can call (all read-only or draft-only): `search_public_posts`, `trending_topics`, `list_missions`, `get_my_profile`, `search_communities`, `search_opportunities`, and `propose_post`, `propose_message`, `propose_follow`, `propose_mission`, `propose_join_community`, `propose_opportunity_response`, `propose_share_post`.
 
 Errors: `503 auri_unavailable` (AI not configured), `503 auri_budget_exhausted`, `429 auri_quota_exceeded`, `403 auri_disabled`, `502 auri_failed` (content tools). Throttle: `auri`.
 
