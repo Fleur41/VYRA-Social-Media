@@ -19,7 +19,7 @@ class LibreTranslateProvider(TranslationProvider):
         self.transport = transport
 
     def translate(self, text, target, source=None):
-        payload = {"q": text, "source": source or "auto", "target": _code(target), "format": "text"}
+        payload = {"q": text, "source": _code(source) if source else "auto", "target": _code(target), "format": "text"}
         if self.api_key:
             payload["api_key"] = self.api_key
         try:
@@ -36,7 +36,7 @@ class LibreTranslateProvider(TranslationProvider):
         confidence = detected.get("confidence")
         return TranslationResult(
             text=data["translatedText"],
-            source_language=source or detected.get("language", "und"),
+            source_language=source or _vyra_code(detected.get("language", "und")),
             confidence=(confidence / 100.0) if isinstance(confidence, (int, float)) else None,
         )
 
@@ -44,3 +44,9 @@ class LibreTranslateProvider(TranslationProvider):
 def _code(lang):
     # LibreTranslate uses "zh" / "zt"; VYRA stores Django codes like "zh-hans".
     return {"zh-hans": "zh"}.get(lang, lang)
+
+
+def _vyra_code(lang):
+    # Servers report detected Chinese as "zh" or "zh-Hans", depending on the version.
+    lang = lang.lower()
+    return {"zh": "zh-hans"}.get(lang, lang)

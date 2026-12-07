@@ -120,6 +120,23 @@ def test_libretranslate_adapter():
     assert (result.text, result.source_language, result.confidence) == ("你好", "en", 0.92)
 
 
+@pytest.mark.parametrize("reported", ["zh", "zh-Hans"])
+def test_libretranslate_detected_chinese_uses_vyra_code(reported):
+    response = {"translatedText": "Hello", "detectedLanguage": {"language": reported, "confidence": 90}}
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=response))
+    result = LibreTranslateProvider("http://lt.local", transport=transport).translate("你好", "en")
+    assert result.source_language == "zh-hans"
+
+
+def test_libretranslate_maps_manual_chinese_source():
+    def handler(request):
+        assert json.loads(request.content)["source"] == "zh"
+        return httpx.Response(200, json={"translatedText": "Hello"})
+
+    provider = LibreTranslateProvider("http://lt.local", transport=httpx.MockTransport(handler))
+    assert provider.translate("你好", "en", source="zh-hans").source_language == "zh-hans"
+
+
 @pytest.mark.parametrize("status,exc", [(503, ProviderUnavailable), (400, ProviderError)])
 def test_libretranslate_errors(status, exc):
     provider = LibreTranslateProvider(
