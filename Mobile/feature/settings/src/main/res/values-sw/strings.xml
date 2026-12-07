@@ -1,0 +1,13 @@
+<resources>
+    <string name="settings">Mipangilio</string>
+    <string name="theme">Mandhari</string>
+    <string name="theme_dark">Nyeusi</string>
+    <string name="theme_light">Nyeupe</string>
+    <string name="theme_system">Kama kifaa</string>
+    <string name="account">Akaunti</string>
+    <string name="log_out">Ondoka</string>
+    <string name="log_out_question">Uondoke kwenye VYRA?</string>
+    <string name="log_out_body">Unaweza kuingia tena wakati wowote.</string>
+    <string name="yes">Ndiyo</string>
+    <string name="no">Hapana</string>
+</resources>
