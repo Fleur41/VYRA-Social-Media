@@ -105,7 +105,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
 - Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
-- Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
+- Calls need a TURN server (coturn) in production. Real calls ran through a local one (2026-12-07), and a hardened production config is in `Backend/deploy/coturn/`; phones and mobile networks are untested. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.
 - Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). A real stream ran on a local LiveKit server (2026-12-07); phones and internet connections are untested. The LiveKit webhook only re-checks people as they connect; Django still ends lives on host action or timeout. Lives aren't recorded.
 - Communities don't notify members about every new post (by design, to avoid noise), and community posts are text plus a link (no media).

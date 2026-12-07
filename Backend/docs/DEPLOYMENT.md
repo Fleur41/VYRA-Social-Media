@@ -28,7 +28,7 @@ The backend is one Docker image (`Backend/Dockerfile`) run as three kinds of pro
 | Redis 7 | Cache, throttles, quotas, Channels layer, Celery broker. Persistence not required; a restart loses in-flight tasks and rate counters only. | provider |
 | Object storage | Private bucket, `USE_S3=true`, versioning on, encryption on, no public ACLs. | provider |
 | LiveKit | Cloud or self-hosted; `LIVE_PROVIDER=livekit`. | provider |
-| TURN | coturn with `static-auth-secret` = `TURN_SECRET`. | host |
+| TURN | coturn on its own server, from `deploy/coturn/turnserver.conf.example` (`static-auth-secret` = `TURN_SECRET`). Never with default settings: they let users reach the private network. | host |
 
 ## Environment
 
@@ -86,6 +86,7 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the Android OAuth client ids) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
 - [ ] Anti-spam: seed known scam domains as Blocked terms in the admin; review `ANTISPAM_*` limits
 - [ ] Analytics: optionally set `ANALYTICS_SALT` (its own random value) so rotating `DJANGO_SECRET_KEY` doesn't recount people already counted that day
+- [ ] coturn uses the `denied-peer-ip` list from `deploy/coturn/turnserver.conf.example`, runs on its own server, and has TLS on 443; test a call between two phones on different mobile networks
 - [ ] LiveKit webhook set to `https://<api host>/api/v1/live/webhooks/livekit/`, signed with the same API key as `LIVEKIT_API_KEY`; end a test live and check that everyone is disconnected
 - [ ] Translation: choose a provider after native speakers check Swahili, Hindi and Arabic; LibreTranslate was poor on short Swahili and Hindi text (ADR-010)
 - [ ] Load test on staging at the expected launch traffic, with targets met

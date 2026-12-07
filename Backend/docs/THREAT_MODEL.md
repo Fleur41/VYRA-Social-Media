@@ -90,8 +90,11 @@ private data.
    the server; staff with database access could read them. State this honestly in the privacy policy.
 4. **Self-declared age.** No verification; accounts from before age collection count as adults until
    they add a birth date.
-5. **Providers not yet exercised for real** (AURI, FCM, TURN, Google Translate): the integrations are
-   tested against fakes only. LiveKit and LibreTranslate have run for real on a local server.
+5. **Providers not yet exercised for real** (AURI, FCM, Google Translate): the integrations are
+   tested against fakes only. LiveKit, LibreTranslate and coturn have run for real on a local
+   server.
+6. **TURN relay into the private network.** Any signed-in user can use the relay. The production
+   config blocks private ranges; it must be used, on a server of its own (`deploy/coturn/`).
 
 ## How to keep this current
 Add a row when a feature handles private data or calls an outside service, and re-run the review

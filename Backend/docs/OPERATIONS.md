@@ -30,6 +30,8 @@ Suggested alerts:
 
 **Live video (LiveKit).** Start it locally with `docker compose --profile live up -d livekit`. In `.env`, set `LIVE_PROVIDER=livekit`, `LIVEKIT_URL=ws://localhost:7880`, `LIVEKIT_API_URL=http://livekit:7880`, `LIVEKIT_API_KEY=vyra-dev` and the `LIVEKIT_API_SECRET` from `docker-compose.yml` (local only). If Django runs outside Docker, leave `LIVEKIT_API_URL` empty and start LiveKit with `LIVEKIT_WEBHOOK_URL=http://host.docker.internal:8000/api/v1/live/webhooks/livekit/`. Other devices can't watch this local server. Log lines to watch: `livekit_call_failed` (a stream may not have been closed) and `live_participant_refused` or `live_stale_room_closed` (an old token was used and stopped).
 
+**Calls (TURN relay).** Start it locally with `docker compose --profile turn up -d coturn`. In `.env`, set `TURN_URLS=turn:127.0.0.1:3478?transport=udp,turn:127.0.0.1:3478?transport=tcp` and the `TURN_SECRET` from `docker-compose.yml` (local only). Only apps on this computer can use it, and both callers need it. If calls connect on Wi-Fi but not on mobile data, check TURN first: `calls/ice-servers/` should say `turn_configured: true`, and the server clocks must agree, because credentials carry an expiry time.
+
 ## After a deploy
 
 1. `health/ready` is 200 on every instance.

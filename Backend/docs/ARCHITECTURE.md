@@ -109,6 +109,8 @@ The full diagram is in the [root README](../../README.md#architecture).
 - A conversation can have only one live call (a DB constraint). Unanswered calls become `missed` after `CALL_RING_SECONDS` (a beat task every 15 seconds).
 - Calls are only possible in accepted chats: no cold calls from message requests.
 - TURN credentials follow the coturn REST scheme (HMAC of `expiry:user_id`) and are short-lived. Without TURN, `turn_configured: false` tells the app that calls may fail on some networks. We don't pretend otherwise.
+- Checked with a real coturn 4.19 server on 2026-12-07: two callers on networks that can't reach each other, credentials from `calls/ice-servers/` and signaling over the VYRA socket. Audio and video went both ways over UDP and TCP, and the same call without TURN failed. Expired and forged credentials were refused, and an allocation could still be refreshed after its credentials expired, so long calls aren't cut off at `TURN_CREDENTIAL_TTL_SECONDS`.
+- Every signed-in user gets TURN credentials, and coturn's defaults relay to private addresses (the test reached the database's address). Production uses `deploy/coturn/turnserver.conf.example`, which blocks private, loopback and metadata ranges and TCP relaying, on a server of its own.
 - Group calls use a mesh of up to `CALL_MAX_PARTICIPANTS` (8). Live streams use an SFU through the live provider (ADR-023); moving large group calls onto it is future work.
 
 ## ADR-017: AURI behind a provider adapter; Claude by default when configured
