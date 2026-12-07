@@ -82,9 +82,14 @@ class FCMProvider(PushProvider):
 
 
 def _is_unregistered(response):
+    """
+    Only when FCM blames the token itself. INVALID_ARGUMENT also means a bad message (too large, a
+    reserved data key); treating that as a dead token would delete every recipient's device.
+    """
     try:
         details = response.json().get("error", {}).get("details", [])
     except ValueError:
         return False
-    codes = {d.get("errorCode") for d in details}
-    return bool(codes & {"UNREGISTERED", "INVALID_ARGUMENT"}) or response.status_code == 404
+    if any(d.get("errorCode") == "UNREGISTERED" for d in details):
+        return True
+    return any(v.get("field") == "message.token" for d in details for v in d.get("fieldViolations", []))

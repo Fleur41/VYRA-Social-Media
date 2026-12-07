@@ -138,3 +138,39 @@ def test_fcm_provider_payload_and_unregistered():
     assert body["message"]["data"] == {"n": "1", "channel": "messages"}
     assert body["message"]["android"]["collapse_key"] == "conv-1"
     assert body["message"]["android"]["notification"]["channel_id"] == "messages"
+
+
+FCM_ERROR = "type.googleapis.com/google.firebase.fcm.v1.FcmError"
+BAD_REQUEST = "type.googleapis.com/google.rpc.BadRequest"
+
+
+# Shapes returned by the real FCM API on 2026-12-07.
+@pytest.mark.parametrize(
+    "status,details,pruned",
+    [
+        (404, [{"@type": FCM_ERROR, "errorCode": "UNREGISTERED"}], True),
+        (
+            400,
+            [
+                {"@type": FCM_ERROR, "errorCode": "INVALID_ARGUMENT"},
+                {"@type": BAD_REQUEST, "fieldViolations": [{"field": "message.token"}]},
+            ],
+            True,
+        ),
+        (
+            400,
+            [
+                {"@type": BAD_REQUEST, "fieldViolations": [{"field": "message.data"}]},
+                {"@type": FCM_ERROR, "errorCode": "INVALID_ARGUMENT"},
+            ],
+            False,
+        ),
+        (400, [{"@type": BAD_REQUEST}, {"@type": FCM_ERROR, "errorCode": "INVALID_ARGUMENT"}], False),  # too large
+        (404, [], False),
+        (403, [], False),  # wrong project
+    ],
+)
+def test_fcm_only_drops_a_device_when_its_token_is_the_problem(status, details, pruned):
+    transport = httpx.MockTransport(lambda r: httpx.Response(status, json={"error": {"details": details}}))
+    result = FCMProvider("p", _Creds(), transport=transport).send(["tok"], PushMessage("VYRA", "hi"))
+    assert (result.invalid_tokens, result.failed) == ((["tok"], 0) if pruned else ([], 1))
