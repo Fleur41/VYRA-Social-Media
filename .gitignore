@@ -27,3 +27,6 @@ Backend/.test-media/
 
 # Celery beat runtime state
 Backend/celerybeat-schedule*
+
+# coturn config with the real secret (the .example is tracked)
+Backend/deploy/coturn/turnserver.conf

@@ -1,0 +1,48 @@
+# TURN relay for VYRA calls (coturn 4.19), for production. Copy to turnserver.conf, fill in the
+# CHANGE-ME values and keep the copy out of git: it holds a secret. See docs/DEPLOYMENT.md.
+
+realm=turn.example.com
+# The same value as TURN_SECRET in the API.
+use-auth-secret
+static-auth-secret=CHANGE-ME
+# PUBLIC_IP/PRIVATE_IP when the server is behind NAT (most clouds); PUBLIC_IP alone otherwise.
+external-ip=CHANGE-ME
+
+listening-port=3478
+# Open these UDP ports in the firewall, plus 3478 (UDP and TCP) and 443 (TCP) if TLS is on.
+min-port=49160
+max-port=49999
+
+# TLS gets calls through networks that only allow HTTPS. To turn it on, delete no-tls, uncomment
+# the rest and add turns:turn.example.com:443?transport=tcp to TURN_URLS.
+no-tls
+# tls-listening-port=443
+# cert=/etc/coturn/certs/fullchain.pem
+# pkey=/etc/coturn/certs/privkey.pem
+
+# Limits. A group call has up to 8 people connected to each other, so one person needs several
+# relays at once.
+user-quota=60
+total-quota=1200
+
+# Every signed-in user gets TURN credentials. Without these lines they could use the relay to
+# reach the database, Redis, cloud metadata and anything else on the private network.
+no-tcp-relay
+no-multicast-peers
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=240.0.0.0-255.255.255.255
+denied-peer-ip=::1
+denied-peer-ip=::ffff:0:0-::ffff:ffff:ffff
+denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+# If other servers of yours have public addresses that trust this one, deny those too.
+# coturn always allows its own address, so run it on its own server with nothing else on it.
