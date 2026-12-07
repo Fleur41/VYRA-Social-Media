@@ -97,13 +97,13 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 446 tests passing on PostgreSQL 17 (445 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 452 tests passing on PostgreSQL 17 (451 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
-- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
+- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Firebase accepted our credentials and messages (2026-12-07), but nothing has been delivered to a device yet. Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Real calls ran through a local one (2026-12-07), and a hardened production config is in `Backend/deploy/coturn/`; phones and mobile networks are untested. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.

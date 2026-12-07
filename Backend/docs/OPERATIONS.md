@@ -32,6 +32,8 @@ Suggested alerts:
 
 **Calls (TURN relay).** Start it locally with `docker compose --profile turn up -d coturn`. In `.env`, set `TURN_URLS=turn:127.0.0.1:3478?transport=udp,turn:127.0.0.1:3478?transport=tcp` and the `TURN_SECRET` from `docker-compose.yml` (local only). Only apps on this computer can use it, and both callers need it. If calls connect on Wi-Fi but not on mobile data, check TURN first: `calls/ice-servers/` should say `turn_configured: true`, and the server clocks must agree, because credentials carry an expiry time.
 
+**Push (Firebase).** In `.env`, set `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_FILE` (the service account JSON, kept outside the repo and readable only by the server; in Docker, mount it and use the path inside the container). Use a separate Firebase project per environment. `push_sent` log lines show sent, failed and pruned counts; `fcm_send_failed status=400` means Firebase rejected the message, 401 or 403 the credentials or project.
+
 ## After a deploy
 
 1. `health/ready` is 200 on every instance.

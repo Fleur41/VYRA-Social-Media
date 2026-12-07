@@ -18,6 +18,7 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   Hindi aren't good enough for launch (ADR-010); still to do: compare Google Translate. ✅ Live video
   ran on a real local LiveKit server (2026-12-07, ADR-023); still to do: phones over the internet.
   ✅ Calls ran through a real local TURN relay (2026-12-07); still to do: a public relay and phones.
+  ✅ Firebase accepts our credentials and push messages (2026-12-07); still to do: delivery to a device.
 - ✅ **Product decisions** (2026-12-06, ADR-046): no crossposting at launch (the share sheet covers
   sharing); the AURI crown is the brand mark, not a premium tier; messages from deleted accounts keep
   their text, shown as from a deleted account.

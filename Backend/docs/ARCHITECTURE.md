@@ -99,6 +99,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 
 ## ADR-015: Push notifications behind a provider interface
 - `PUSH_PROVIDER` can be `disabled` (the default; it logs and sends nothing), `fcm` (FCM HTTP v1, OAuth2 service account via google-auth), or `fake` (tests only, guarded by `ALLOW_FAKE_PROVIDERS`).
+- Checked against a real Firebase project on 2026-12-07: FCM accepted the credentials and the message formats (`validate_only`), and dead tokens were removed. Nothing has been delivered to a device yet. That run found that a rejected message (too large, or a reserved data key) also counted as a dead token and deleted every recipient's device; now only errors about the token itself do.
 - **Payloads never carry private content.** Message pushes say "New message from @x" plus ids for deep links, and the app fetches the content over the API.
 - Pushes are sent from Celery after commit. Unregistered tokens are pruned automatically, and all devices are removed when the user logs out everywhere or changes their password.
 - No push goes out for muted chats or when `notify_messages` is off.
