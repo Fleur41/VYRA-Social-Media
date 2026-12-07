@@ -1,0 +1,7 @@
+<resources>
+    <string name="posts">Posts</string>
+    <string name="followers">Followers</string>
+    <string name="following">Following</string>
+    <string name="settings">Settings</string>
+    <string name="private_account">Private account</string>
+</resources>
