@@ -1,0 +1,74 @@
+package com.vyra.app
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vyra.core.datastore.ThemeChoice
+import com.vyra.core.designsystem.VyraTheme
+import com.vyra.feature.auth.AuthLink
+import com.vyra.feature.auth.AuthLinkScreen
+import com.vyra.feature.auth.AuthNavHost
+import com.vyra.feature.auth.GoogleSignIn
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
+    @Inject lateinit var google: GoogleSignIn
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { viewModel.state.value == null }
+        // After a rotation the intent is the same one, and its link was already handled.
+        if (savedInstanceState == null) openLink(intent)
+
+        setContent {
+            val state = viewModel.state.collectAsStateWithLifecycle().value ?: return@setContent
+            val link by viewModel.link.collectAsStateWithLifecycle()
+            val dark = when (state.theme) {
+                ThemeChoice.DARK -> true
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                val style = if (dark) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            VyraTheme(dark) {
+                val open = link
+                when {
+                    open != null -> AuthLinkScreen(open, onClose = viewModel::closeLink)
+                    state.signedIn -> MainScreen()
+                    else -> AuthNavHost(google)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    private fun openLink(intent: Intent) {
+        val uri = intent.data?.takeIf { it.isHierarchical } ?: return
+        AuthLink.parse(uri.host, uri.path, uri::getQueryParameter)?.let(viewModel::openLink)
+    }
+}

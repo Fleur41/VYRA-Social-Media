@@ -1,0 +1,93 @@
+plugins {
+    id("vyra.application")
+}
+
+fun setting(name: String, default: String): String =
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() } ?: default
+
+android {
+    namespace = "com.vyra.app"
+
+    defaultConfig {
+        applicationId = "com.vyra.app"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+        resValues = true
+    }
+
+    androidResources { generateLocaleConfig = true }
+
+    // Each environment is a separate app, so all three can be installed on one phone.
+    // Staging and prod have no server yet: pass -Pvyra.stagingUrl / -Pvyra.prodUrl to point them at one.
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            resValue("string", "app_name", "VYRA Dev")
+            buildConfigField("String", "BASE_URL", "\"${setting("vyra.devUrl", "http://localhost:8000/")}\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.devGoogleClientId", "")}\"")
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            resValue("string", "app_name", "VYRA Staging")
+            buildConfigField("String", "BASE_URL", "\"${setting("vyra.stagingUrl", "https://staging.vyra.invalid/")}\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.stagingGoogleClientId", "")}\"")
+        }
+        create("prod") {
+            dimension = "environment"
+            resValue("string", "app_name", "VYRA")
+            buildConfigField("String", "BASE_URL", "\"${setting("vyra.prodUrl", "https://api.vyra.invalid/")}\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.prodGoogleClientId", "")}\"")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+
+    lint {
+        warningsAsErrors = false
+        abortOnError = true
+        checkDependencies = true
+        // Versions are updated on purpose, together, not whenever a new one appears.
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
+}
+
+// Dev builds talk to a local server over plain HTTP, so there is never a release of them.
+androidComponents {
+    beforeVariants(selector().withFlavor("environment" to "dev").withBuildType("release")) { it.enable = false }
+}
+
+dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
+    implementation(project(":core:network"))
+    implementation(project(":core:database"))
+    implementation(project(":feature:auth"))
+    implementation(project(":feature:profile"))
+    implementation(project(":feature:settings"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.serialization.json)
+}
