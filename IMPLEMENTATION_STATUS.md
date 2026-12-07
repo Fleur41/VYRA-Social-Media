@@ -103,7 +103,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
-- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Firebase accepted our credentials and messages (2026-12-07), but nothing has been delivered to a device yet. Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
+- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Real pushes reached a browser through Firebase (2026-12-07); delivery to an Android phone is untested. Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Real calls ran through a local one (2026-12-07), and a hardened production config is in `Backend/deploy/coturn/`; phones and mobile networks are untested. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.

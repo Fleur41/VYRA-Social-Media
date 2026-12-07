@@ -90,7 +90,7 @@ private data.
    the server; staff with database access could read them. State this honestly in the privacy policy.
 4. **Self-declared age.** No verification; accounts from before age collection count as adults until
    they add a birth date.
-5. **Providers not yet exercised for real** (AURI, Google Translate, push delivery to a device): the integrations are
+5. **Providers not yet exercised for real** (AURI, Google Translate, push delivery to a phone): the integrations are
    tested against fakes only. LiveKit, LibreTranslate and coturn have run for real on a local
    server.
 6. **TURN relay into the private network.** Any signed-in user can use the relay. The production
