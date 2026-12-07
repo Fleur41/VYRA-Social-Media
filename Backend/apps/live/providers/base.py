@@ -31,8 +31,10 @@ class LiveProvider:
     def join_credentials(self, room, identity, display_name, *, can_publish) -> JoinCredentials:
         raise NotImplementedError
 
-    def end_room(self, room) -> None:
-        """Disconnect everyone. Best effort: the room also closes when the host leaves."""
+    def end_room(self, room) -> bool:
+        """Disconnect everyone. Returns whether it worked; a failure is logged, not raised."""
+        raise NotImplementedError
 
-    def remove_participant(self, room, identity) -> None:
-        """Kick one participant. Best effort: they can't get a new token either way."""
+    def remove_participant(self, room, identity) -> bool:
+        """Kick one participant. Returns whether it worked; they can't get a new token either way."""
+        raise NotImplementedError

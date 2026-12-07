@@ -14,6 +14,8 @@ class FakeLiveProvider(LiveProvider):
 
     def end_room(self, room):
         FakeLiveProvider.calls.append(("end", room))
+        return True
 
     def remove_participant(self, room, identity):
         FakeLiveProvider.calls.append(("remove", room, str(identity)))
+        return True

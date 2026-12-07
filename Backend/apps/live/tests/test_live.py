@@ -186,4 +186,4 @@ def test_livekit_tokens_and_room_calls(make_user, client_for, monkeypatch, djang
     url, kw = posted[-1]
     assert url == "https://live.example.com/twirp/livekit.RoomService/DeleteRoom" and kw["json"] == {"room": room}
     admin_claims = jwt.decode(kw["headers"]["Authorization"].split()[1], "s" * 32, algorithms=["HS256"])
-    assert admin_claims["video"] == {"room": room, "roomAdmin": True}
+    assert admin_claims["video"] == {"roomCreate": True}  # what a real LiveKit server requires

@@ -587,6 +587,7 @@ OPPORTUNITY_REMINDER_LEAD_HOURS = env.int("OPPORTUNITY_REMINDER_LEAD_HOURS", def
 # ---------------------------------------------------------------------------
 LIVE_PROVIDER = env("LIVE_PROVIDER", default="disabled")
 LIVEKIT_URL = env("LIVEKIT_URL", default="")  # e.g. wss://live.example.com
+LIVEKIT_API_URL = env("LIVEKIT_API_URL", default="")  # only if Django reaches LiveKit at another address than the app
 LIVEKIT_API_KEY = env("LIVEKIT_API_KEY", default="")
 LIVEKIT_API_SECRET = env("LIVEKIT_API_SECRET", default="")
 LIVE_TOKEN_TTL_SECONDS = env.int("LIVE_TOKEN_TTL_SECONDS", default=600)
