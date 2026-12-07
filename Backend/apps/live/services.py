@@ -15,8 +15,10 @@ from common.exceptions import Conflict
 from . import events
 from .models import LiveComment, LiveSession, LiveViewer
 from .providers import get_provider
+from .selectors import watchable_sessions
 
 logger = logging.getLogger(__name__)
+ROOM_PREFIX = "vyra-"
 S, A, E = LiveSession.Status, LiveSession.Audience, LiveSession.EndReason
 
 
@@ -44,7 +46,7 @@ def create_session(host, *, title, audience=A.PUBLIC, community=None, scheduled_
         community=community,
         scheduled_for=scheduled_for,
         chat_enabled=chat_enabled,
-        room_name=f"vyra-{uuid.uuid4().hex}",
+        room_name=f"{ROOM_PREFIX}{uuid.uuid4().hex}",
     )
 
 
@@ -108,6 +110,33 @@ def _provider_call(method, *args):
         getattr(get_provider(), method)(*args)
     except Exception:  # noqa: BLE001
         logger.warning("live_provider_call_failed method=%s", method)
+
+
+def enforce_access(provider, room, identity):
+    """
+    Someone connected to the media server: disconnect them unless they may be there right now.
+    Returns False if that was needed and failed, so the caller can ask for a retry.
+    """
+    if not room.startswith(ROOM_PREFIX):
+        return True
+    session = LiveSession.objects.filter(room_name=room).first()
+    if session is None or session.status != S.LIVE:
+        logger.warning("live_stale_room_closed room=%s", room)
+        return provider.end_room(room)
+    if identity == str(session.host_id):
+        return True
+    viewer = LiveViewer.objects.filter(session=session, user_id=_uuid(identity), user__is_active=True).first()
+    if viewer and watchable_sessions(viewer.user).filter(pk=session.pk).exists():
+        return True
+    logger.warning("live_participant_refused room=%s", room)
+    return provider.remove_participant(room, identity)
+
+
+def _uuid(value):
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
 
 
 @transaction.atomic

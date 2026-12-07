@@ -29,6 +29,7 @@ PUBLIC = {
     "api/v1/legal/": "current Terms and Privacy Policy for the sign-up screen",
     "api/v1/downloads/<str:token>/": "signed, expiring link",
     "api/v1/exports/<str:token>/": "signed, expiring link",
+    "api/v1/live/webhooks/livekit/": "called by LiveKit; signed with the API secret over a hash of the body",
     "api/v1/schema/": "staff-only in production (config/settings/prod.py)",
     "api/v1/docs/": "staff-only in production (config/settings/prod.py)",
 }

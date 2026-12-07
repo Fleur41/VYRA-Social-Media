@@ -1,9 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import views, webhooks
 
 s = "lives/<uuid:session_id>/"
 urlpatterns = [
+    path("live/webhooks/livekit/", webhooks.LiveKitWebhookView.as_view(), name="livekit-webhook"),
     path("lives/", views.LiveListCreateView.as_view(), name="lives"),
     path(s, views.LiveDetailView.as_view(), name="live-detail"),
     path(s + "start/", views.LiveStartView.as_view(), name="live-start"),
