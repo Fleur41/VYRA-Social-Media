@@ -55,6 +55,14 @@ def test_first_sign_in_asks_for_signup_details_then_creates_a_passwordless_accou
     res = anon.post(f"{API}/auth/social/google/", {"id_token": id_token()}, format="json")
     assert res.status_code == 200 and res.json()["user"]["username"] == "new.person"
 
+    # Sign-up and sign-in each count once in the daily totals (the failed attempt doesn't).
+    from apps.analytics.counters import flush
+    from apps.analytics.models import DailyMetric
+
+    flush()
+    totals = {r.dimension: r.value for r in DailyMetric.objects.filter(metric="social_sign_ins")}
+    assert totals == {"": 2, "google": 2}
+
 
 def test_an_existing_email_is_never_linked_automatically(anon, make_user):
     owner = make_user("owner")
