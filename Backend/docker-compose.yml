@@ -63,6 +63,26 @@ services:
     ports: ["127.0.0.1:5055:5000"]  # macOS uses host port 5000
     volumes: [ltmodels:/home/libretranslate/.local]
 
+  # Free, self-hosted live video. Optional: docker compose --profile live up -d livekit
+  # Local only: media is advertised on 127.0.0.1, so other devices can't watch.
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    profiles: [live]
+    command: --bind 0.0.0.0 --node-ip 127.0.0.1
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        keys:
+          vyra-dev: local-dev-only-livekit-secret-0123456789
+        webhook:
+          api_key: vyra-dev
+          urls: ["${LIVEKIT_WEBHOOK_URL:-http://api:8000/api/v1/live/webhooks/livekit/}"]
+    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
+
 volumes:
   pgdata:
   ltmodels:
