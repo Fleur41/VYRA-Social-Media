@@ -19,6 +19,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   ran on a real local LiveKit server (2026-12-07, ADR-023); still to do: phones over the internet.
   ✅ Calls ran through a real local TURN relay (2026-12-07); still to do: a public relay and phones.
   ✅ Firebase delivered our pushes to a browser (2026-12-07); still to do: delivery to an Android phone.
+  ✅ Google sign-in worked with a real Google account on the web (2026-12-07); still to do: on Android,
+  and Apple if wanted.
 - ✅ **Product decisions** (2026-12-06, ADR-046): no crossposting at launch (the share sheet covers
   sharing); the AURI crown is the brand mark, not a premium tier; messages from deleted accounts keep
   their text, shown as from a deleted account.

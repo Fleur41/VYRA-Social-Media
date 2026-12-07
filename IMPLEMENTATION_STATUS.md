@@ -112,7 +112,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity). Spam checks are rules, not a classifier.
 - Translation works with a real, self-hosted LibreTranslate server, but short Swahili and Hindi text is often mistranslated (ADR-010). Google Translate is tested only against a mocked HTTP client.
-- Sign in with Google and Apple is tested with locally signed tokens; it needs real client ids and a device test.
+- Sign in with Google worked with a real Google account on a web page (2026-12-07); Android is untested. Sign in with Apple is tested only with locally signed tokens. Production needs its own client ids.
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - `POST_SHARE_URL` defaults to a `vyra://` deep link; production needs an https App Link domain so shared links open for people outside the app.
 

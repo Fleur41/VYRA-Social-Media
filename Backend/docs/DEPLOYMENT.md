@@ -83,7 +83,7 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] Moderators named, staff accounts with strong passwords and two-factor set up (`/admin/2fa/`); admin reachable only over HTTPS, ideally limited with `ADMIN_ALLOWED_NETWORKS` and moved with `ADMIN_URL`
 - [ ] `TRUSTED_PROXY_COUNT` set to the number of proxies in front of the API (1 behind a single load balancer), so rate limits and audit IPs see real client addresses
 - [ ] `TWO_FACTOR_ENCRYPTION_KEY` set (its own random value, stored with the other secrets)
-- [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the Android OAuth client ids) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
+- [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the **web** OAuth client id, which the Android app passes to Credential Manager as `serverClientId` and Google puts in the token; the Android client, with the package name and signing SHA-1, must also exist in the same project but isn't listed here) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
 - [ ] Anti-spam: seed known scam domains as Blocked terms in the admin; review `ANTISPAM_*` limits
 - [ ] Analytics: optionally set `ANALYTICS_SALT` (its own random value) so rotating `DJANGO_SECRET_KEY` doesn't recount people already counted that day
 - [ ] coturn uses the `denied-peer-ip` list from `deploy/coturn/turnserver.conf.example`, runs on its own server, and has TLS on 443; test a call between two phones on different mobile networks
