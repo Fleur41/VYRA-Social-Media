@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.cxx/
+*.apk
+*.aab
+
+# IDE files: the project is imported from Gradle
+.idea/
+*.iml
+
+# Signing
+keystore.properties
+*.jks
+*.keystore
