@@ -119,7 +119,22 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): starts when the user gives the go-ahead
+- Android app (`Mobile/`): started 2026-12-07; next is the home feed, posts and the follow graph
 
 ## Android: `Mobile/`
-- Not started. It begins after the backend MVP.
+Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
+
+### ✅ Step 1: foundation and accounts
+- Gradle project with shared build rules, dev/staging/prod builds, dark and light themes from the design, English and Swahili
+- Networking with token refresh, tokens encrypted with the Android Keystore, Room cache of the person's own profile
+- Sign-up, sign-in, two-factor codes, Continue with Google, password reset and email confirmation (both open from the email link)
+- Six tabs, own profile (works offline), theme choice, log out with Yes/No
+- Checked on an emulator (Android 17) against the local backend: sign-up with the server's errors, sign-in, log out, reset and confirm links, token refresh after 15 minutes, sign-out from another device, offline profile, Swahili and large text
+
+### Known limitations
+- Home, Reels, Chat, AURI and Search say they aren't ready yet
+- Continue with Google is written but has never run on Android: it needs an Android OAuth client with the app's signing fingerprint. Two-factor sign-in has unit tests only
+- Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
+- The server's error messages are always in English. The Swahili text needs a check by a native speaker
+- Staging and prod have no server address or signing key yet
+- No UI tests yet; not run on a real phone; the CI workflow hasn't run

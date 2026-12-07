@@ -1,0 +1,77 @@
+# VYRA for Android
+
+Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit + Moshi, Room and DataStore. Android 8.0 (API 26) and newer.
+What works and what doesn't yet is in [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md).
+
+## Run it
+
+1. Start the backend:
+
+   ```bash
+   cd Backend
+   docker compose up -d
+   ```
+
+2. Start an emulator, or connect a phone with USB debugging on. Then let it reach the backend on this computer
+   (repeat after restarting the emulator or reconnecting the phone):
+
+   ```bash
+   adb reverse tcp:8000 tcp:8000
+   ```
+
+3. Open `Mobile/` in Android Studio and run the `devDebug` variant, or:
+
+   ```bash
+   cd Mobile
+   ./gradlew installDevDebug
+   ```
+
+On the command line Gradle needs a JDK (21 or newer; Android Studio's own works) and `local.properties` with
+`sdk.dir=/path/to/Android/sdk`, which Android Studio writes for you.
+
+In development, emails appear in the backend's logs (`docker compose logs api worker`).
+
+## Check a change
+
+```bash
+cd Mobile
+./gradlew testDebugUnitTest :app:lintDevDebug :app:assembleProdRelease
+```
+
+## Builds
+
+| Flavor | App id | Server |
+|---|---|---|
+| `dev` | `com.vyra.app.dev` | `vyra.devUrl` in `gradle.properties`; plain HTTP allowed for localhost only |
+| `staging` | `com.vyra.app.staging` | `-Pvyra.stagingUrl=https://…/`; none yet |
+| `prod` | `com.vyra.app` | `-Pvyra.prodUrl=https://…/`; none yet |
+
+Release builds are shrunk with R8 and unsigned until there is a signing key. Keys never go in the repo.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `build-logic` | build rules shared by every module |
+| `:app` | startup, the signed-in tabs, links from emails, per-build settings |
+| `:core:common` | `Outcome` and `AppError`, the `TokenStore` contract |
+| `:core:designsystem` | theme, logo, shared components, error texts |
+| `:core:network` | Retrofit APIs, token refresh, error parsing |
+| `:core:datastore` | encrypted session, device preferences |
+| `:core:database` | Room cache; schemas are exported to `schemas/` |
+| `:core:data` | repositories: the only thing features talk to |
+| `:feature:auth`, `:feature:profile`, `:feature:settings` | screens and their view models |
+
+New features get their own module when they're built, following the list in the roadmap.
+
+## Decisions
+
+- **The server decides.** The app checks forms only to help people type; every rule is enforced by the API.
+- **Tokens** are encrypted with a key in the Android Keystore and never logged or backed up. Refresh tokens work
+  once, so refreshes run one at a time. Only a refusal from the server signs someone out; being offline doesn't.
+- **Network logs** in debug builds show the method, address and status, never headers or bodies.
+- **`singleTop`** for the only activity, so a link from an email opens in the running app.
+- **Kotlin stays on 2.4** until Hilt can read Kotlin 2.5, and **KSP runs without incremental mode** because of a bug.
+  Both are noted where they're set.
+- **targetSdk 36, compileSdk 37.1:** the newest Compose needs 37.1 to compile. Moving the target to 37 changes how the
+  app behaves, so it's a separate, tested step.

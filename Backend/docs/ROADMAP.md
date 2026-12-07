@@ -28,9 +28,9 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   in `PLAY_DATA_SAFETY.md`.
 
 ### 2. Android app (`Mobile/`)
-Starts only with the product owner's go-ahead. Order, following the build prompt's module plan:
-1. Core: design system, networking with token refresh, Room cache, DataStore, navigation.
-2. Auth and onboarding, profile, follow graph, home feed with paging, create post.
+Started 2026-12-07. Order, following the build prompt's module plan:
+1. ✅ Core: design system, networking with token refresh, Room cache, DataStore, navigation. Auth too.
+2. Onboarding, profile editing, follow graph, home feed with paging, create post.
 3. Stories, reels with playback, long-press sheet, downloads, translation, visual search.
 4. Chat over WebSockets, calls, push with deep links.
 5. AURI chat with streaming and draft confirmation, missions.

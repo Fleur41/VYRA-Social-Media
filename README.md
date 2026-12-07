@@ -7,7 +7,7 @@ create, learn and make progress through missions. AURI suggests; people decide.
 | Part | Folder | Status |
 |---|---|---|
 | Backend API (Django REST Framework) | [`Backend/`](Backend/) | built and tested; see [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) |
-| Android app (Kotlin, Jetpack Compose) | `Mobile/` | not started |
+| Android app (Kotlin, Jetpack Compose) | [`Mobile/`](Mobile/) | in progress: foundation, sign-up and sign-in; see [`Mobile/README.md`](Mobile/README.md) |
 
 ## Architecture
 
