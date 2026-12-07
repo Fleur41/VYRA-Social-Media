@@ -26,6 +26,8 @@ Suggested alerts:
 
 **Product numbers.** Anonymous daily totals in the admin (Product analytics) or `GET analytics/daily/` (staff with two-factor). Roll-ups run at 00:20 UTC for the day before; if beat was down, rerun with `python manage.py analytics_rollup --date YYYY-MM-DD [--until YYYY-MM-DD]`. Live counters (active users, translations, visual searches, Google/Apple sign-ins, deletions) are copied in every 5 minutes; a missing day of `active_users` means the worker or Redis was down that day and can't be rebuilt.
 
+**Translation (LibreTranslate).** Start it locally with `docker compose --profile translation up -d libretranslate`. In `.env`, set `TRANSLATION_PROVIDER=libretranslate` and `LIBRETRANSLATE_URL=http://libretranslate:5000` (`http://localhost:5055` when Django runs outside Docker). The first start downloads over 1 GB of models; if the connection drops, restart the service and it fetches the missing ones. It used about 3 GB of memory with all eight languages loaded. On a laptop, short texts took under 2 seconds and 4,900 characters under 3. When it's down, the API returns 503 `translation_unavailable`.
+
 ## After a deploy
 
 1. `health/ready` is 200 on every instance.

@@ -68,6 +68,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 - `TRANSLATION_PROVIDER` selects `disabled`, `libretranslate` or `google`. The `fake` provider is test-only and refused unless `ALLOW_FAKE_PROVIDERS` is set.
 - Results are cached in `Translation`, keyed by a sha256 hash of the source text, the target language and the provider. Editing content changes the hash, so stale translations are never served. Originals are never overwritten.
 - Translation is user-triggered and limited to content the requester can see.
+- Checked against a real LibreTranslate 1.10 server on 2026-12-07 (posts, comments and messages; all eight languages to and from English). French, Spanish and Portuguese read well. Swahili and Hindi don't: short Swahili comments are often detected as Spanish or English with high confidence ("Asante sana!" became "Healthy ass!"), and greetings come out wrong even with the source language set. Arabic to English dropped a sentence. Detection confidence doesn't separate right from wrong, so a threshold wouldn't fix it. LibreTranslate is fine for development; compare another provider on Swahili, Hindi and Arabic before launch.
 
 ## ADR-011: Downloads follow creator rules and use short-lived links
 - `apps/downloads/permissions.py` is the single source of truth for download rights and for the long-press action sheet.

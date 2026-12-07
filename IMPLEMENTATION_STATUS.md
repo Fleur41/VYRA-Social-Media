@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 430 tests passing on PostgreSQL 17 (429 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 433 tests passing on PostgreSQL 17 (432 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -111,6 +111,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Communities don't notify members about every new post (by design, to avoid noise), and community posts are text plus a link (no media).
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity). Spam checks are rules, not a classifier.
+- Translation works with a real, self-hosted LibreTranslate server, but short Swahili and Hindi text is often mistranslated (ADR-010). Google Translate is tested only against a mocked HTTP client.
 - Sign in with Google and Apple is tested with locally signed tokens; it needs real client ids and a device test.
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - `POST_SHARE_URL` defaults to a `vyra://` deep link; production needs an https App Link domain so shared links open for people outside the app.
