@@ -83,6 +83,22 @@ services:
           urls: ["${LIVEKIT_WEBHOOK_URL:-http://api:8000/api/v1/live/webhooks/livekit/}"]
     ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
 
+  # Free, self-hosted TURN relay for calls. Optional: docker compose --profile turn up -d coturn
+  # Local only: both callers relay inside this container, so no relay ports are published.
+  # Production needs the settings in docs/DEPLOYMENT.md.
+  coturn:
+    image: coturn/coturn:4.19.2
+    profiles: [turn]
+    command:
+      - --log-file=stdout
+      - --realm=vyra.local
+      - --use-auth-secret
+      - --static-auth-secret=local-dev-only-turn-secret
+      - --no-tls
+    ports:
+      - "127.0.0.1:3478:3478"
+      - "127.0.0.1:3478:3478/udp"
+
 volumes:
   pgdata:
   ltmodels:
