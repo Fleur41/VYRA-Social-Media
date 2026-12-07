@@ -78,6 +78,7 @@ api_v1 = [
     path("", include("apps.communities.urls")),
     path("", include("apps.opportunities.urls")),
     path("", include("apps.live.urls")),
+    path("", include("apps.analytics.urls")),
     path("", include("apps.data_export.urls")),
     path("", include("apps.search.urls")),
     path("", include("apps.tagging.urls")),

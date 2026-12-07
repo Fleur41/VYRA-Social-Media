@@ -79,6 +79,7 @@ LOCAL_APPS = [
     "apps.twofactor",
     "apps.social_login",
     "apps.antispam",
+    "apps.analytics",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -432,6 +433,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.antispam.tasks.purge_spam_signals",
         "schedule": crontab(minute=15, hour=4),
     },
+    "analytics-flush-counters": {
+        "task": "apps.analytics.tasks.flush_counters",
+        "schedule": 5 * 60,
+    },
+    "analytics-rollup-yesterday": {
+        "task": "apps.analytics.tasks.rollup_yesterday",
+        "schedule": crontab(minute=20, hour=0),  # UTC: yesterday is complete
+    },
 }
 
 CACHES = {
@@ -668,3 +677,8 @@ ANTISPAM_REPEAT_WINDOW_SECONDS = env.int("ANTISPAM_REPEAT_WINDOW_SECONDS", defau
 ANTISPAM_REPEAT_MIN_CHARS = env.int("ANTISPAM_REPEAT_MIN_CHARS", default=12)  # "thanks!" may repeat freely
 ANTISPAM_STRIKES_TO_REPORT = env.int("ANTISPAM_STRIKES_TO_REPORT", default=5)  # per 24 hours
 ANTISPAM_SIGNAL_RETENTION_DAYS = env.int("ANTISPAM_SIGNAL_RETENTION_DAYS", default=90)
+
+# Product analytics: anonymous daily totals only (apps/analytics, ADR-047)
+ANALYTICS_ENABLED = env.bool("ANALYTICS_ENABLED", default=True)
+# Key for the once-a-day active-user markers in the cache; defaults to DJANGO_SECRET_KEY.
+ANALYTICS_SALT = env("ANALYTICS_SALT", default="")
