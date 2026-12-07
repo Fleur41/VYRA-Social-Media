@@ -51,5 +51,18 @@ services:
     <<: *backend
     command: celery -A config beat -l info
 
+  # Free, self-hosted translation. Optional: docker compose --profile translation up -d libretranslate
+  # The first start downloads the language models into the ltmodels volume.
+  libretranslate:
+    image: libretranslate/libretranslate:v1.10.0
+    profiles: [translation]
+    environment:
+      LT_LOAD_ONLY: en,sw,fr,es,ar,hi,pt,zh  # the languages in settings.LANGUAGES
+      LT_DISABLE_WEB_UI: "true"
+      LT_UPDATE_MODELS: "true"  # without it, an interrupted first download is never completed
+    ports: ["127.0.0.1:5055:5000"]  # macOS uses host port 5000
+    volumes: [ltmodels:/home/libretranslate/.local]
+
 volumes:
   pgdata:
+  ltmodels:
