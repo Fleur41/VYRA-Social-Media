@@ -85,4 +85,5 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] `TWO_FACTOR_ENCRYPTION_KEY` set (its own random value, stored with the other secrets)
 - [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the Android OAuth client ids) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
 - [ ] Anti-spam: seed known scam domains as Blocked terms in the admin; review `ANTISPAM_*` limits
+- [ ] Analytics: optionally set `ANALYTICS_SALT` (its own random value) so rotating `DJANGO_SECRET_KEY` doesn't recount people already counted that day
 - [ ] Load test on staging at the expected launch traffic, with targets met

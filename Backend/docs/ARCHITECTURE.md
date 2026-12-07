@@ -307,6 +307,14 @@ Decided by the product owner on 2026-12-06.
 - **The AURI crown is AURI's brand mark, not a premium tier.** AURI is free for adults within the daily limits (`AURI_DAILY_REQUESTS`, `AURI_DAILY_TOKENS`, the global cap), which already keep costs bounded. There's no subscription, entitlement or billing code. A paid tier would need Google Play Billing and real prices, and would be decided separately.
 - **Messages from a deleted account keep their text** in the recipients' chats, with `sender: null` (the app shows "Deleted account"); attachments are deleted with the account. The conversation belongs to the recipients too, and this matches common messaging apps. The deletion page and privacy policy say so, and `test_messages_from_a_deleted_account_keep_their_text_without_attachments` holds it in place.
 
+## ADR-047: Product analytics are anonymous daily totals
+- The build prompt asks for privacy-conscious product analytics, preferably aggregate. VYRA stores only `DailyMetric` rows: a UTC day, a metric name, an optional breakdown (platform, post kind, provider, ...) and a number. There is no user column, no per-person event table and no third-party analytics SDK on the server, so there's nothing to export, delete or leak per person.
+- Most metrics (sign-ups, posts, messages, AURI requests and tokens, reports, ...) are counted after midnight UTC from tables that already exist (`rollup.py`, Celery beat at 00:20; `manage.py analytics_rollup` recomputes any finished days). Rows deleted before the roll-up aren't counted, which is accepted: it's product insight, not accounting.
+- The few things with no table (active users, translations, visual searches, Google/Apple sign-ins, account deletions) are counted live in the cache and copied in every 5 minutes. Copies only ever raise a total, so a Redis restart can't erase saved numbers. Counting never raises, so it can't break the request it counts.
+- Active users are counted once per person per day, on sign-in or session refresh (the app refreshes its 15-minute token on open). "Already counted" is a cache marker keyed by an HMAC of the day and account id (`ANALYTICS_SALT`, default the secret key): no account id in the key, not linkable across days, expired after two days, never in the database.
+- Only staff, or people granted `analytics.view_dailymetric`, can read them, with two-factor: `analytics/metrics/` and `analytics/daily/`, plus a read-only admin page. `ANALYTICS_ENABLED=false` stops the live counters.
+- Not done on purpose: funnels, retention cohorts and per-person journeys, which would need an event trail. If they're ever needed, they need their own consent decision first.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

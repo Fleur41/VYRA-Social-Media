@@ -432,3 +432,11 @@ Every post item adds `reason` (e.g. "Trending now", "Because you're interested i
 | GET | `explore/hashtags/` | trending hashtag tiles: `{name, post_count, recent_post_count, account_count, cover_url}`. A tag trends only when `TRENDING_MIN_ACCOUNTS` (3) different accounts use it |
 | GET | `explore/topics/` | topic tabs after For You and Trending: `[{slug, name}]` (staff-curated in the admin) |
 | GET | `explore/topics/{slug}/` | ranked posts carrying any of the topic's hashtags; 404 for an unknown topic |
+
+## Product analytics — `apps/analytics`
+Anonymous daily totals (ADR-047); no per-person data. Staff (or `analytics.view_dailymetric`) with a two-factor sign-in only: 403 otherwise, `two_factor_required` without the second factor.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `analytics/metrics/` | every metric: `{name, description, source (rollup\|counter), dimensions}` |
+| GET | `analytics/daily/` | `?metrics=signups,active_users` (required), `start`, `end` (UTC days, inclusive; default the last 30 days, at most 366), `breakdown=true` for platform/kind/provider splits → `{start, end, series: [{metric, dimension, points: [{date, value}]}]}`. Every day is listed; `value` is null when not computed yet. 400 for unknown metrics or a bad range |

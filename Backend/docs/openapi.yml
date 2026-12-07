@@ -4,6 +4,67 @@ info:
   version: 1.0.0
   description: Your world. Your people. Your vibe. — VYRA backend API.
 paths:
+  /api/v1/analytics/daily/:
+    get:
+      operationId: analytics_daily_retrieve
+      description: |-
+        Daily totals for a date range (UTC days, at most a year). Every day in the range is listed;
+        `value` is null for days not computed yet (roll-ups run after midnight UTC). Staff only.
+      parameters:
+      - in: query
+        name: breakdown
+        schema:
+          type: boolean
+          default: false
+        description: Include breakdowns besides the total
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: UTC day, inclusive; default today
+      - in: query
+        name: metrics
+        schema:
+          type: string
+          minLength: 1
+        description: Comma-separated metric names (see analytics/metrics/)
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: UTC day; default 30 days before `end`
+      tags:
+      - analytics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyResult'
+          description: ''
+  /api/v1/analytics/metrics/:
+    get:
+      operationId: analytics_metrics_list
+      description: What VYRA counts, where each number comes from, and its breakdowns.
+        Staff only.
+      tags:
+      - analytics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetricInfo'
+          description: ''
   /api/v1/audio/{audio_id}/:
     get:
       operationId: audio_retrieve
@@ -8826,6 +8887,23 @@ components:
       required:
       - login
       - password
+    DailyResult:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/Series'
+      required:
+      - end
+      - series
+      - start
     DataExport:
       type: object
       properties:
@@ -10175,6 +10253,32 @@ components:
       required:
       - emoji
       - user_id
+    MetricInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        source:
+          $ref: '#/components/schemas/MetricInfoSourceEnum'
+        dimensions:
+          type: array
+          items:
+            type: string
+      required:
+      - description
+      - dimensions
+      - name
+      - source
+    MetricInfoSourceEnum:
+      enum:
+      - rollup
+      - counter
+      type: string
+      description: |-
+        * `rollup` - rollup
+        * `counter` - counter
     MissionEnrollmentStatusEnum:
       enum:
       - active
@@ -12149,6 +12253,19 @@ components:
       - user
       - x
       - y
+    Point:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        value:
+          type: integer
+          nullable: true
+          description: 'null: not computed for that day'
+      required:
+      - date
+      - value
     Points:
       type: object
       properties:
@@ -13179,7 +13296,7 @@ components:
           minItems: 1
         source:
           allOf:
-          - $ref: '#/components/schemas/SourceEnum'
+          - $ref: '#/components/schemas/RecordViewsSourceEnum'
           default: other
       required:
       - post_ids
@@ -13191,6 +13308,26 @@ components:
           description: New views counted (repeat views and your own posts don't count)
       required:
       - counted
+    RecordViewsSourceEnum:
+      enum:
+      - feed
+      - reels
+      - explore
+      - profile
+      - search
+      - hashtag
+      - shared
+      - other
+      type: string
+      description: |-
+        * `feed` - Home
+        * `reels` - Reels
+        * `explore` - Explore
+        * `profile` - Profile
+        * `search` - Search
+        * `hashtag` - Hashtag
+        * `shared` - Shared with them
+        * `other` - Other
     RecordingNotice:
       type: object
       properties:
@@ -13852,6 +13989,22 @@ components:
           maxLength: 4000
       required:
       - content
+    Series:
+      type: object
+      properties:
+        metric:
+          type: string
+        dimension:
+          type: string
+          description: Empty for the total
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+      required:
+      - dimension
+      - metric
+      - points
     SetTagsRequest:
       type: object
       properties:
@@ -14026,26 +14179,6 @@ components:
           default: false
       required:
       - id_token
-    SourceEnum:
-      enum:
-      - feed
-      - reels
-      - explore
-      - profile
-      - search
-      - hashtag
-      - shared
-      - other
-      type: string
-      description: |-
-        * `feed` - Home
-        * `reels` - Reels
-        * `explore` - Explore
-        * `profile` - Profile
-        * `search` - Search
-        * `hashtag` - Hashtag
-        * `shared` - Shared with them
-        * `other` - Other
     StaffAppeal:
       type: object
       properties:

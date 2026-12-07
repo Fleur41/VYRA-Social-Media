@@ -7,6 +7,7 @@
 | Rate limits on login, register, reset, uploads, comments, follows, reports, messages, calls | ✅ |
 | Security audit log (`SecurityEvent`) with no secrets or tokens | ✅ |
 | Sign in with Google or Apple: ID tokens verified on the server, VYRA reads only the account id, email and name; an existing account is never linked automatically; linked providers are in the data export | ✅ |
+| Product analytics are anonymous daily totals (no user column, no per-person events, no analytics SDK on the server); active users are de-duplicated with an expiring keyed hash in the cache, never stored; staff-only with two-factor | ✅ |
 | Anti-spam checks read only the text being written; stopped writes are logged by rule, never with the text, and deleted after 90 days | ✅ |
 | Refresh token rotation and blacklist; immediate access-token revocation | ✅ |
 | Object-level authorization for posts, comments, likes, saves, reports, lists | ✅ |

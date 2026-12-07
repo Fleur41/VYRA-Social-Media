@@ -24,6 +24,8 @@ Suggested alerts:
 
 **Errors.** Sentry when `SENTRY_DSN` is set. Events carry the release (`APP_RELEASE`), environment and request id, and no personal data (ADR-028). Logs are one line per event (`LOG_FORMAT=json` in production) with `request_id`, which is also returned in the `X-Request-ID` header; ask users for it when they report a problem.
 
+**Product numbers.** Anonymous daily totals in the admin (Product analytics) or `GET analytics/daily/` (staff with two-factor). Roll-ups run at 00:20 UTC for the day before; if beat was down, rerun with `python manage.py analytics_rollup --date YYYY-MM-DD [--until YYYY-MM-DD]`. Live counters (active users, translations, visual searches, Google/Apple sign-ins, deletions) are copied in every 5 minutes; a missing day of `active_users` means the worker or Redis was down that day and can't be rebuilt.
+
 ## After a deploy
 
 1. `health/ready` is 200 on every instance.

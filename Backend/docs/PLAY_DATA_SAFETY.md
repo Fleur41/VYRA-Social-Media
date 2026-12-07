@@ -19,7 +19,7 @@ Play's definitions that matter here:
 | Photos and videos → Photos, Videos | Posts, reels, stories, avatar, message attachments (EXIF/GPS stripped from images; videos transcoded without metadata) | Optional | App functionality |
 | Audio files → Voice or sound recordings; Other audio | Voice notes; original audio from reels | Optional | App functionality |
 | Files and docs | Message attachments (documents) | Optional | App functionality |
-| App activity → App interactions | Likes, saves, follows, story views, post views (kept 90 days), shares, time in the app per day (kept 90 days), downloads log, mission progress and points | Optional | App functionality, personalization (only with personalization on) |
+| App activity → App interactions | Likes, saves, follows, story views, post views (kept 90 days), shares, time in the app per day (kept 90 days), downloads log, mission progress and points | Optional | App functionality, personalization (only with personalization on), Analytics (counted only into anonymous daily totals, ADR-047) |
 | App activity → Other user-generated content | Posts, comments, opportunities, AURI conversations (deleted after 24 h if history is off) | Optional | App functionality |
 | App activity → In-app search history | Not stored (search runs per request) | — | Not collected |
 | App info and performance → Crash logs, Diagnostics | Server-side error reports (Sentry) without personal data; plus whatever the Android crash SDK sends | — | Analytics (stability) |

@@ -10,7 +10,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   versions of post and reel videos (ADR-041). HLS follows the CDN.
 - ✅ **Staff hardening** (2026-12-04): two-factor authentication required for staff and moderators, optional admin network allowlist and path (ADR-042). Still to do: name the moderators.
 - ✅ **Sign in with Google and Apple** (ADR-043), **more AURI drafts and alt text from photos**
-  (ADR-044) and **automatic anti-spam checks** (ADR-045).
+  (ADR-044), **automatic anti-spam checks** (ADR-045) and **product analytics as anonymous daily
+  totals** (ADR-047).
 - **Real providers in staging:** one live AURI conversation, a LiveKit stream, FCM pushes to a test
   device, TURN for calls, a translation provider. Each needs keys and costs money, so each is a
   deliberate decision.
@@ -35,7 +36,6 @@ Starts only with the product owner's go-ahead. Order, following the build prompt
 - Malware scanning of uploads.
 - Search on a dedicated engine (OpenSearch) if PostgreSQL trigram search slows down.
 - Embedding-based visual search and recommendations, replacing perceptual hashes.
-- Privacy-preserving product analytics (aggregate counts only), if needed for product decisions.
 - Region-aware trending, only with an explicit opt-in.
 - Spending points (rewards), once there's a clear, non-cash use.
 - End-to-end encryption for direct messages (a large change: search, moderation and multi-device
