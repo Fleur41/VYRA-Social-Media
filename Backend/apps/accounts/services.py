@@ -131,5 +131,8 @@ def delete_account(user):
     cleanups = [fn for _, fn in account_deleting.send(sender=type(user), user=user) if callable(fn)]
     logger.info("account_deleted user=%s", user.pk)
     user.delete()
+    from apps.analytics.counters import count
+
+    transaction.on_commit(lambda: count("account_deletions"))
     for cleanup in cleanups:
         cleanup()

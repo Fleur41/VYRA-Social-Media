@@ -72,6 +72,9 @@ class TranslateView(APIView):
             source_language=data.get("source_language"),
         )
         translation.original_text = text
+        from apps.analytics.counters import count
+
+        count("translations")
         return Response(TranslationSerializer(translation).data)
 
 

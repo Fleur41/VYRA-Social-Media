@@ -21,7 +21,7 @@ def start(user, request=None):
     platform = (meta.get("HTTP_X_PLATFORM") or "").strip().lower()
     from .services import client_ip
 
-    return LoginSession.objects.create(
+    session = LoginSession.objects.create(
         user=user,
         device_name=(meta.get("HTTP_X_DEVICE_NAME") or "").strip()[:60],
         platform=platform if platform in PLATFORMS else LoginSession.Platform.OTHER,
@@ -30,6 +30,14 @@ def start(user, request=None):
         ip_address=client_ip(request) if request is not None else None,
         last_seen_at=timezone.now(),
     )
+    _count_active(session)
+    return session
+
+
+def _count_active(session):
+    from apps.analytics.counters import mark_active
+
+    mark_active(session.user_id, session.platform)
 
 
 def touch(sid, request=None):
@@ -45,6 +53,7 @@ def touch(sid, request=None):
         session.ip_address = client_ip(request)
         fields.append("ip_address")
     session.save(update_fields=fields)
+    _count_active(session)
     return session
 
 

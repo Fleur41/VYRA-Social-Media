@@ -59,7 +59,14 @@ def _sign_in(request, user):
             {"challenge": two_factor.make_challenge(user), "expires_in": settings.TWO_FACTOR_CHALLENGE_SECONDS},
         )
     record_event(user, SecurityEvent.Type.LOGIN, request)
+    _count_sign_in(request)
     return Response(_auth_payload(request, user))
+
+
+def _count_sign_in(request):
+    from apps.analytics.counters import count
+
+    count("social_sign_ins", request.parser_context["kwargs"].get("provider", ""))
 
 
 @extend_schema(tags=["auth"], responses={200: SocialProvidersSerializer})
@@ -140,6 +147,7 @@ class SocialSignInView(APIView):
             request=request,
         )
         accept_current(user, request)
+        _count_sign_in(request)
         return Response(_auth_payload(request, user), status=status.HTTP_201_CREATED)
 
 

@@ -21,7 +21,10 @@ NOTICE_STORED = "Matches are based on public posts you're allowed to see."
 NOTICE_UPLOAD = "Your image was analysed in memory to find similar posts and was not saved."
 
 
-def _respond(request, fingerprint, *, exclude_post_id=None, notice, seed_caption=""):
+def _respond(request, fingerprint, *, mode, exclude_post_id=None, notice, seed_caption=""):
+    from apps.analytics.counters import count
+
+    count("visual_searches", mode)
     visible = visible_posts_for(request.user)
     matches = get_index().search(fingerprint, candidate_media(visible, exclude_post_id), RESULT_LIMIT)
     posts = {str(p.pk): p for p in with_viewer_state(visible.filter(pk__in=[m.post_id for m in matches]), request.user)}
@@ -54,7 +57,12 @@ class SimilarToPostView(APIView):
         if not fingerprints:
             raise ValidationError({"detail": "This post's media can't be searched yet."})
         return _respond(
-            request, fingerprints[0], exclude_post_id=post.pk, notice=NOTICE_STORED, seed_caption=post.caption
+            request,
+            fingerprints[0],
+            mode="post",
+            exclude_post_id=post.pk,
+            notice=NOTICE_STORED,
+            seed_caption=post.caption,
         )
 
 
@@ -74,4 +82,4 @@ class SimilarToImageView(APIView):
             validate_image_file(image)
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"image": exc.messages}) from exc
-        return _respond(request, dhash(image), notice=NOTICE_UPLOAD)
+        return _respond(request, dhash(image), mode="image", notice=NOTICE_UPLOAD)
