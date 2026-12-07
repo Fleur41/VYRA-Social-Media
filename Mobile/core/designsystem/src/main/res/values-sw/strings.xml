@@ -1,0 +1,11 @@
+<resources>
+    <string name="error_offline">Imeshindikana kufikia VYRA. Angalia mtandao wako kisha ujaribu tena.</string>
+    <string name="error_unexpected">Hitilafu imetokea. Jaribu tena.</string>
+    <string name="error_rate_limited">Umejaribu mara nyingi mno. Subiri kidogo kisha ujaribu tena.</string>
+    <string name="retry">Jaribu tena</string>
+    <string name="back">Rudi</string>
+    <string name="loading">Inapakia</string>
+    <string name="show_password">Onyesha nenosiri</string>
+    <string name="hide_password">Ficha nenosiri</string>
+    <string name="verified_account">Akaunti iliyothibitishwa</string>
+</resources>

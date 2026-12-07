@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_brand" translatable="false">VYRA</string>
+    <string name="error_offline">Can\'t reach VYRA. Check your connection and try again.</string>
+    <string name="error_unexpected">Something went wrong. Try again.</string>
+    <string name="error_rate_limited">Too many tries. Wait a moment and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="back">Back</string>
+    <string name="loading">Loading</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="verified_account">Verified account</string>
+</resources>
