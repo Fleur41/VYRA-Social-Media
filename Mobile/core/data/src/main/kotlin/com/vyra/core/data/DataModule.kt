@@ -1,0 +1,14 @@
+package com.vyra.core.data
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface DataModule {
+    @Binds fun auth(repository: DefaultAuthRepository): AuthRepository
+
+    @Binds fun account(repository: DefaultAccountRepository): AccountRepository
+}
