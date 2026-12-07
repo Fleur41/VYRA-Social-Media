@@ -86,5 +86,6 @@ Rollback: redeploy the previous image. If a migration must be undone, `migrate <
 - [ ] Sign in with Google / Apple (optional): `GOOGLE_OAUTH_CLIENT_IDS` (the Android OAuth client ids) and `APPLE_CLIENT_IDS` (bundle or service ids); leave empty to hide the buttons
 - [ ] Anti-spam: seed known scam domains as Blocked terms in the admin; review `ANTISPAM_*` limits
 - [ ] Analytics: optionally set `ANALYTICS_SALT` (its own random value) so rotating `DJANGO_SECRET_KEY` doesn't recount people already counted that day
+- [ ] LiveKit webhook set to `https://<api host>/api/v1/live/webhooks/livekit/`, signed with the same API key as `LIVEKIT_API_KEY`; end a test live and check that everyone is disconnected
 - [ ] Translation: choose a provider after native speakers check Swahili, Hindi and Arabic; LibreTranslate was poor on short Swahili and Hindi text (ADR-010)
 - [ ] Load test on staging at the expected launch traffic, with targets met

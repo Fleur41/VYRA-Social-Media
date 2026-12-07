@@ -295,6 +295,8 @@ Video goes through the media server (LiveKit), never Django. `LIVE_PROVIDER=disa
 | GET / POST | `lives/{id}/comments/` | chat (on air, chat enabled). Throttle: `live_comments` |
 | DELETE | `live-comments/{id}/` | author or host |
 
+`live/webhooks/livekit/` is called by LiveKit, not the app (signed; 403 otherwise).
+
 Lives end automatically after `LIVE_MAX_HOURS` (4); scheduled lives that never start end a day later.
 
 ## Real-time — WebSocket `ws(s)://<host>/ws/?token=<access JWT>`

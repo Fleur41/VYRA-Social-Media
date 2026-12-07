@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 433 tests passing on PostgreSQL 17 (432 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 446 tests passing on PostgreSQL 17 (445 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -107,7 +107,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.
-- Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). Token issuing and room calls are tested against a mocked HTTP client; no live stream has run yet. There's no LiveKit webhook sync yet: Django ends lives on host action or timeout. Lives aren't recorded.
+- Live needs a LiveKit server (`LIVE_PROVIDER=livekit`, `LIVEKIT_*`). A real stream ran on a local LiveKit server (2026-12-07); phones and internet connections are untested. The LiveKit webhook only re-checks people as they connect; Django still ends lives on host action or timeout. Lives aren't recorded.
 - Communities don't notify members about every new post (by design, to avoid noise), and community posts are text plus a link (no media).
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity). Spam checks are rules, not a classifier.

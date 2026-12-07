@@ -28,6 +28,8 @@ Suggested alerts:
 
 **Translation (LibreTranslate).** Start it locally with `docker compose --profile translation up -d libretranslate`. In `.env`, set `TRANSLATION_PROVIDER=libretranslate` and `LIBRETRANSLATE_URL=http://libretranslate:5000` (`http://localhost:5055` when Django runs outside Docker). The first start downloads over 1 GB of models; if the connection drops, restart the service and it fetches the missing ones. It used about 3 GB of memory with all eight languages loaded. On a laptop, short texts took under 2 seconds and 4,900 characters under 3. When it's down, the API returns 503 `translation_unavailable`.
 
+**Live video (LiveKit).** Start it locally with `docker compose --profile live up -d livekit`. In `.env`, set `LIVE_PROVIDER=livekit`, `LIVEKIT_URL=ws://localhost:7880`, `LIVEKIT_API_URL=http://livekit:7880`, `LIVEKIT_API_KEY=vyra-dev` and the `LIVEKIT_API_SECRET` from `docker-compose.yml` (local only). If Django runs outside Docker, leave `LIVEKIT_API_URL` empty and start LiveKit with `LIVEKIT_WEBHOOK_URL=http://host.docker.internal:8000/api/v1/live/webhooks/livekit/`. Other devices can't watch this local server. Log lines to watch: `livekit_call_failed` (a stream may not have been closed) and `live_participant_refused` or `live_stale_room_closed` (an old token was used and stopped).
+
 ## After a deploy
 
 1. `health/ready` is 200 on every instance.

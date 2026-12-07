@@ -90,8 +90,8 @@ private data.
    the server; staff with database access could read them. State this honestly in the privacy policy.
 4. **Self-declared age.** No verification; accounts from before age collection count as adults until
    they add a birth date.
-5. **Providers not yet exercised for real** (AURI, LiveKit, FCM, TURN, translation): the integrations
-   are tested against fakes only.
+5. **Providers not yet exercised for real** (AURI, FCM, TURN, Google Translate): the integrations are
+   tested against fakes only. LiveKit and LibreTranslate have run for real on a local server.
 
 ## How to keep this current
 Add a row when a feature handles private data or calls an outside service, and re-run the review
