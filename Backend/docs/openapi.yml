@@ -9917,7 +9917,6 @@ components:
           readOnly: true
         username:
           type: string
-          pattern: ^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{3,30}$
           maxLength: 30
         email:
           type: string
@@ -12013,7 +12012,6 @@ components:
         username:
           type: string
           minLength: 1
-          pattern: ^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{3,30}$
           maxLength: 30
         display_name:
           type: string

@@ -122,7 +122,11 @@ class MeSerializer(serializers.ModelSerializer):
             "age_group",
             "has_password",
         )
-        extra_kwargs = {"birth_date": {"write_only": True, "required": False}}
+        extra_kwargs = {
+            "birth_date": {"write_only": True, "required": False},
+            # validate_username does all the checks, after lowercasing and with a clearer message.
+            "username": {"validators": []},
+        }
 
     age_group = serializers.SerializerMethodField(help_text="teen, adult or unknown (no birth date yet)")
     has_password = serializers.SerializerMethodField(

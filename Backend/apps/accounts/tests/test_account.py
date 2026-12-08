@@ -27,7 +27,12 @@ def test_me_get_and_patch(make_user, client_for):
 
 def test_username_taken(make_user, client_for):
     make_user("taken")
-    res = client_for(make_user("simon")).patch("/api/v1/me/", {"username": "TAKEN"})
+    client = client_for(make_user("simon"))
+    for name in ("taken", "TAKEN"):
+        res = client.patch("/api/v1/me/", {"username": name})
+        assert res.status_code == 400
+        assert "This username is taken." in str(res.json())
+    res = client.patch("/api/v1/me/", {"username": "x" * 31})
     assert res.status_code == 400
 
 
