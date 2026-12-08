@@ -33,8 +33,9 @@ Started 2026-12-07. Order, following the build prompt's module plan:
 2. ✅ Follow graph, home feed with paging, create post, comments, people search (2026-12-08).
    ✅ Profile editing, reporting and blocking (2026-12-08). Still to do: onboarding.
 3. ✅ Stories and reels with playback (2026-12-08). Still to do: highlights, sounds, long-press sheet,
-   sharing, downloads, translation, visual search.
-4. Chat over WebSockets, calls, push with deep links.
+   sharing outside VYRA, downloads, translation, visual search.
+4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08). Still to do: voice notes, files, managing
+   groups, calls, push with deep links.
 5. AURI chat with streaming and draft confirmation, missions.
 6. Communities, opportunities, live, settings (including devices, legal, report a problem).
 7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.

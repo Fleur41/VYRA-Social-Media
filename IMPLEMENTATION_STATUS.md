@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 455 tests passing on PostgreSQL 17 (454 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 459 tests passing on PostgreSQL 17 (458 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 4 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels)
+- Android app (`Mobile/`): steps 1 to 5 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -151,9 +151,19 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: reels say whether you follow the author, stories say how you reacted. Fixed: a reel or post created while its video was still being processed could lose the video, and a reel could get past its length limit
 - Checked on an emulator (Android 17) against the local backend, including offline, the light theme, Swahili with large text, animations turned off, upgrading from step 3 and the shrunk build. Sharing a video story from the app and TalkBack weren't tried
 
+### ✅ Step 5: chat (2026-12-08)
+- Chat tab with unread counts, search, and message requests to accept, delete or block
+- Conversations with text, photos, videos, quoted messages, reactions, shared posts, story replies, "typing" and "Seen"; copy, unsend, delete for me and report; mute, delete, leave and block
+- Messages show at once and arrive live. One that couldn't be sent stays with "Try again", and is never sent twice
+- New chats and groups; a Message button on profiles; sending a post or reel to people; replying to a story
+- Backend: the live connection accepts its token in a header, and group changes arrive live. Fixed: with Redis, every quiet live connection was cut after 5 seconds, and sharing a post in a chat answered with an error although it was sent
+- Checked on an emulator (Android 17) against the local backend with several accounts, including offline, the light theme, Swahili with large text, switching accounts and the shrunk build. TalkBack and slow networks weren't tried
+
 ### Known limitations
-- Chat and AURI say they aren't ready yet. Search finds people only
-- Stories: no replies (they arrive in Chat), no highlights, no rings on profiles. Reels: no sound pages or reusing sounds, no sharing, no long-press sheet
+- AURI says it isn't ready yet. Search finds people only
+- Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
+- Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. New messages arrive only while the app is open, because there are no push notifications yet
+- Stories: no highlights, no rings on profiles. Reels: no sound pages or reusing sounds, no sharing outside VYRA, no long-press sheet
 - Photos and videos come from the phone's picker; there's no camera in the app. New post takes photos only
 - Views are counted for reels, not for posts in the Home feed
 - No editing of posts and no reposting

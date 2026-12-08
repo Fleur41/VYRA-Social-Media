@@ -38,8 +38,11 @@ In development, emails appear in the backend's logs (`docker compose logs api wo
 
 ```bash
 cd Mobile
-./gradlew testDebugUnitTest :app:lintDevDebug :app:assembleProdRelease
+./gradlew testDebugUnitTest :app:lintDevDebug
+./gradlew :app:assembleProdRelease
 ```
+
+Run them separately: lint can fail when a release build rewrites generated files at the same time.
 
 ## Builds
 
@@ -64,7 +67,7 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:database` | Room cache; schemas are exported to `schemas/` |
 | `:core:data` | repositories: the only thing features talk to |
 | `:core:ui` | posts, the video player, people rows, paged lists and dates, shared by features |
-| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
+| `:feature:auth`, `:chat`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -80,6 +83,12 @@ New features get their own module when they're built, following the list in the 
 - **Reels are posts**, so they share the same copy in Room and the same likes, saves and blocking.
 - **The list of stories is never saved** on the phone: stories end after a day and can be taken back, so the server is
   asked every time.
+- **Chats are never saved** on the phone, only kept in memory, and chat photos and videos skip the disk caches. Logging
+  out forgets them.
+- **Messages are sent over REST**; the WebSocket only brings news. It runs while the app is visible, and every new
+  connection reloads the lists and the open chat, so nothing is missed. Each message has an id made on the phone, so
+  trying again never sends it twice.
+- **The token goes only to our own server**, also when loading chat photos and videos, and never along a redirect.
 - **Video players** exist only while their screen is visible, and prefer the 720p version. Watched videos are kept in a
   cache of up to 200 MB. Logging out clears it, and the photo cache too.
 - **Story timing** doesn't use animations, which end at once on phones with animations turned off. With TalkBack on,
