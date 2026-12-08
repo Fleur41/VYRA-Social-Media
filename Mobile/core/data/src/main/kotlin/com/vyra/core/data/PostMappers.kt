@@ -26,11 +26,7 @@ internal fun MediaDto.toMedia(): Media {
         videoStatus = status,
         videoError = processingError,
         altText = altText,
-        aspectRatio = if (width != null && height != null && width!! > 0 && height!! > 0) {
-            width!!.toFloat() / height!!
-        } else {
-            1f
-        },
+        aspectRatio = aspectRatio(width, height),
     )
 }
 
@@ -80,3 +76,6 @@ internal fun ProfileDto.toProfile() = Profile(
 )
 
 internal fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
+
+internal fun aspectRatio(width: Int?, height: Int?): Float =
+    if (width != null && height != null && width > 0 && height > 0) width.toFloat() / height else 1f

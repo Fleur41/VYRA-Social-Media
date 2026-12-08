@@ -9,6 +9,7 @@ import com.vyra.core.network.Paths
 import com.vyra.core.network.ReactionDto
 import com.vyra.core.network.StoryApi
 import com.vyra.core.network.StoryDto
+import com.vyra.core.network.StoryReplyDto
 import com.vyra.core.network.storyUpload
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ data class Story(
     val altText: String,
     val forCloseFriends: Boolean,
     val allowReactions: Boolean,
+    val allowReplies: Boolean,
     val createdAt: Instant,
     val isSeen: Boolean,
     /** Your own reaction. */
@@ -59,6 +61,9 @@ interface StoryRepository {
 
     /** `null` takes the reaction back. */
     suspend fun react(id: String, emoji: String?): Outcome<Unit>
+
+    /** A message to the author. Sending again with the same [clientId] never makes a second one. */
+    suspend fun reply(id: String, text: String, clientId: String): Outcome<Unit>
     suspend fun delete(id: String): Outcome<Unit>
 
     /** Only for your own stories. */
@@ -109,6 +114,9 @@ internal class DefaultStoryRepository @Inject constructor(
     override suspend fun react(id: String, emoji: String?) =
         caller.call { if (emoji == null) api.unreact(id) else api.react(id, ReactionDto(emoji)) }.map { }
 
+    override suspend fun reply(id: String, text: String, clientId: String) =
+        caller.call { api.reply(id, StoryReplyDto(text.trim(), clientId)) }.map { }
+
     override suspend fun delete(id: String) = caller.call { api.delete(id) }.refreshing()
 
     override fun viewers(id: String) =
@@ -141,6 +149,7 @@ internal class DefaultStoryRepository @Inject constructor(
         altText = altText,
         forCloseFriends = audience == CLOSE_FRIENDS,
         allowReactions = allowReactions,
+        allowReplies = allowReplies,
         createdAt = instant(createdAt),
         isSeen = viewerHasSeen,
         reaction = viewerReaction,

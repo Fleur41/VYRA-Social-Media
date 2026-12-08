@@ -32,7 +32,7 @@ private fun user(name: String) = User(name, name, "", null, false)
 
 private fun story(id: String, seen: Boolean = false, own: Boolean = false) = Story(
     id = id, author = user("x"), mediaUrl = "u", isVideo = false, videoStatus = VideoStatus.READY, caption = "",
-    altText = "", forCloseFriends = false, allowReactions = true, createdAt = Instant.EPOCH, isSeen = seen,
+    altText = "", forCloseFriends = false, allowReactions = true, allowReplies = true, createdAt = Instant.EPOCH, isSeen = seen,
     reaction = null, isOwn = own, viewCount = 0,
 )
 
@@ -46,12 +46,14 @@ private class FakeStories(names: List<String>) : StoryRepository {
     var result: Outcome<Unit> = Outcome.Success(Unit)
     val seen = mutableListOf<String>()
     val reactions = mutableListOf<String?>()
+    val replies = mutableListOf<String>()
     var offline = false
 
     override suspend fun stories(username: String): Outcome<List<Story>> =
         if (offline) Outcome.Failure(AppError.Offline) else Outcome.Success(byPerson.getValue(username))
     override suspend fun markSeen(story: Story) = result.also { seen += story.id }
     override suspend fun react(id: String, emoji: String?) = result.also { reactions += emoji }
+    override suspend fun reply(id: String, text: String, clientId: String) = result.also { replies += clientId }
     override suspend fun delete(id: String) = result
     override suspend fun refreshPeople() = result
     override fun viewers(id: String): Flow<PagingData<StoryViewer>> = flowOf()
@@ -134,5 +136,19 @@ class StoriesViewModelTest {
         val model = open("cleo")
         model.delete(model.state.value.story!!)
         assertTrue(model.state.value.finished)
+    }
+
+    @Test fun `a reply that fails can be sent again with the same id`() {
+        val model = open("ben")
+        val story = model.state.value.story!!
+        stories.result = Outcome.Failure(AppError.Offline)
+        model.reply(story, "Nice!", "id-1")
+        assertEquals(AppError.Offline, model.state.value.actionError)
+        assertEquals(0, model.state.value.replies)
+        stories.result = Outcome.Success(Unit)
+        model.reply(story, "Nice!", "id-1")
+        assertEquals(1, model.state.value.replies)
+        assertEquals(listOf("id-1", "id-1"), stories.replies)
+        assertEquals(story.id, model.current)
     }
 }

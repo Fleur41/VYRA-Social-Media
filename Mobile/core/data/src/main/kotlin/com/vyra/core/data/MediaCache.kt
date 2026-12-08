@@ -11,7 +11,11 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.vyra.core.network.MediaDownloads
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -19,13 +23,19 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Photos and videos kept on the phone, so they don't download twice. */
 @Singleton
-class MediaCache @Inject constructor(@param:ApplicationContext private val context: Context) {
+class MediaCache @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    @param:MediaDownloads private val client: OkHttpClient,
+) {
+    private val downloads by lazy { DefaultDataSource.Factory(context, OkHttpDataSource.Factory(client)) }
+
     private val videos by lazy {
         SimpleCache(
             File(context.cacheDir, "videos"),
@@ -34,15 +44,21 @@ class MediaCache @Inject constructor(@param:ApplicationContext private val conte
         )
     }
 
-    /** Where players read videos from: the phone if they're there, else the server. */
-    val videoSource: DataSource.Factory by lazy {
+    /** Where players read a video from: the phone if it's there, else the server. */
+    fun videoSource(url: String): DataSource.Factory = if (isPrivateMedia(url)) downloads else cached
+
+    private val cached: DataSource.Factory by lazy {
         CacheDataSource.Factory()
             .setCache(videos)
-            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
+            .setUpstreamDataSourceFactory(downloads)
             // Links to private media are signed and change: the cache ignores the signature.
             .setCacheKeyFactory { it.uri.buildUpon().clearQuery().build().toString() }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
+
+    fun newImageLoader(): ImageLoader = ImageLoader.Builder(context)
+        .components { add(OkHttpNetworkFetcherFactory(callFactory = { client })) }
+        .build()
 
     suspend fun clear() = withContext(Dispatchers.IO) {
         videos.keys.toList().forEach(videos::removeResource)
@@ -60,6 +76,9 @@ class MediaCache @Inject constructor(@param:ApplicationContext private val conte
     }
 
     companion object {
+        /** Photos and videos from chats are never saved on the phone: someone may unsend them. */
+        fun isPrivateMedia(url: String) = "/messages/attachments/" in url
+
         private const val MAX_VIDEO_BYTES = 200L * 1024 * 1024
 
         /** For composables, which can't have it injected. */

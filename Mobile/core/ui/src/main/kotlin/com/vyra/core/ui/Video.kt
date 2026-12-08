@@ -167,7 +167,7 @@ private val SOUND = AudioAttributes.Builder()
 private fun newPlayer(context: Context, url: String): ExoPlayer {
     // Videos that aren't shared yet are already on the phone.
     val isRemote = url.startsWith("http")
-    val source = if (isRemote) MediaCache.of(context).videoSource else DefaultDataSource.Factory(context)
+    val source = if (isRemote) MediaCache.of(context).videoSource(url) else DefaultDataSource.Factory(context)
     return ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(source))
         // Loads at most 15 seconds ahead: most people move on before the end, and data costs money.
@@ -209,11 +209,12 @@ fun TapToPlayVideo(
     description: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
+    playAtOnce: Boolean = false,
 ) {
     // Not saved: a video that was scrolled away doesn't start talking when it comes back.
     // Without a still, the player itself shows the first picture.
     var started by remember(url.substringBefore('?')) { mutableStateOf(posterUrl == null) }
-    var playing by remember(url.substringBefore('?')) { mutableStateOf(false) }
+    var playing by remember(url.substringBefore('?')) { mutableStateOf(playAtOnce) }
     val label = stringResource(if (playing) R.string.pause_video else R.string.play_video)
     Box(
         contentAlignment = Alignment.Center,

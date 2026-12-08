@@ -3,10 +3,12 @@ package com.vyra.core.data
 import com.squareup.moshi.Moshi
 import com.vyra.core.common.Outcome
 import com.vyra.core.network.ApiCaller
+import com.vyra.core.network.MessageDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.ReactionDto
 import com.vyra.core.network.StoryApi
 import com.vyra.core.network.StoryDto
+import com.vyra.core.network.StoryReplyDto
 import com.vyra.core.network.StoryViewerDto
 import com.vyra.core.network.TrayEntryDto
 import com.vyra.core.network.UserDto
@@ -27,7 +29,7 @@ private val amina = UserDto("1", "amina", "Amina", null, false)
 
 private fun story(id: String) = StoryDto(
     id = id, author = amina, mediaUrl = "https://x/$id.jpg", mediaType = "image", caption = "", altText = "",
-    audience = "followers", allowReactions = true, processingStatus = "ready", createdAt = "2026-12-08T09:00:00Z",
+    audience = "followers", allowReactions = true, allowReplies = true, processingStatus = "ready", createdAt = "2026-12-08T09:00:00Z",
     viewerHasSeen = false, viewerReaction = null, isOwn = false, viewCount = null,
 )
 
@@ -53,6 +55,7 @@ private class FakeStoryApi : StoryApi {
     override suspend fun markViewed(id: String) = Unit
     override suspend fun react(id: String, body: ReactionDto) = body
     override suspend fun unreact(id: String) = Unit
+    override suspend fun reply(id: String, body: StoryReplyDto): MessageDto = error("unused")
     override suspend fun viewers(path: String): PageDto<StoryViewerDto> = error("unused")
 }
 

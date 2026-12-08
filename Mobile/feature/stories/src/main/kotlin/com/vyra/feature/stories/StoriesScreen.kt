@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
@@ -35,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -55,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -73,6 +79,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,10 +110,12 @@ import com.vyra.core.ui.pagingStatus
 import com.vyra.core.ui.rememberVideo
 import com.vyra.core.ui.timeAgo
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 import kotlin.math.abs
 import com.vyra.core.ui.R as UiR
 
 private const val PHOTO_MILLIS = 5_000f
+private const val MAX_REPLY = 1000
 
 /** Stories over the whole screen, always dark: tap for the next one, hold to pause, swipe for the next person. */
 @Composable
@@ -123,6 +132,8 @@ fun StoriesScreen(
 
     VyraTheme(dark = true) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
+            val replied = stringResource(R.string.reply_sent)
+            LaunchedEffect(state.replies) { if (state.replies > 0) snackbar.showSnackbar(replied) }
             val message = state.actionError?.text()
             LaunchedEffect(message) {
                 if (message != null) {
@@ -163,7 +174,8 @@ private fun StoryPage(
     var confirming by remember { mutableStateOf(false) }
     var viewers by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
-    val paused = held || menu || confirming || viewers
+    var writing by remember { mutableStateOf(false) }
+    val paused = held || menu || confirming || viewers || writing || state.replying
 
     Box(Modifier.fillMaxSize().keepScreenOn()) {
         val onProgress = { value: Float -> progress = value }
@@ -212,6 +224,7 @@ private fun StoryPage(
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             if (story.caption.isNotBlank()) {
@@ -228,6 +241,7 @@ private fun StoryPage(
                 }
                 story.allowReactions -> Reactions(story) { viewModel.react(story, it) }
             }
+            if (!story.isOwn && story.allowReplies) Reply(story, state, viewModel) { writing = it }
         }
     }
     if (viewers) {
@@ -492,6 +506,37 @@ private fun Reactions(story: Story, onReact: (String) -> Unit) {
             ) { Text(emoji, fontSize = 26.sp) }
         }
     }
+}
+
+/** Goes to the author's chats. The story waits while you write. */
+@Composable
+private fun Reply(story: Story, state: StoriesState, viewModel: StoriesViewModel, onWriting: (Boolean) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val clientId = remember(text) { UUID.randomUUID().toString() }
+    val focus = LocalFocusManager.current
+    var sent by remember { mutableIntStateOf(state.replies) }
+    LaunchedEffect(state.replies) {
+        if (state.replies != sent) {
+            sent = state.replies
+            text = ""
+            focus.clearFocus()
+        }
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it.take(MAX_REPLY) },
+        placeholder = { Text(stringResource(R.string.reply_to_story, story.author.username)) },
+        enabled = !state.replying,
+        maxLines = 4,
+        shape = MaterialTheme.shapes.large,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        trailingIcon = {
+            IconButton(onClick = { viewModel.reply(story, text, clientId) }, enabled = text.isNotBlank() && !state.replying) {
+                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+            }
+        },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { onWriting(it.isFocused) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

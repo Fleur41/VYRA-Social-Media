@@ -17,6 +17,9 @@
         <item quantity="one">Imetazamwa mara %1$s</item>
         <item quantity="other">Imetazamwa mara %1$s</item>
     </plurals>
+    <string name="reply_to_story">Mjibu %1$s</string>
+    <string name="reply_sent">Jibu limetumwa</string>
+    <string name="send">Tuma</string>
     <string name="viewers">Watazamaji</string>
     <string name="no_viewers">Bado hakuna aliyeiona hadithi hii.</string>
 </resources>

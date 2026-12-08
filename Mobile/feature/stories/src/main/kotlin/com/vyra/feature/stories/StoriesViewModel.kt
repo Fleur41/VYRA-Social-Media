@@ -36,6 +36,9 @@ data class StoriesState(
     val loadError: AppError? = null,
     /** Reacting or deleting failed; the story stays. */
     val actionError: AppError? = null,
+    /** Goes up with every reply that was sent. */
+    val replies: Int = 0,
+    val replying: Boolean = false,
     val finished: Boolean = false,
 ) {
     val story get() = stories.getOrNull(index)
@@ -97,6 +100,22 @@ class StoriesViewModel(username: String, private val repository: StoryRepository
             if (result is Outcome.Failure) {
                 change(story.id) { if (it.reaction == new) it.copy(reaction = story.reaction) else it }
                 _state.update { it.copy(actionError = result.error) }
+            }
+        }
+    }
+
+    /** Trying the same text again uses the same [clientId], so it's never sent twice. */
+    fun reply(story: Story, text: String, clientId: String) {
+        if (text.isBlank() || _state.value.replying) return
+        _state.update { it.copy(replying = true) }
+        viewModelScope.launch {
+            val result = repository.reply(story.id, text, clientId)
+            _state.update {
+                it.copy(
+                    replying = false,
+                    replies = if (result is Outcome.Success) it.replies + 1 else it.replies,
+                    actionError = (result as? Outcome.Failure)?.error,
+                )
             }
         }
     }

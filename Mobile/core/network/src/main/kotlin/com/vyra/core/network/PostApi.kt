@@ -174,6 +174,8 @@ interface PostApi {
 object Paths {
     const val HOME = "api/v1/feed/?refresh=1"
     const val REELS = "api/v1/reels/?refresh=1"
+    const val CHATS = "api/v1/conversations/"
+    const val CHAT_REQUESTS = "api/v1/conversations/?box=requests"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
@@ -181,6 +183,7 @@ object Paths {
     fun replies(commentId: String) = "api/v1/comments/$commentId/replies/"
     fun stories(username: String) = "api/v1/users/$username/stories/"
     fun storyViewers(storyId: String) = "api/v1/stories/$storyId/viewers/"
+    fun messages(conversationId: String) = "api/v1/conversations/$conversationId/messages/"
     fun followers(username: String) = "api/v1/users/$username/followers/"
     fun following(username: String) = "api/v1/users/$username/following/"
 }

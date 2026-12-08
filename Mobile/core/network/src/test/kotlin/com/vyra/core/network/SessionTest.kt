@@ -23,16 +23,16 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.atomic.AtomicInteger
 
-class SessionTest {
-    private class MemoryTokenStore(initial: Tokens?) : TokenStore {
-        override val tokens = MutableStateFlow(initial)
-        override suspend fun current() = tokens.value
-        override suspend fun save(tokens: Tokens) { this.tokens.value = tokens }
-        override suspend fun replace(old: Tokens, new: Tokens) = tokens.compareAndSet(old, new)
-        override suspend fun clearIf(old: Tokens) { tokens.compareAndSet(old, null) }
-        override suspend fun clear() { tokens.value = null }
-    }
+internal class MemoryTokenStore(initial: Tokens?) : TokenStore {
+    override val tokens = MutableStateFlow(initial)
+    override suspend fun current() = tokens.value
+    override suspend fun save(tokens: Tokens) { this.tokens.value = tokens }
+    override suspend fun replace(old: Tokens, new: Tokens) = tokens.compareAndSet(old, new)
+    override suspend fun clearIf(old: Tokens) { tokens.compareAndSet(old, null) }
+    override suspend fun clear() { tokens.value = null }
+}
 
+class SessionTest {
     private val server = MockWebServer()
     private val old = Tokens("old", "refresh-old")
     private val fresh = Tokens("new", "refresh-new")

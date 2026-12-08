@@ -22,6 +22,8 @@ internal interface DataModule {
 
     @Binds fun stories(repository: DefaultStoryRepository): StoryRepository
 
+    @Binds fun chats(repository: DefaultChatRepository): ChatRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader

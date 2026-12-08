@@ -54,6 +54,7 @@ internal class DefaultAuthRepository @Inject constructor(
     private val accountDao: AccountDao,
     private val postDao: PostDao,
     private val stories: StoryRepository,
+    private val chats: ChatRepository,
     private val media: MediaCache,
 ) : AuthRepository {
 
@@ -119,6 +120,7 @@ internal class DefaultAuthRepository @Inject constructor(
         accountDao.clear()
         postDao.clearAll()
         stories.clear()
+        chats.clear()
         media.clear()
     }
 

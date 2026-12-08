@@ -3,6 +3,7 @@
     <string name="report_post">Why are you reporting this post?</string>
     <string name="report_comment">Why are you reporting this comment?</string>
     <string name="report_story">Why are you reporting this story?</string>
+    <string name="report_message">Why are you reporting this message?</string>
     <string name="report_user">Why are you reporting @%1$s?</string>
     <string name="report_privacy">They won\'t know who reported them.</string>
     <string name="reason_spam">Spam</string>

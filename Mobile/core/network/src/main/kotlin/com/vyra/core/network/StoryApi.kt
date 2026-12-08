@@ -24,6 +24,7 @@ data class StoryDto(
     @Json(name = "alt_text") val altText: String,
     val audience: String,
     @Json(name = "allow_reactions") val allowReactions: Boolean,
+    @Json(name = "allow_replies") val allowReplies: Boolean,
     @Json(name = "processing_status") val processingStatus: String,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "viewer_has_seen") val viewerHasSeen: Boolean,
@@ -38,6 +39,9 @@ data class StoryViewerDto(val user: UserDto, val reaction: String?)
 
 @JsonClass(generateAdapter = true)
 data class ReactionDto(val emoji: String)
+
+@JsonClass(generateAdapter = true)
+data class StoryReplyDto(val body: String, @Json(name = "client_id") val clientId: String)
 
 interface StoryApi {
     @GET("api/v1/stories/tray/")
@@ -61,6 +65,10 @@ interface StoryApi {
 
     @DELETE("api/v1/stories/{id}/react/")
     suspend fun unreact(@Path("id") id: String)
+
+    /** Arrives as a message in the chat with the author. */
+    @POST("api/v1/stories/{id}/reply/")
+    suspend fun reply(@Path("id") id: String, @Body body: StoryReplyDto): MessageDto
 
     @GET
     suspend fun viewers(@Url path: String): PageDto<StoryViewerDto>

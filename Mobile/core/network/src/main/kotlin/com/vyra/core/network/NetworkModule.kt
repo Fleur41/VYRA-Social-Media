@@ -78,6 +78,23 @@ internal object NetworkModule {
     @Singleton
     fun storyApi(@SignedIn retrofit: Retrofit): StoryApi = retrofit.create()
 
+    @Provides
+    @Singleton
+    fun chatApi(@SignedIn retrofit: Retrofit): ChatApi = retrofit.create()
+
+    @Provides
+    fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
+
+    @Provides
+    @Singleton
+    @MediaDownloads
+    fun mediaClient(
+        config: AppConfig,
+        client: OkHttpClient,
+        bearer: BearerInterceptor,
+        refresh: RefreshAuthenticator,
+    ): OkHttpClient = client.forMedia(config.baseUrl, bearer, refresh)
+
     private fun retrofit(config: AppConfig, client: OkHttpClient, moshi: Moshi) = Retrofit.Builder()
         .baseUrl(config.baseUrl)
         .client(client)

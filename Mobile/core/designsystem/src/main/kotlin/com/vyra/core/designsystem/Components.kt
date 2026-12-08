@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.vyra.core.common.AppError
 
@@ -162,6 +163,8 @@ fun RemoteImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    /** Off for private photos, which then stay only in memory. */
+    save: Boolean = true,
 ) {
     val key = url?.substringBefore('?')
     AsyncImage(
@@ -169,6 +172,7 @@ fun RemoteImage(
             .data(url)
             .memoryCacheKey(key)
             .diskCacheKey(key)
+            .diskCachePolicy(if (save) CachePolicy.ENABLED else CachePolicy.DISABLED)
             .build(),
         contentDescription = contentDescription,
         contentScale = contentScale,

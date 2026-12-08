@@ -14,6 +14,7 @@ enum class ReportTarget(internal val value: String) {
     POST("post"),
     COMMENT("comment"),
     STORY("story"),
+    MESSAGE("message"),
     USER("user"),
 }
 

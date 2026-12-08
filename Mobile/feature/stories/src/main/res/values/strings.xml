@@ -17,6 +17,9 @@
         <item quantity="one">%1$s view</item>
         <item quantity="other">%1$s views</item>
     </plurals>
+    <string name="reply_to_story">Reply to %1$s</string>
+    <string name="reply_sent">Reply sent</string>
+    <string name="send">Send</string>
     <string name="viewers">Viewers</string>
     <string name="no_viewers">Nobody has seen this story yet.</string>
 </resources>
