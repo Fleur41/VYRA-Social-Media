@@ -1,0 +1,163 @@
+package com.vyra.core.network
+
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Url
+
+@JsonClass(generateAdapter = true)
+data class PageDto<T>(val next: String?, val results: List<T>) {
+    /**
+     * The next page without its scheme and host, so the session's token only ever goes to the
+     * server the app was built for.
+     */
+    val nextPath: String?
+        get() = next?.toHttpUrlOrNull()?.let { url ->
+            url.encodedPath + url.encodedQuery?.let { "?$it" }.orEmpty()
+        }
+}
+
+@JsonClass(generateAdapter = true)
+data class UserDto(
+    val id: String,
+    val username: String,
+    @Json(name = "display_name") val displayName: String,
+    @Json(name = "avatar_url") val avatarUrl: String?,
+    @Json(name = "is_verified") val isVerified: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class MentionDto(val username: String)
+
+@JsonClass(generateAdapter = true)
+data class MediaDto(
+    val id: String,
+    val url: String?,
+    @Json(name = "thumbnail_url") val thumbnailUrl: String?,
+    @Json(name = "media_type") val mediaType: String,
+    @Json(name = "alt_text") val altText: String,
+    val width: Int?,
+    val height: Int?,
+)
+
+@JsonClass(generateAdapter = true)
+data class OriginalPostDto(
+    val id: String,
+    val author: UserDto,
+    val caption: String,
+    val media: List<MediaDto>,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class PostDto(
+    val id: String,
+    val author: UserDto,
+    val caption: String,
+    val mentions: List<MentionDto>,
+    val media: List<MediaDto>,
+    @Json(name = "repost_of") val repostOf: OriginalPostDto?,
+    @Json(name = "comments_enabled") val commentsEnabled: Boolean,
+    @Json(name = "location_name") val locationName: String,
+    @Json(name = "like_count") val likeCount: Int,
+    @Json(name = "liked_by") val likedBy: List<UserDto>,
+    @Json(name = "comment_count") val commentCount: Int,
+    @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean,
+    @Json(name = "viewer_has_saved") val viewerHasSaved: Boolean,
+    @Json(name = "is_own") val isOwn: Boolean,
+    @Json(name = "edited_at") val editedAt: String?,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class NewPostDto(
+    val caption: String,
+    @Json(name = "media_ids") val mediaIds: List<String>,
+    val visibility: String,
+    @Json(name = "comments_enabled") val commentsEnabled: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class LikeStateDto(val liked: Boolean, @Json(name = "like_count") val likeCount: Int)
+
+@JsonClass(generateAdapter = true)
+data class CommentDto(
+    val id: String,
+    val author: UserDto,
+    val body: String,
+    val mentions: List<MentionDto>,
+    @Json(name = "reply_count") val replyCount: Int,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "can_delete") val canDelete: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class NewCommentDto(val body: String, @Json(name = "parent_id") val parentId: String?)
+
+interface PostApi {
+    /** Any list of posts: a path from [Paths] or a page's [PageDto.nextPath]. */
+    @GET
+    suspend fun posts(@Url path: String): PageDto<PostDto>
+
+    @GET("api/v1/posts/{id}/")
+    suspend fun post(@Path("id") id: String): PostDto
+
+    @DELETE("api/v1/posts/{id}/")
+    suspend fun delete(@Path("id") id: String)
+
+    @POST("api/v1/media/")
+    suspend fun upload(@Body body: RequestBody): MediaDto
+
+    @POST("api/v1/posts/")
+    suspend fun create(@Body body: NewPostDto): PostDto
+
+    @POST("api/v1/posts/{id}/like/")
+    suspend fun like(@Path("id") id: String): LikeStateDto
+
+    @DELETE("api/v1/posts/{id}/like/")
+    suspend fun unlike(@Path("id") id: String): LikeStateDto
+
+    @POST("api/v1/posts/{id}/save/")
+    suspend fun save(@Path("id") id: String)
+
+    @DELETE("api/v1/posts/{id}/save/")
+    suspend fun unsave(@Path("id") id: String)
+
+    @POST("api/v1/posts/{id}/hide/")
+    suspend fun hide(@Path("id") id: String)
+
+    @GET
+    suspend fun comments(@Url path: String): PageDto<CommentDto>
+
+    @POST("api/v1/posts/{id}/comments/")
+    suspend fun comment(@Path("id") postId: String, @Body body: NewCommentDto): CommentDto
+
+    @DELETE("api/v1/comments/{id}/")
+    suspend fun deleteComment(@Path("id") id: String)
+}
+
+/** First pages of lists. Usernames and ids only contain characters that are safe in a path. */
+object Paths {
+    const val HOME = "api/v1/feed/?refresh=1"
+    const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
+    fun userPosts(username: String) = "api/v1/users/$username/posts/"
+    fun comments(postId: String) = "api/v1/posts/$postId/comments/"
+    fun replies(commentId: String) = "api/v1/comments/$commentId/replies/"
+    fun followers(username: String) = "api/v1/users/$username/followers/"
+    fun following(username: String) = "api/v1/users/$username/following/"
+}
+
+fun jpegUpload(bytes: ByteArray, altText: String): RequestBody = MultipartBody.Builder()
+    .setType(MultipartBody.FORM)
+    .addFormDataPart("alt_text", altText)
+    .addFormDataPart("file", "photo.jpg", bytes.toRequestBody("image/jpeg".toMediaType()))
+    .build()

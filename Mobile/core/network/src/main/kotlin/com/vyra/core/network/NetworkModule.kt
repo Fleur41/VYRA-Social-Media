@@ -14,7 +14,13 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.create
 import java.util.concurrent.TimeUnit
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** Marks the client that sends the session's token. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+internal annotation class SignedIn
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -47,13 +53,26 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
-    fun accountApi(
+    @SignedIn
+    fun signedInRetrofit(
         config: AppConfig,
         client: OkHttpClient,
         moshi: Moshi,
         bearer: BearerInterceptor,
         refresh: RefreshAuthenticator,
-    ): AccountApi = retrofit(config, client.withSession(bearer, refresh), moshi).create()
+    ): Retrofit = retrofit(config, client.withSession(bearer, refresh), moshi)
+
+    @Provides
+    @Singleton
+    fun accountApi(@SignedIn retrofit: Retrofit): AccountApi = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun postApi(@SignedIn retrofit: Retrofit): PostApi = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun peopleApi(@SignedIn retrofit: Retrofit): PeopleApi = retrofit.create()
 
     private fun retrofit(config: AppConfig, client: OkHttpClient, moshi: Moshi) = Retrofit.Builder()
         .baseUrl(config.baseUrl)
