@@ -1,0 +1,22 @@
+<resources>
+    <string name="your_story">Your story</string>
+    <string name="add_story">Add to your story</string>
+    <string name="story_new">New story from %1$s</string>
+    <string name="story_seen">Story from %1$s, already seen</string>
+    <string name="story_photo">Photo from %1$s</string>
+    <string name="story_video">Video from %1$s</string>
+    <string name="next_story">next story</string>
+    <string name="previous_story">Previous story</string>
+    <string name="close_stories">Close stories</string>
+    <string name="close_friends_story">For close friends</string>
+    <string name="react_with">React with %1$s</string>
+    <string name="story_failed">This photo can\'t be loaded. Try again</string>
+    <string name="delete_story">Delete story</string>
+    <string name="delete_story_question">Delete this story?</string>
+    <plurals name="story_views">
+        <item quantity="one">%1$s view</item>
+        <item quantity="other">%1$s views</item>
+    </plurals>
+    <string name="viewers">Viewers</string>
+    <string name="no_viewers">Nobody has seen this story yet.</string>
+</resources>

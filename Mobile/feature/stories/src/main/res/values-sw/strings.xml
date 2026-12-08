@@ -1,0 +1,22 @@
+<resources>
+    <string name="your_story">Hadithi yako</string>
+    <string name="add_story">Ongeza kwenye hadithi yako</string>
+    <string name="story_new">Hadithi mpya ya %1$s</string>
+    <string name="story_seen">Hadithi ya %1$s, umeshaiona</string>
+    <string name="story_photo">Picha ya %1$s</string>
+    <string name="story_video">Video ya %1$s</string>
+    <string name="next_story">hadithi inayofuata</string>
+    <string name="previous_story">Hadithi iliyotangulia</string>
+    <string name="close_stories">Funga hadithi</string>
+    <string name="close_friends_story">Kwa marafiki wa karibu</string>
+    <string name="react_with">Jibu kwa %1$s</string>
+    <string name="story_failed">Picha hii haiwezi kupakiwa. Jaribu tena</string>
+    <string name="delete_story">Futa hadithi</string>
+    <string name="delete_story_question">Ufute hadithi hii?</string>
+    <plurals name="story_views">
+        <item quantity="one">Imetazamwa mara %1$s</item>
+        <item quantity="other">Imetazamwa mara %1$s</item>
+    </plurals>
+    <string name="viewers">Watazamaji</string>
+    <string name="no_viewers">Bado hakuna aliyeiona hadithi hii.</string>
+</resources>

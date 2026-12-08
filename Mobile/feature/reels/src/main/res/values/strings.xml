@@ -1,0 +1,11 @@
+<resources>
+    <string name="reels">Reels</string>
+    <string name="create_reel">Create reel</string>
+    <string name="reel_by">Reel by %1$s</string>
+    <string name="reel_follow">Follow</string>
+    <string name="mute">Turn sound off</string>
+    <string name="unmute">Turn sound on</string>
+    <string name="no_reels_title">No reels yet</string>
+    <string name="no_reels_body">Share the first one with the camera button above.</string>
+    <string name="reels_failed">Reels can\'t be loaded</string>
+</resources>

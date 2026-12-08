@@ -1,0 +1,11 @@
+<resources>
+    <string name="reels">Reels</string>
+    <string name="create_reel">Tengeneza reel</string>
+    <string name="reel_by">Reel ya %1$s</string>
+    <string name="reel_follow">Fuata</string>
+    <string name="mute">Zima sauti</string>
+    <string name="unmute">Washa sauti</string>
+    <string name="no_reels_title">Bado hakuna reels</string>
+    <string name="no_reels_body">Shiriki ya kwanza kwa kitufe cha kamera hapo juu.</string>
+    <string name="reels_failed">Reels haziwezi kupakiwa</string>
+</resources>
