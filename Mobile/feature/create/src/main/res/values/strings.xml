@@ -1,0 +1,20 @@
+<resources>
+    <string name="new_post">New post</string>
+    <string name="caption_hint">What\'s your vibe?</string>
+    <string name="add_photos">Add photos</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="alt_text_label">Describe this photo</string>
+    <string name="alt_text_hint">For people who can\'t see it</string>
+    <string name="audience">Who can see this</string>
+    <string name="audience_public">Everyone</string>
+    <string name="audience_followers">Followers</string>
+    <string name="audience_close_friends">Close friends</string>
+    <string name="allow_comments">Allow comments</string>
+    <string name="share">Share</string>
+    <string name="uploading">Uploading photo %1$d of %2$d</string>
+    <string name="photo_unreadable">One of the photos can\'t be opened. Remove it and try again.</string>
+    <string name="discard_question">Discard this post?</string>
+    <string name="discard_body">What you wrote won\'t be saved.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+</resources>

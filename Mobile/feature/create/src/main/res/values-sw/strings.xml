@@ -1,0 +1,20 @@
+<resources>
+    <string name="new_post">Chapisho jipya</string>
+    <string name="caption_hint">Una hisia gani leo?</string>
+    <string name="add_photos">Ongeza picha</string>
+    <string name="remove_photo">Ondoa picha</string>
+    <string name="alt_text_label">Eleza picha hii</string>
+    <string name="alt_text_hint">Kwa watu wasioweza kuiona</string>
+    <string name="audience">Nani anaweza kuona</string>
+    <string name="audience_public">Kila mtu</string>
+    <string name="audience_followers">Wafuasi</string>
+    <string name="audience_close_friends">Marafiki wa karibu</string>
+    <string name="allow_comments">Ruhusu maoni</string>
+    <string name="share">Shiriki</string>
+    <string name="uploading">Inapakia picha %1$d kati ya %2$d</string>
+    <string name="photo_unreadable">Mojawapo ya picha haiwezi kufunguka. Iondoe kisha ujaribu tena.</string>
+    <string name="discard_question">Utupe chapisho hili?</string>
+    <string name="discard_body">Ulichoandika hakitahifadhiwa.</string>
+    <string name="discard">Tupa</string>
+    <string name="keep_editing">Endelea kuhariri</string>
+</resources>
