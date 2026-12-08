@@ -4,4 +4,19 @@
     <string name="following">Unaofuata</string>
     <string name="settings">Mipangilio</string>
     <string name="private_account">Akaunti ya faragha</string>
+    <string name="follow">Fuata</string>
+    <string name="follow_back">Mfuate pia</string>
+    <string name="requested">Umeomba</string>
+    <string name="unfollow_question">Uache kumfuata @%1$s?</string>
+    <string name="unfollow">Acha kufuata</string>
+    <string name="cancel">Ghairi</string>
+    <string name="private_title">Akaunti hii ni ya faragha</string>
+    <string name="private_body">Mfuate ili uone machapisho yake.</string>
+    <string name="no_posts">Bado hakuna machapisho.</string>
+    <string name="not_found_title">Akaunti haikupatikana</string>
+    <string name="not_found_body">Angalia jina la mtumiaji, au ujaribu tena baadaye.</string>
+    <string name="follow_requests">Maombi ya kufuata</string>
+    <string name="accept">Kubali</string>
+    <string name="decline">Kataa</string>
+    <string name="nobody">Bado hakuna mtu hapa.</string>
 </resources>

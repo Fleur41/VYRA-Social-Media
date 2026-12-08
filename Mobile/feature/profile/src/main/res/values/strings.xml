@@ -4,4 +4,19 @@
     <string name="following">Following</string>
     <string name="settings">Settings</string>
     <string name="private_account">Private account</string>
+    <string name="follow">Follow</string>
+    <string name="follow_back">Follow back</string>
+    <string name="requested">Requested</string>
+    <string name="unfollow_question">Unfollow @%1$s?</string>
+    <string name="unfollow">Unfollow</string>
+    <string name="cancel">Cancel</string>
+    <string name="private_title">This account is private</string>
+    <string name="private_body">Follow them to see their posts.</string>
+    <string name="no_posts">No posts yet.</string>
+    <string name="not_found_title">Account not found</string>
+    <string name="not_found_body">Check the username, or try again later.</string>
+    <string name="follow_requests">Follow requests</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="nobody">Nobody here yet.</string>
 </resources>

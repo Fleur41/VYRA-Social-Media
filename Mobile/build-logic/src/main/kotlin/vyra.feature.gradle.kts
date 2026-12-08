@@ -13,6 +13,8 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:data"))
+    implementation(project(":core:ui"))
+    implementation(lib("paging-compose"))
     implementation(lib("androidx-lifecycle-runtime-compose"))
     implementation(lib("androidx-lifecycle-viewmodel-compose"))
     implementation(lib("androidx-navigation-compose"))

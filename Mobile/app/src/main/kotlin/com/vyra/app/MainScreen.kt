@@ -24,20 +24,31 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.vyra.core.data.PeopleList
 import com.vyra.core.designsystem.ScreenMessage
-import com.vyra.feature.profile.ProfileScreen
+import com.vyra.feature.create.CreateScreen
+import com.vyra.feature.explore.SearchScreen
+import com.vyra.feature.home.HomeScreen
+import com.vyra.feature.posts.PostRoute
+import com.vyra.feature.posts.PostScreen
+import com.vyra.feature.profile.OwnProfileScreen
+import com.vyra.feature.profile.PeopleRoute
+import com.vyra.feature.profile.PeopleScreen
+import com.vyra.feature.profile.UserProfileScreen
+import com.vyra.feature.profile.UserRoute
 import com.vyra.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
@@ -47,8 +58,8 @@ import kotlinx.serialization.Serializable
 @Serializable private data object AuriTab
 @Serializable private data object SearchTab
 @Serializable private data object ProfileTab
-@Serializable private data object ProfileRoute
 @Serializable private data object SettingsRoute
+@Serializable private data object CreateRoute
 
 private enum class Tab(val route: Any, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME(HomeTab, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home),
@@ -59,51 +70,76 @@ private enum class Tab(val route: Any, @StringRes val label: Int, val icon: Imag
     PROFILE(ProfileTab, R.string.tab_profile, Icons.Outlined.Person, Icons.Filled.Person),
 }
 
-/** The signed-in app: the six tabs from the design, each with its own back stack. */
+/** The signed-in app: the six tabs from the design, and the screens that open on top of them. */
 @Composable
 fun MainScreen() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Tab.entries.forEach { tab ->
-                    val selected = entry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                        label = {
-                            Text(
-                                stringResource(tab.label),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        },
-                    )
-                }
+    // Screens with their own bar at the bottom, or a form to finish, use the whole height.
+    val showTabs = entry?.destination?.let { !it.hasRoute<PostRoute>() && !it.hasRoute<CreateRoute>() } ?: true
+    Scaffold(bottomBar = { if (showTabs) TabBar(nav, entry) }) { padding ->
+        val onUser = { username: String -> nav.navigate(UserRoute(username)) { launchSingleTop = true } }
+        val onPost = { id: String -> nav.navigate(PostRoute(id)) }
+        val onPeople = { list: PeopleList, username: String -> nav.navigate(PeopleRoute(list, username)) }
+        val onBack: () -> Unit = { nav.popBackStack() }
+        // Without the tabs, the screen itself keeps clear of the system bars.
+        val insets = if (showTabs) Modifier.padding(padding).consumeWindowInsets(padding) else Modifier
+        NavHost(nav, startDestination = HomeTab, modifier = insets) {
+            composable<HomeTab> {
+                HomeScreen(
+                    onCreate = { nav.navigate(CreateRoute) { launchSingleTop = true } },
+                    onPost = onPost,
+                    onUser = onUser,
+                    onFindPeople = { nav.openTab(Tab.SEARCH) },
+                )
             }
-        },
-    ) { padding ->
-        NavHost(nav, startDestination = HomeTab, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
-            composable<HomeTab> { NotBuiltYet(R.string.tab_home) }
             composable<ReelsTab> { NotBuiltYet(R.string.tab_reels) }
             composable<ChatTab> { NotBuiltYet(R.string.tab_chat) }
             composable<AuriTab> { NotBuiltYet(R.string.tab_auri) }
-            composable<SearchTab> { NotBuiltYet(R.string.tab_search) }
-            navigation<ProfileTab>(startDestination = ProfileRoute) {
-                composable<ProfileRoute> { ProfileScreen(onSettings = { nav.navigate(SettingsRoute) }) }
-                composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable<SearchTab> { SearchScreen(onUser) }
+            composable<ProfileTab> {
+                OwnProfileScreen(onSettings = { nav.navigate(SettingsRoute) }, onPost = onPost, onPeople = onPeople)
             }
+            composable<SettingsRoute> { SettingsScreen(onBack) }
+            composable<CreateRoute> { CreateScreen(onClose = onBack) }
+            composable<PostRoute> { PostScreen(onBack, onUser, onPost) }
+            composable<UserRoute> { UserProfileScreen(onBack, onPost, onPeople) }
+            composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
         }
     }
+}
+
+@Composable
+private fun TabBar(nav: NavController, entry: NavBackStackEntry?) {
+    // Below an open screen there is Home and at most one other tab: that one is selected.
+    val current = remember(entry) {
+        Tab.entries.lastOrNull { tab -> runCatching { nav.getBackStackEntry(tab.route) }.isSuccess } ?: Tab.HOME
+    }
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Tab.entries.forEach { tab ->
+            val selected = tab == current
+            NavigationBarItem(
+                selected = selected,
+                // Pressing the open tab goes back to its first screen.
+                onClick = { if (selected) nav.popBackStack(tab.route, inclusive = false) else nav.openTab(tab) },
+                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                label = {
+                    Text(
+                        stringResource(tab.label),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                },
+            )
+        }
+    }
+}
+
+private fun NavController.openTab(tab: Tab) = navigate(tab.route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }
 
 @Composable
