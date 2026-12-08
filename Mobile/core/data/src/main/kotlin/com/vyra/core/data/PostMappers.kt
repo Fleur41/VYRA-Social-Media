@@ -1,0 +1,71 @@
+package com.vyra.core.data
+
+import com.vyra.core.network.CommentDto
+import com.vyra.core.network.MediaDto
+import com.vyra.core.network.PostDto
+import com.vyra.core.network.ProfileDto
+import com.vyra.core.network.UserDto
+import java.time.Instant
+import java.time.OffsetDateTime
+
+internal fun UserDto.toUser() = User(id, username, displayName, avatarUrl, isVerified)
+
+internal fun MediaDto.toMedia(): Media {
+    val isVideo = mediaType == "video"
+    return Media(
+        id = id,
+        imageUrl = if (isVideo) thumbnailUrl else url,
+        isVideo = isVideo,
+        altText = altText,
+        aspectRatio = if (width != null && height != null && width!! > 0 && height!! > 0) {
+            width!!.toFloat() / height!!
+        } else {
+            1f
+        },
+    )
+}
+
+internal fun PostDto.toPost() = Post(
+    id = id,
+    author = author.toUser(),
+    caption = caption,
+    mentions = mentions.map { it.username },
+    media = media.map { it.toMedia() },
+    original = repostOf?.let { OriginalPost(it.id, it.author.toUser(), it.caption, it.media.map(MediaDto::toMedia)) },
+    commentsEnabled = commentsEnabled,
+    location = locationName,
+    likeCount = likeCount,
+    likedBy = likedBy.map { it.toUser() },
+    commentCount = commentCount,
+    isLiked = viewerHasLiked,
+    isSaved = viewerHasSaved,
+    isOwn = isOwn,
+    isEdited = editedAt != null,
+    createdAt = instant(createdAt),
+)
+
+internal fun CommentDto.toComment() = Comment(
+    id = id,
+    author = author.toUser(),
+    body = body,
+    mentions = mentions.map { it.username },
+    replyCount = replyCount,
+    createdAt = instant(createdAt),
+    canDelete = canDelete,
+)
+
+internal fun ProfileDto.toProfile() = Profile(
+    user = User(id, username, displayName, avatarUrl, isVerified),
+    bio = bio,
+    website = website,
+    location = location,
+    isPrivate = isPrivate,
+    postsCount = postsCount,
+    followersCount = followersCount,
+    followingCount = followingCount,
+    followStatus = relationship?.let { FollowStatus.of(it.followStatus) },
+    followsYou = relationship?.followsYou == true,
+    canViewContent = canViewContent,
+)
+
+private fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()

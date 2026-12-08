@@ -1,0 +1,170 @@
+package com.vyra.core.data
+
+import androidx.paging.PagingSource
+import androidx.paging.testing.asSnapshot
+import androidx.room.Room
+import com.squareup.moshi.Moshi
+import com.vyra.core.common.AppError
+import com.vyra.core.common.Outcome
+import com.vyra.core.database.VyraDatabase
+import com.vyra.core.network.ApiCaller
+import com.vyra.core.network.CommentDto
+import com.vyra.core.network.LikeStateDto
+import com.vyra.core.network.MediaDto
+import com.vyra.core.network.NewCommentDto
+import com.vyra.core.network.NewPostDto
+import com.vyra.core.network.PageDto
+import com.vyra.core.network.PostApi
+import com.vyra.core.network.PostDto
+import com.vyra.core.network.UserDto
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.RequestBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
+
+private fun post(id: String) = PostDto(
+    id = id, author = UserDto("1", "amina", "Amina", null, false), caption = "Post $id", mentions = emptyList(),
+    media = emptyList(), repostOf = null, commentsEnabled = true, locationName = "", likeCount = 3,
+    likedBy = emptyList(), commentCount = 0, viewerHasLiked = false, viewerHasSaved = false, isOwn = false,
+    editedAt = null, createdAt = "2026-12-08T09:00:00.123456Z",
+)
+
+private class FakePostApi : PostApi {
+    val requested = mutableListOf<String>()
+    var pages: (String) -> PageDto<PostDto> = { PageDto(null, emptyList()) }
+    var onLike: suspend (Boolean) -> LikeStateDto = { LikeStateDto(it, if (it) 10 else 9) }
+
+    override suspend fun posts(path: String) = pages(path).also { requested += path }
+    override suspend fun post(id: String) = com.vyra.core.data.post(id)
+    override suspend fun delete(id: String) = Unit
+    override suspend fun upload(body: RequestBody): MediaDto = error("unused")
+    override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true)
+    override suspend fun like(id: String) = onLike(true)
+    override suspend fun unlike(id: String) = onLike(false)
+    override suspend fun save(id: String) = throw IOException()
+    override suspend fun unsave(id: String) = Unit
+    override suspend fun hide(id: String) = Unit
+    override suspend fun comments(path: String): PageDto<CommentDto> = error("unused")
+    override suspend fun comment(postId: String, body: NewCommentDto): CommentDto = error("unused")
+    override suspend fun deleteComment(id: String) = Unit
+}
+
+@RunWith(RobolectricTestRunner::class)
+class PostRepositoryTest {
+    private val database = Room.inMemoryDatabaseBuilder(
+        RuntimeEnvironment.getApplication(),
+        VyraDatabase::class.java,
+    ).allowMainThreadQueries().build()
+    private val scope = CoroutineScope(Dispatchers.Default)
+    private val api = FakePostApi()
+    private val moshi = Moshi.Builder().build()
+    private val posts = DefaultPostRepository(api, ApiCaller(moshi), database.postDao(), scope, moshi)
+
+    @After fun close() {
+        scope.cancel()
+        database.close()
+    }
+
+    private fun refusal(code: Int) = HttpException(
+        Response.error<Any>(code, """{"error":{"code":"x","message":"No","details":{}}}""".toResponseBody()),
+    )
+
+    private suspend fun home() = posts.home().asSnapshot { scrollTo(50) }.map { it.id }
+
+    @Test fun `follows pages in order, without repeats, on our own server only`() = runBlocking {
+        api.pages = { path ->
+            if ("page=2" in path) {
+                PageDto(null, listOf(post("b"), post("c")))
+            } else {
+                PageDto("https://elsewhere.example/api/v1/feed/?page=2", listOf(post("a"), post("b")))
+            }
+        }
+        assertEquals(listOf("a", "b", "c"), home())
+        assertEquals(setOf("api/v1/feed/?refresh=1", "/api/v1/feed/?page=2"), api.requested.toSet())
+    }
+
+    @Test fun `a list we may no longer see leaves the cache`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"))) }
+        posts.postsOf("amina").asSnapshot()
+        assertEquals("a", posts.post("a").first()?.id)
+        api.pages = { throw refusal(403) }
+        runCatching { posts.postsOf("amina").asSnapshot() }
+        assertNull(posts.post("a").first())
+    }
+
+    @Test fun `being offline keeps the cache`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"))) }
+        home()
+        api.pages = { throw IOException() }
+        runCatching { home() }
+        assertEquals("a", posts.post("a").first()?.id)
+    }
+
+    @Test fun `a like shows before the server answers, then takes its count`() = runBlocking {
+        posts.refresh("a")
+        val answer = CompletableDeferred<LikeStateDto>()
+        api.onLike = { answer.await() }
+        val like = async(Dispatchers.Default) { posts.setLiked("a", true) }
+        val shown = posts.post("a").first { it!!.isLiked }!!
+        assertEquals(4, shown.likeCount)
+        answer.complete(LikeStateDto(true, 12))
+        assertEquals(Outcome.Success(Unit), like.await())
+        assertEquals(12, posts.post("a").first()!!.likeCount)
+    }
+
+    @Test fun `a like or save that fails goes back`() = runBlocking {
+        posts.refresh("a")
+        api.onLike = { throw IOException() }
+        assertEquals(Outcome.Failure(AppError.Offline), posts.setLiked("a", true))
+        assertEquals(Outcome.Failure(AppError.Offline), posts.setSaved("a", true))
+        val after = posts.post("a").first()!!
+        assertFalse(after.isLiked)
+        assertFalse(after.isSaved)
+        assertEquals(3, after.likeCount)
+    }
+
+    @Test fun `a like is sent even when the screen closes`() = runBlocking {
+        posts.refresh("a")
+        val started = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<LikeStateDto>()
+        api.onLike = {
+            started.complete(Unit)
+            answer.await()
+        }
+        val screen = async(Dispatchers.Default) { posts.setLiked("a", true) }
+        started.await()
+        screen.cancel()
+        answer.complete(LikeStateDto(true, 20))
+        assertTrue(posts.post("a").first { it!!.likeCount == 20 }!!.isLiked)
+    }
+
+    @Test fun `a new post goes first and a deleted one disappears`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"))) }
+        home()
+        api.pages = { throw IOException() }
+        posts.create("Hello", emptyList(), Audience.PUBLIC, commentsEnabled = true)
+        val source = database.postDao().page("home")
+        val page = source.load(PagingSource.LoadParams.Refresh(null, 20, false))
+            as PagingSource.LoadResult.Page
+        assertEquals(listOf("new", "a"), page.data.map { it.id })
+        posts.delete("new")
+        assertNull(posts.post("new").first())
+    }
+}

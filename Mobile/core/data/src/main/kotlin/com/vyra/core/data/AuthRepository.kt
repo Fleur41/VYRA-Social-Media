@@ -6,6 +6,7 @@ import com.vyra.core.common.TokenStore
 import com.vyra.core.common.Tokens
 import com.vyra.core.common.map
 import com.vyra.core.database.AccountDao
+import com.vyra.core.database.PostDao
 import com.vyra.core.network.AccountApi
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.AuthResponse
@@ -51,6 +52,7 @@ internal class DefaultAuthRepository @Inject constructor(
     private val caller: ApiCaller,
     private val tokenStore: TokenStore,
     private val accountDao: AccountDao,
+    private val postDao: PostDao,
 ) : AuthRepository {
 
     override val isSignedIn = tokenStore.tokens.map { it != null }.distinctUntilChanged()
@@ -111,12 +113,16 @@ internal class DefaultAuthRepository @Inject constructor(
         clearLocalData()
     }
 
-    override suspend fun clearLocalData() = accountDao.clear()
+    override suspend fun clearLocalData() {
+        accountDao.clear()
+        postDao.clearAll()
+    }
 
     private suspend fun authenticate(request: suspend () -> AuthResponse): Outcome<SignInResult> =
         when (val result = caller.call(request)) {
             is Outcome.Success -> {
                 // The profile first: the app opens as soon as the tokens are saved.
+                clearLocalData()
                 accountDao.replace(result.data.user.toEntity())
                 tokenStore.save(Tokens(result.data.tokens.access, result.data.tokens.refresh))
                 Outcome.Success(SignInResult.SignedIn)

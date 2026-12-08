@@ -11,4 +11,10 @@ internal interface DataModule {
     @Binds fun auth(repository: DefaultAuthRepository): AuthRepository
 
     @Binds fun account(repository: DefaultAccountRepository): AccountRepository
+
+    @Binds fun posts(repository: DefaultPostRepository): PostRepository
+
+    @Binds fun comments(repository: DefaultCommentRepository): CommentRepository
+
+    @Binds fun people(repository: DefaultPeopleRepository): PeopleRepository
 }

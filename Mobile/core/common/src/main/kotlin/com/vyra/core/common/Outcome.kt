@@ -24,6 +24,9 @@ sealed interface AppError {
     data object Unexpected : AppError
 }
 
+/** Carries an [AppError] through APIs that only accept exceptions, such as Paging. */
+class AppException(val error: AppError) : Exception(error.toString())
+
 inline fun <T, R> Outcome<T>.map(transform: (T) -> R): Outcome<R> = when (this) {
     is Outcome.Success -> Outcome.Success(transform(data))
     is Outcome.Failure -> this

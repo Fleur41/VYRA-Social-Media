@@ -3,11 +3,19 @@ plugins {
     id("vyra.hilt")
 }
 
-android { namespace = "com.vyra.core.data" }
+android {
+    namespace = "com.vyra.core.data"
+    testOptions { unitTests.isIncludeAndroidResources = true }
+}
 
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:network"))
     implementation(project(":core:database"))
     api(project(":core:datastore"))
+    api(libs.paging.runtime)
+    implementation(libs.moshi)
+    testImplementation(libs.okhttp)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.paging.testing)
 }
