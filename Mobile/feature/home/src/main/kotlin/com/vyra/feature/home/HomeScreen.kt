@@ -38,6 +38,7 @@ import androidx.paging.cachedIn
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.PeopleRepository
+import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.ui.PostActions
@@ -67,6 +68,7 @@ fun HomeScreen(
     onPost: (String) -> Unit,
     onUser: (String) -> Unit,
     onFindPeople: () -> Unit,
+    onReport: (Post) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val feed = viewModel.feed.collectAsLazyPagingItems()
@@ -104,6 +106,7 @@ fun HomeScreen(
                             onUser = onUser,
                             onComments = { onPost(post.id) },
                             onOpen = onPost,
+                            onReport = onReport,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }

@@ -4,6 +4,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
+import com.vyra.core.database.PostDao
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PeopleApi
@@ -17,24 +18,29 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 interface PeopleRepository {
-    /** Goes up whenever the person follows or unfollows someone, because Home changes with it. */
+    /** Goes up whenever the person follows, unfollows, blocks or unblocks someone, because Home changes with it. */
     val followChanges: StateFlow<Int>
 
     suspend fun profile(username: String): Outcome<Profile>
     fun search(query: String): Flow<PagingData<User>>
 
-    /** [username] is ignored for [PeopleList.REQUESTS], which are always your own. */
+    /** [username] is ignored for [PeopleList.REQUESTS] and [PeopleList.BLOCKED], which are always your own. */
     fun people(list: PeopleList, username: String): Flow<PagingData<User>>
 
     /** Following a private account only asks, so the answer may be [FollowStatus.PENDING]. */
     suspend fun setFollowing(username: String, follow: Boolean): Outcome<FollowStatus>
     suspend fun answerRequest(username: String, accept: Boolean): Outcome<Unit>
+
+    /** Blocking also ends following, both ways, and removes their posts from the phone. They aren't told. */
+    suspend fun block(username: String): Outcome<Unit>
+    suspend fun unblock(username: String): Outcome<Unit>
 }
 
 @Singleton
 internal class DefaultPeopleRepository @Inject constructor(
     private val api: PeopleApi,
     private val caller: ApiCaller,
+    private val posts: PostDao,
 ) : PeopleRepository {
     private val _followChanges = MutableStateFlow(0)
     override val followChanges: StateFlow<Int> = _followChanges.asStateFlow()
@@ -50,6 +56,7 @@ internal class DefaultPeopleRepository @Inject constructor(
             PeopleList.FOLLOWERS -> Paths.followers(username)
             PeopleList.FOLLOWING -> Paths.following(username)
             PeopleList.REQUESTS -> Paths.FOLLOW_REQUESTS
+            PeopleList.BLOCKED -> Paths.BLOCKED
         }
         return apiPager(caller, path, api::edges) { it.user.toUser() }
     }
@@ -62,4 +69,18 @@ internal class DefaultPeopleRepository @Inject constructor(
 
     override suspend fun answerRequest(username: String, accept: Boolean) =
         caller.call { if (accept) api.acceptRequest(username) else api.rejectRequest(username) }
+
+    override suspend fun block(username: String): Outcome<Unit> = caller.call {
+        // The id first: posts on the phone are found by it, because usernames can change.
+        val id = api.profile(username).id
+        api.block(username)
+        id
+    }.map {
+        posts.deleteByAuthor(it)
+        _followChanges.update { count -> count + 1 }
+    }
+
+    override suspend fun unblock(username: String) = caller.call { api.unblock(username) }.map {
+        _followChanges.update { count -> count + 1 }
+    }
 }

@@ -10,4 +10,5 @@
     <string name="log_out_body">You can sign in again at any time.</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+    <string name="blocked_accounts">Blocked accounts</string>
 </resources>

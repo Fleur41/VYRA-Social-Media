@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ private class FakePosts : PostRepository {
 }
 
 private val encoder = object : PhotoEncoder {
-    override suspend fun encode(uri: String) = if (uri == "broken") null else uri.encodeToByteArray()
+    override suspend fun encode(uri: String, maxSide: Int) = if (uri == "broken") null else uri.encodeToByteArray()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

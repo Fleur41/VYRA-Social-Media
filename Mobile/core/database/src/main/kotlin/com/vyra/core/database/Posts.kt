@@ -1,6 +1,7 @@
 package com.vyra.core.database
 
 import androidx.paging.PagingSource
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -24,6 +25,8 @@ data class PostEntity(
     val likeCount: Int,
     val saved: Boolean,
     val commentCount: Int,
+    /** Empty for posts cached before this column existed, until they load again. */
+    @ColumnInfo(defaultValue = "") val authorId: String,
 )
 
 /** A post's place in a list, such as Home or one person's posts. */
@@ -82,6 +85,13 @@ abstract class PostDao {
         deletePost(id)
     }
 
+    /** Someone was blocked: their posts leave every list. */
+    @Transaction
+    open suspend fun deleteByAuthor(authorId: String) {
+        deleteEntriesByAuthor(authorId)
+        deletePostsByAuthor(authorId)
+    }
+
     @Transaction
     open suspend fun clearAll() {
         deleteAllEntries()
@@ -135,6 +145,12 @@ abstract class PostDao {
 
     @Query("DELETE FROM posts WHERE id = :id")
     protected abstract suspend fun deletePost(id: String)
+
+    @Query("DELETE FROM post_lists WHERE postId IN (SELECT id FROM posts WHERE authorId = :authorId)")
+    protected abstract suspend fun deleteEntriesByAuthor(authorId: String)
+
+    @Query("DELETE FROM posts WHERE authorId = :authorId")
+    protected abstract suspend fun deletePostsByAuthor(authorId: String)
 
     @Query("DELETE FROM post_lists")
     protected abstract suspend fun deleteAllEntries()

@@ -136,6 +136,7 @@ internal class DefaultPostRepository @Inject constructor(
         likeCount = dto.likeCount,
         saved = dto.viewerHasSaved,
         commentCount = dto.commentCount,
+        authorId = dto.author.id,
     )
 
     private fun toPost(entity: PostEntity): Post = checkNotNull(json.fromJson(entity.payload)).toPost().copy(

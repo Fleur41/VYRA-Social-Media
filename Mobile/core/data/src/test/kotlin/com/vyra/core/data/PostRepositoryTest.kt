@@ -167,4 +167,13 @@ class PostRepositoryTest {
         posts.delete("new")
         assertNull(posts.post("new").first())
     }
+
+    @Test fun `blocking someone removes their posts from every list`() = runBlocking {
+        val other = post("b").copy(author = UserDto("2", "ben", "Ben", null, false))
+        api.pages = { PageDto(null, listOf(post("a"), other)) }
+        home()
+        database.postDao().deleteByAuthor("1")
+        assertNull(posts.post("a").first())
+        assertEquals("b", posts.post("b").first()?.id)
+    }
 }

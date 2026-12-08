@@ -15,4 +15,5 @@
         <item quantity="one">Show %1$d reply</item>
         <item quantity="other">Show %1$d replies</item>
     </plurals>
+    <string name="report">Report</string>
 </resources>

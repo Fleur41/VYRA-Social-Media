@@ -8,6 +8,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Comment
 import com.vyra.core.data.CommentRepository
 import com.vyra.core.data.Post
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,10 +52,19 @@ class PostViewModel(
     private val id: String,
     private val posts: PostRepository,
     private val comments: CommentRepository,
+    accounts: AccountRepository,
 ) : ViewModel() {
 
-    @Inject constructor(handle: SavedStateHandle, posts: PostRepository, comments: CommentRepository) :
-        this(handle.toRoute<PostRoute>().id, posts, comments)
+    @Inject constructor(
+        handle: SavedStateHandle,
+        posts: PostRepository,
+        comments: CommentRepository,
+        accounts: AccountRepository,
+    ) : this(handle.toRoute<PostRoute>().id, posts, comments, accounts)
+
+    /** To offer "Report" only on other people's comments. */
+    val myId: StateFlow<String?> =
+        accounts.account.map { it?.id }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val actions = PostActions(posts, viewModelScope)
 

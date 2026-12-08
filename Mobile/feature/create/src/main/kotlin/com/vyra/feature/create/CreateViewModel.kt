@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.PostRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow

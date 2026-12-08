@@ -47,6 +47,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.common.AppError
 import com.vyra.core.data.Comment
+import com.vyra.core.data.Post
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
@@ -69,10 +70,16 @@ fun PostScreen(
     onBack: () -> Unit,
     onUser: (String) -> Unit,
     onPost: (String) -> Unit,
+    onReportPost: (Post) -> Unit,
+    onReportComment: (Comment) -> Unit,
     viewModel: PostViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composer.collectAsStateWithLifecycle()
+    val myId by viewModel.myId.collectAsStateWithLifecycle()
+    val report = { comment: Comment ->
+        if (myId != null && comment.author.id != myId) ({ onReportComment(comment) }) else null
+    }
     val threads by viewModel.threads.collectAsStateWithLifecycle()
     val comments = viewModel.commentList.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
@@ -98,6 +105,7 @@ fun PostScreen(
                         onUser = onUser,
                         onComments = { if (post.commentsEnabled) input.requestFocus() },
                         onOpen = null,
+                        onReport = onReportPost,
                     )
                     post.original?.let { original ->
                         TextButton(onClick = { onPost(original.id) }, Modifier.padding(horizontal = 8.dp)) {
@@ -115,7 +123,7 @@ fun PostScreen(
                 }
                 items(comments.itemCount, key = comments.itemKey { it.id }) { index ->
                     comments[index]?.let { comment ->
-                        Thread(comment, threads[comment.id], post.commentsEnabled, viewModel, onUser)
+                        Thread(comment, threads[comment.id], post.commentsEnabled, viewModel, onUser, report)
                     }
                 }
                 pagingFooter(comments)
@@ -139,12 +147,14 @@ private fun Thread(
     canReply: Boolean,
     viewModel: PostViewModel,
     onUser: (String) -> Unit,
+    report: (Comment) -> (() -> Unit)?,
 ) {
     CommentRow(
         comment = comment,
         onUser = onUser,
         onReply = if (canReply) ({ viewModel.replyTo(comment, comment.id) }) else null,
         onDelete = { viewModel.delete(comment, threadId = null) },
+        onReport = report(comment),
     )
     if (comment.replyCount > 0) {
         TextButton(onClick = { viewModel.toggleThread(comment.id) }, Modifier.padding(start = 56.dp)) {
@@ -168,6 +178,7 @@ private fun Thread(
                         onUser = onUser,
                         onReply = if (canReply) ({ viewModel.replyTo(reply, comment.id) }) else null,
                         onDelete = { viewModel.delete(reply, threadId = comment.id) },
+                        onReport = report(reply),
                     )
                 }
             }
@@ -178,7 +189,13 @@ private fun Thread(
 }
 
 @Composable
-private fun CommentRow(comment: Comment, onUser: (String) -> Unit, onReply: (() -> Unit)?, onDelete: () -> Unit) {
+private fun CommentRow(
+    comment: Comment,
+    onUser: (String) -> Unit,
+    onReply: (() -> Unit)?,
+    onDelete: () -> Unit,
+    onReport: (() -> Unit)?,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -206,6 +223,7 @@ private fun CommentRow(comment: Comment, onUser: (String) -> Unit, onReply: (() 
             Row {
                 if (onReply != null) TextButton(onClick = onReply) { Text(stringResource(R.string.reply)) }
                 if (comment.canDelete) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+                if (onReport != null) TextButton(onClick = onReport) { Text(stringResource(R.string.report)) }
             }
         }
     }

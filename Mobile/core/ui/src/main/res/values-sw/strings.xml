@@ -21,4 +21,5 @@
     </plurals>
     <string name="photo_position">Picha %1$d kati ya %2$d</string>
     <string name="video_not_ready">Kucheza video bado hakuko tayari</string>
+    <string name="report">Ripoti</string>
 </resources>

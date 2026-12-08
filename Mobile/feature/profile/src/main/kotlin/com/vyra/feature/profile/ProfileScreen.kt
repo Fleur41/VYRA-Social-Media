@@ -1,5 +1,6 @@
 package com.vyra.feature.profile
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +19,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -35,10 +40,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,6 +82,7 @@ import com.vyra.core.ui.compactNumber
 @Composable
 fun OwnProfileScreen(
     onSettings: () -> Unit,
+    onEdit: () -> Unit,
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
     viewModel: OwnProfileViewModel = hiltViewModel(),
@@ -97,6 +105,11 @@ fun OwnProfileScreen(
             }
             IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
         },
+        button = {
+            FilledTonalButton(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.edit_profile))
+            }
+        },
     )
 }
 
@@ -105,6 +118,7 @@ fun UserProfileScreen(
     onBack: () -> Unit,
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
+    onReport: (String) -> Unit,
     viewModel: UserProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,7 +130,23 @@ fun UserProfileScreen(
         onPost = onPost,
         onPeople = onPeople,
         navigationIcon = { BackButton(onBack) },
-        followButton = { FollowButton(it, state.changingFollow, viewModel::setFollowing) },
+        topActions = {
+            // Not on your own profile, which search can also open.
+            state.profile?.takeIf { it.followStatus != null }?.let { profile ->
+                SafetyMenu(profile, state.changing, onReport, viewModel::setBlocked)
+            }
+        },
+        button = { profile ->
+            if (profile.isBlocked) {
+                FilledTonalButton(
+                    onClick = { viewModel.setBlocked(false) },
+                    enabled = !state.changing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.unblock)) }
+            } else {
+                FollowButton(profile, state.changing, viewModel::setFollowing)
+            }
+        },
     )
 }
 
@@ -130,7 +160,7 @@ private fun ProfileContent(
     onPeople: (PeopleList, String) -> Unit,
     navigationIcon: @Composable () -> Unit,
     topActions: @Composable RowScope.() -> Unit = {},
-    followButton: @Composable (Profile) -> Unit = {},
+    button: @Composable (Profile) -> Unit,
 ) {
     val profile = state.profile
     Scaffold(
@@ -176,7 +206,7 @@ private fun ProfileContent(
                         // Offline, the cached profile stays on screen under the message.
                         state.error?.let { ErrorMessage(it.text()) }
                         when {
-                            profile != null -> Header(profile, onPeople, followButton)
+                            profile != null -> Header(profile, onPeople, button)
                             state.error == null -> LoadingRow()
                         }
                     }
@@ -184,8 +214,11 @@ private fun ProfileContent(
                 if (profile == null) return@LazyVerticalGrid
                 val refresh = posts.loadState.refresh
                 val message: (@Composable () -> Unit)? = when {
+                    profile.isBlocked -> {
+                        { Notice(Icons.Outlined.Block, R.string.blocked_title, R.string.blocked_body) }
+                    }
                     !profile.canViewContent -> {
-                        { PrivateNotice() }
+                        { Notice(Icons.Outlined.Lock, R.string.private_title, R.string.private_body) }
                     }
                     // The header already explains being offline.
                     refresh is LoadState.Error && state.error == null -> {
@@ -245,7 +278,7 @@ private fun Tile(post: Post, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Header(profile: Profile, onPeople: (PeopleList, String) -> Unit, followButton: @Composable (Profile) -> Unit) {
+private fun Header(profile: Profile, onPeople: (PeopleList, String) -> Unit, button: @Composable (Profile) -> Unit) {
     val uris = LocalUriHandler.current
     val user = profile.user
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -292,7 +325,50 @@ private fun Header(profile: Profile, onPeople: (PeopleList, String) -> Unit, fol
             )
         }
     }
-    followButton(profile)
+    button(profile)
+}
+
+@Composable
+private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -> Unit, onBlock: (Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    val username = profile.user.username
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.report)) },
+                onClick = {
+                    open = false
+                    onReport(username)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (profile.isBlocked) R.string.unblock else R.string.block)) },
+                enabled = !changing,
+                onClick = {
+                    open = false
+                    if (profile.isBlocked) onBlock(false) else confirming = true
+                },
+            )
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.block_question, username)) },
+            text = { Text(stringResource(R.string.block_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirming = false
+                        onBlock(true)
+                    },
+                ) { Text(stringResource(R.string.block), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 @Composable
@@ -332,15 +408,15 @@ private fun FollowButton(profile: Profile, changing: Boolean, onChange: (Boolean
 }
 
 @Composable
-private fun PrivateNotice() {
+private fun Notice(icon: ImageVector, @StringRes title: Int, @StringRes body: Int) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(32.dp),
     ) {
-        Icon(Icons.Outlined.Lock, contentDescription = null, Modifier.size(40.dp))
-        Text(stringResource(R.string.private_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.private_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, contentDescription = null, Modifier.size(40.dp))
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

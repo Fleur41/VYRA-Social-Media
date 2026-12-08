@@ -1,4 +1,4 @@
-package com.vyra.feature.create
+package com.vyra.core.data
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -13,11 +13,7 @@ import coil3.request.allowHardware
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
-import dagger.Binds
-import dagger.Module
-import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -25,15 +21,15 @@ import javax.inject.Inject
 
 interface PhotoEncoder {
     /** A JPEG that's quick to upload, the right way up and without the photo's metadata. `null` if unreadable. */
-    suspend fun encode(uri: String): ByteArray?
+    suspend fun encode(uri: String, maxSide: Int = 2048): ByteArray?
 }
 
 internal class CoilPhotoEncoder @Inject constructor(@param:ApplicationContext private val context: Context) : PhotoEncoder {
 
-    override suspend fun encode(uri: String): ByteArray? = withContext(Dispatchers.Default) {
+    override suspend fun encode(uri: String, maxSide: Int): ByteArray? = withContext(Dispatchers.Default) {
         val request = ImageRequest.Builder(context)
             .data(uri)
-            .size(MAX_SIDE, MAX_SIDE)
+            .size(maxSide, maxSide)
             .scale(Scale.FIT)
             .precision(Precision.INEXACT)
             .allowHardware(false)
@@ -55,13 +51,6 @@ internal class CoilPhotoEncoder @Inject constructor(@param:ApplicationContext pr
     }
 
     private companion object {
-        const val MAX_SIDE = 2048
         const val QUALITY = 88
     }
-}
-
-@Module
-@InstallIn(SingletonComponent::class)
-internal interface PhotoEncoderModule {
-    @Binds fun encoder(encoder: CoilPhotoEncoder): PhotoEncoder
 }

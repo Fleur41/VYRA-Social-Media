@@ -3,3 +3,7 @@ plugins {
 }
 
 android { namespace = "com.vyra.feature.profile" }
+
+dependencies {
+    implementation(libs.androidx.activity.compose)
+}

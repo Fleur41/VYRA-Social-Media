@@ -48,7 +48,7 @@ import javax.inject.Inject
 data class PeopleRoute(val list: PeopleList, val username: String)
 
 data class PeopleState(
-    /** People whose request was answered here. They leave the list without loading it again. */
+    /** People whose request was answered, or who were unblocked, here. They leave the list without loading it again. */
     val answered: Set<String> = emptySet(),
     val answering: Set<String> = emptySet(),
     val error: AppError? = null,
@@ -63,11 +63,15 @@ class PeopleViewModel @Inject constructor(handle: SavedStateHandle, private val 
     private val _state = MutableStateFlow(PeopleState())
     val state: StateFlow<PeopleState> = _state.asStateFlow()
 
-    fun answer(username: String, accept: Boolean) {
+    fun answer(username: String, accept: Boolean) = settle(username) { people.answerRequest(username, accept) }
+
+    fun unblock(username: String) = settle(username) { people.unblock(username) }
+
+    private fun settle(username: String, request: suspend () -> Outcome<Unit>) {
         if (username in _state.value.answering) return
         _state.update { it.copy(answering = it.answering + username, error = null) }
         viewModelScope.launch {
-            val result = people.answerRequest(username, accept)
+            val result = request()
             _state.update {
                 val state = it.copy(answering = it.answering - username)
                 when (result) {
@@ -103,8 +107,13 @@ fun PeopleScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: People
                 val user = users[index]
                 if (user != null && user.username !in state.answered) {
                     PersonRow(user, onClick = { onUser(user.username) }) {
+                        val enabled = user.username !in state.answering
+                        if (viewModel.list == PeopleList.BLOCKED) {
+                            TextButton(onClick = { viewModel.unblock(user.username) }, enabled = enabled) {
+                                Text(stringResource(R.string.unblock))
+                            }
+                        }
                         if (viewModel.list == PeopleList.REQUESTS) {
-                            val enabled = user.username !in state.answering
                             TextButton(onClick = { viewModel.answer(user.username, accept = false) }, enabled = enabled) {
                                 Text(stringResource(R.string.decline))
                             }
@@ -134,4 +143,5 @@ private val PeopleList.title
         PeopleList.FOLLOWERS -> R.string.followers
         PeopleList.FOLLOWING -> R.string.following
         PeopleList.REQUESTS -> R.string.follow_requests
+        PeopleList.BLOCKED -> R.string.blocked_accounts
     }

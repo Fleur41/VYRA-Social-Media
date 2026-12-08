@@ -69,10 +69,11 @@ fun PostCard(
     onUser: (String) -> Unit,
     onComments: () -> Unit,
     onOpen: ((String) -> Unit)?,
+    onReport: (Post) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Header(post, actions, onUser)
+        Header(post, actions, onUser, onReport)
         if (post.caption.isNotBlank()) {
             UserText(
                 text = post.caption,
@@ -93,7 +94,7 @@ fun PostCard(
 }
 
 @Composable
-private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit) {
+private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, onReport: (Post) -> Unit) {
     val separator = stringResource(R.string.separator)
     val details = listOfNotNull(
         timeAgo(post.createdAt),
@@ -116,7 +117,7 @@ private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit) {
                 )
             }
         }
-        Menu(post, actions)
+        Menu(post, actions, onReport)
     }
 }
 
@@ -135,7 +136,7 @@ internal fun PersonName(user: User) {
 }
 
 @Composable
-private fun Menu(post: Post, actions: PostActions) {
+private fun Menu(post: Post, actions: PostActions, onReport: (Post) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -148,6 +149,15 @@ private fun Menu(post: Post, actions: PostActions) {
                     if (post.isOwn) confirming = true else actions.hide(post)
                 },
             )
+            if (!post.isOwn) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.report)) },
+                    onClick = {
+                        open = false
+                        onReport(post)
+                    },
+                )
+            }
         }
     }
     if (confirming) {

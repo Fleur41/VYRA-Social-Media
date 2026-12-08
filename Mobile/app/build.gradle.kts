@@ -85,6 +85,7 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:posts"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:safety"))
     implementation(project(":feature:settings"))
 
     implementation(libs.androidx.core.ktx)

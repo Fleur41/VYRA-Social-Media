@@ -17,4 +17,8 @@ internal interface DataModule {
     @Binds fun comments(repository: DefaultCommentRepository): CommentRepository
 
     @Binds fun people(repository: DefaultPeopleRepository): PeopleRepository
+
+    @Binds fun safety(repository: DefaultSafetyRepository): SafetyRepository
+
+    @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 }

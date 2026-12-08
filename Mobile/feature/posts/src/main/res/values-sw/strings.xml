@@ -15,4 +15,5 @@
         <item quantity="one">Onyesha jibu %1$d</item>
         <item quantity="other">Onyesha majibu %1$d</item>
     </plurals>
+    <string name="report">Ripoti</string>
 </resources>

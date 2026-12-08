@@ -41,7 +41,8 @@ data class UserRoute(val username: String)
 data class ProfileState(
     val profile: Profile? = null,
     val refreshing: Boolean = false,
-    val changingFollow: Boolean = false,
+    /** While following, unfollowing, blocking or unblocking. */
+    val changing: Boolean = false,
     val error: AppError? = null,
 )
 
@@ -98,19 +99,28 @@ class UserProfileViewModel(
         viewModelScope.launch { load() }
     }
 
-    fun setFollowing(follow: Boolean) {
-        if (_state.value.changingFollow) return
-        _state.update { it.copy(changingFollow = true, error = null) }
+    fun setFollowing(follow: Boolean) = change({ people.setFollowing(username, follow) }) { profile, status ->
+        profile.copy(followStatus = status)
+    }
+
+    /** Their posts disappear at once; loading again fills in the rest. */
+    fun setBlocked(block: Boolean) = change({ if (block) people.block(username) else people.unblock(username) }) { profile, _ ->
+        profile.copy(isBlocked = block, canViewContent = profile.canViewContent && !block)
+    }
+
+    private fun <T> change(request: suspend () -> Outcome<T>, show: (Profile, T) -> Profile) {
+        if (_state.value.changing) return
+        _state.update { it.copy(changing = true, error = null) }
         viewModelScope.launch {
-            when (val result = people.setFollowing(username, follow)) {
+            when (val result = request()) {
                 is Outcome.Success -> {
-                    _state.update { it.copy(profile = it.profile?.copy(followStatus = result.data)) }
+                    _state.update { it.copy(profile = it.profile?.let { profile -> show(profile, result.data) }) }
                     // The counts and what may be seen change with it.
                     load()
                 }
                 is Outcome.Failure -> _state.update { it.copy(error = result.error) }
             }
-            _state.update { it.copy(changingFollow = false) }
+            _state.update { it.copy(changing = false) }
         }
     }
 
@@ -140,6 +150,7 @@ private fun Account.toProfile() = Profile(
     followingCount = followingCount,
     followStatus = null,
     followsYou = false,
+    isBlocked = false,
     canViewContent = true,
 )
 

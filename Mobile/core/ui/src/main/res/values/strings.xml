@@ -22,4 +22,5 @@
     </plurals>
     <string name="photo_position">Photo %1$d of %2$d</string>
     <string name="video_not_ready">Video playback isn\'t ready yet</string>
+    <string name="report">Report</string>
 </resources>

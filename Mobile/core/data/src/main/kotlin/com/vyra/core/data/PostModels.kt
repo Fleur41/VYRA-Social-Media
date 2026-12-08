@@ -85,9 +85,10 @@ data class Profile(
     /** `null` on your own profile. */
     val followStatus: FollowStatus?,
     val followsYou: Boolean,
+    val isBlocked: Boolean,
     val canViewContent: Boolean,
 )
 
 /** Part of a navigation route, which finds it by name, so its name must survive shrinking. */
 @Keep
-enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS }
+enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED }
