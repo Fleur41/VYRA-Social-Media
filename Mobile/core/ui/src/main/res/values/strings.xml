@@ -21,6 +21,17 @@
         <item quantity="other">Liked by %1$s and %2$s others</item>
     </plurals>
     <string name="photo_position">Photo %1$d of %2$d</string>
-    <string name="video_not_ready">Video playback isn\'t ready yet</string>
+    <string name="play_video">Play video</string>
+    <string name="pause_video">Pause video</string>
+    <string name="video_failed">This video can\'t be played.</string>
+    <string name="video_preparing">Preparing your video. Others see it when it\'s ready.</string>
+    <string name="video_preparing_failed">This video couldn\'t be prepared. Delete it and try another one.</string>
+    <string name="video_unreadable">This video can\'t be opened. Choose another one.</string>
+    <string name="video_format">This kind of video isn\'t supported. Choose an MP4, MOV or WebM.</string>
+    <plurals name="video_too_long">
+        <item quantity="one">This video is too long. The limit is %1$d second.</item>
+        <item quantity="other">This video is too long. The limit is %1$d seconds.</item>
+    </plurals>
+    <string name="video_too_large">This video is too big. The limit is %1$d MB.</string>
     <string name="report">Report</string>
 </resources>

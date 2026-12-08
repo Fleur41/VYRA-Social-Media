@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.AlertDialog
@@ -55,11 +56,12 @@ import com.vyra.core.data.Media
 import com.vyra.core.data.OriginalPost
 import com.vyra.core.data.Post
 import com.vyra.core.data.User
+import com.vyra.core.data.VideoStatus
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.VerifiedBadge
 
-private val LikeRed = Color(0xFFF61936)
+val LikeRed = Color(0xFFF61936)
 
 /** A post in a list or, with every line of its caption, on its own screen ([onOpen] is null there). */
 @Composable
@@ -117,7 +119,7 @@ private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, o
                 )
             }
         }
-        Menu(post, actions, onReport)
+        PostMenu(post, actions, onReport)
     }
 }
 
@@ -135,8 +137,9 @@ internal fun PersonName(user: User) {
     }
 }
 
+/** Delete for your own posts; "Not interested" and report for others. */
 @Composable
-private fun Menu(post: Post, actions: PostActions, onReport: (Post) -> Unit) {
+fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -187,8 +190,13 @@ private fun MediaPager(media: List<Media>) {
         HorizontalPager(pager, Modifier.fillMaxWidth().aspectRatio(ratio)) { page ->
             val item = media[page]
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
-                RemoteImage(item.imageUrl, item.altText.ifBlank { null }, Modifier.fillMaxSize())
-                if (item.isVideo) VideoNotice(Modifier.align(Alignment.Center))
+                val description = item.altText.ifBlank { null }
+                val videoUrl = item.videoUrl
+                when {
+                    videoUrl != null -> TapToPlayVideo(videoUrl, item.imageUrl, description, Modifier.fillMaxSize())
+                    item.isVideo -> VideoNotice(item, Modifier.align(Alignment.Center))
+                    else -> RemoteImage(item.imageUrl, description, Modifier.fillMaxSize())
+                }
             }
         }
         if (media.size > 1) {
@@ -208,17 +216,33 @@ private fun MediaPager(media: List<Media>) {
     }
 }
 
+/** Only the author ever sees this: others get the post once its video is ready. */
 @Composable
-private fun VideoNotice(modifier: Modifier) {
+private fun VideoNotice(media: Media, modifier: Modifier) {
+    val failed = media.videoStatus == VideoStatus.FAILED
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+            .padding(24.dp)
+            .background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.medium)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Icon(Icons.Outlined.VideocamOff, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-        Text(stringResource(R.string.video_not_ready), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        Icon(
+            if (failed) Icons.Outlined.VideocamOff else Icons.Outlined.HourglassTop,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            when {
+                !failed -> stringResource(R.string.video_preparing)
+                media.videoError.isNotBlank() -> media.videoError
+                else -> stringResource(R.string.video_preparing_failed)
+            },
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
