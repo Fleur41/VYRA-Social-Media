@@ -1,0 +1,18 @@
+<resources>
+    <string name="post">Chapisho</string>
+    <string name="post_gone_title">Chapisho hili halipatikani</string>
+    <string name="post_gone_body">Huenda limefutwa, au huruhusiwi kuliona.</string>
+    <string name="add_comment">Andika maoni</string>
+    <string name="reply_to">Mjibu @%1$s</string>
+    <string name="send">Tuma</string>
+    <string name="reply">Jibu</string>
+    <string name="delete">Futa</string>
+    <string name="cancel_reply">Ghairi jibu</string>
+    <string name="no_comments">Bado hakuna maoni. Sema jambo zuri.</string>
+    <string name="comments_off">Maoni yamezimwa kwa chapisho hili.</string>
+    <string name="hide_replies">Ficha majibu</string>
+    <plurals name="show_replies">
+        <item quantity="one">Onyesha jibu %1$d</item>
+        <item quantity="other">Onyesha majibu %1$d</item>
+    </plurals>
+</resources>

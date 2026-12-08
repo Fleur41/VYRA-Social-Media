@@ -1,0 +1,18 @@
+<resources>
+    <string name="post">Post</string>
+    <string name="post_gone_title">This post isn\'t available</string>
+    <string name="post_gone_body">It may have been deleted, or you can\'t see it.</string>
+    <string name="add_comment">Add a comment</string>
+    <string name="reply_to">Reply to @%1$s</string>
+    <string name="send">Send</string>
+    <string name="reply">Reply</string>
+    <string name="delete">Delete</string>
+    <string name="cancel_reply">Cancel reply</string>
+    <string name="no_comments">No comments yet. Say something nice.</string>
+    <string name="comments_off">Comments are off for this post.</string>
+    <string name="hide_replies">Hide replies</string>
+    <plurals name="show_replies">
+        <item quantity="one">Show %1$d reply</item>
+        <item quantity="other">Show %1$d replies</item>
+    </plurals>
+</resources>
