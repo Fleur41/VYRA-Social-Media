@@ -29,6 +29,9 @@ What works and what doesn't yet is in [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTA
 On the command line Gradle needs a JDK (21 or newer; Android Studio's own works) and `local.properties` with
 `sdk.dir=/path/to/Android/sdk`, which Android Studio writes for you.
 
+Continue with Google in `dev` builds needs `GOOGLE_OAUTH_CLIENT_IDS` in `Backend/.env` set to `vyra.devGoogleClientId`
+from `gradle.properties`, and an Android OAuth client in the same Google project for your computer's debug key.
+
 In development, emails appear in the backend's logs (`docker compose logs api worker`).
 
 ## Check a change
@@ -61,7 +64,7 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:database` | Room cache; schemas are exported to `schemas/` |
 | `:core:data` | repositories: the only thing features talk to |
 | `:core:ui` | posts, people rows, paged lists and dates, shared by features |
-| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:settings` | screens and their view models |
+| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:safety`, `:settings` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -74,6 +77,7 @@ New features get their own module when they're built, following the list in the 
   longer see are removed from the phone, and logging out removes everything.
 - **Next pages** are requested by path only, so the token never goes to another server.
 - **Photos** come from the system picker, which needs no permission, and are resized and sent without their metadata.
+- **Texts** are merged by name across modules, so one name may only ever mean one text. A test checks it.
 - **Network logs** in debug builds show the method, address and status, never headers or bodies.
 - **`singleTop`** for the only activity, so a link from an email opens in the running app.
 - **Kotlin stays on 2.4** until Hilt can read Kotlin 2.5, and **KSP runs without incremental mode** because of a bug.

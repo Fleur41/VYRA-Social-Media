@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 and 2 done (accounts, then feed, posts, comments and following)
+- Android app (`Mobile/`): steps 1 to 3 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -138,12 +138,17 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - People search, profiles with a post grid, follow, unfollow and requests to private accounts, followers and following, answering follow requests
 - Checked on an emulator (Android 17) against the local backend, including offline, a private account, Swahili with large text, upgrading from step 1 and the shrunk build
 
+### ✅ Step 3: profile editing and safety (2026-12-08)
+- Edit name, username, bio, website, location, photo and the private account switch
+- Report a post, comment or account, then optionally block; block and unblock from a profile; blocked accounts in Settings. A blocked person's posts leave the phone at once
+- Checked on an emulator (Android 17) against the local backend, including upgrading from step 2 and Swahili with large text
+
 ### Known limitations
 - Reels, Chat and AURI say they aren't ready yet. Search finds people only
-- Videos in posts show a still picture: there's no player yet. No editing of posts or profiles, no reposting, reporting or blocking
+- Videos in posts show a still picture: there's no player yet. No editing of posts and no reposting
 - A post uploads only while its screen is open; leaving drops it. A draft isn't kept if Android closes the app
 - A photo's small preview on the New post screen was blank once; four more tries were fine, and the cause is unknown
-- Continue with Google is written but has never run on Android: it needs an Android OAuth client with the app's signing fingerprint. Two-factor sign-in has unit tests only
+- Continue with Google is set up for dev builds signed on the owner's computer (client "VYRA Dev Android"), but nobody has signed in with it on Android yet. Another computer's debug key, and later the release key, each need their own Android OAuth client. Two-factor sign-in has unit tests only
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
 - The server's error messages are always in English. The Swahili text needs a check by a native speaker
 - Staging and prod have no server address or signing key yet
