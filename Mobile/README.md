@@ -1,6 +1,6 @@
 # VYRA for Android
 
-Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit + Moshi, Room and DataStore. Android 8.0 (API 26) and newer.
+Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit + Moshi, Room and DataStore, Media3 for video. Android 8.0 (API 26) and newer.
 What works and what doesn't yet is in [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md).
 
 ## Run it
@@ -63,8 +63,8 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:datastore` | encrypted session, device preferences |
 | `:core:database` | Room cache; schemas are exported to `schemas/` |
 | `:core:data` | repositories: the only thing features talk to |
-| `:core:ui` | posts, people rows, paged lists and dates, shared by features |
-| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:safety`, `:settings` | screens and their view models |
+| `:core:ui` | posts, the video player, people rows, paged lists and dates, shared by features |
+| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -77,6 +77,13 @@ New features get their own module when they're built, following the list in the 
   longer see are removed from the phone, and logging out removes everything.
 - **Next pages** are requested by path only, so the token never goes to another server.
 - **Photos** come from the system picker, which needs no permission, and are resized and sent without their metadata.
+- **Reels are posts**, so they share the same copy in Room and the same likes, saves and blocking.
+- **The list of stories is never saved** on the phone: stories end after a day and can be taken back, so the server is
+  asked every time.
+- **Video players** exist only while their screen is visible, and prefer the 720p version. Watched videos are kept in a
+  cache of up to 200 MB. Logging out clears it, and the photo cache too.
+- **Story timing** doesn't use animations, which end at once on phones with animations turned off. With TalkBack on,
+  photo stories wait for the person.
 - **Texts** are merged by name across modules, so one name may only ever mean one text. A test checks it.
 - **Network logs** in debug builds show the method, address and status, never headers or bodies.
 - **`singleTop`** for the only activity, so a link from an email opens in the running app.

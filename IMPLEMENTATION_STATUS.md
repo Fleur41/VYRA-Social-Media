@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 452 tests passing on PostgreSQL 17 (451 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 455 tests passing on PostgreSQL 17 (454 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 3 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking)
+- Android app (`Mobile/`): steps 1 to 4 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -143,10 +143,21 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Report a post, comment or account, then optionally block; block and unblock from a profile; blocked accounts in Settings. A blocked person's posts leave the phone at once
 - Checked on an emulator (Android 17) against the local backend, including upgrading from step 2 and Swahili with large text
 
+### ✅ Step 4: stories and reels (2026-12-08)
+- Story circles on Home and a full-screen viewer: photos and videos, hold to pause, reactions, report; viewers and delete for your own
+- Reels tab with swiping, sound on/off, like, save, comments and follow; views are counted
+- New story (photo or video) and new reel, with audience and length checks; videos play in posts too
+- Logging out now also removes cached photos and videos from the phone
+- Backend: reels say whether you follow the author, stories say how you reacted. Fixed: a reel or post created while its video was still being processed could lose the video, and a reel could get past its length limit
+- Checked on an emulator (Android 17) against the local backend, including offline, the light theme, Swahili with large text, animations turned off, upgrading from step 3 and the shrunk build. Sharing a video story from the app and TalkBack weren't tried
+
 ### Known limitations
-- Reels, Chat and AURI say they aren't ready yet. Search finds people only
-- Videos in posts show a still picture: there's no player yet. No editing of posts and no reposting
-- A post uploads only while its screen is open; leaving drops it. A draft isn't kept if Android closes the app
+- Chat and AURI say they aren't ready yet. Search finds people only
+- Stories: no replies (they arrive in Chat), no highlights, no rings on profiles. Reels: no sound pages or reusing sounds, no sharing, no long-press sheet
+- Photos and videos come from the phone's picker; there's no camera in the app. New post takes photos only
+- Views are counted for reels, not for posts in the Home feed
+- No editing of posts and no reposting
+- A post, story or reel uploads only while its screen is open; leaving drops it. A draft isn't kept if Android closes the app
 - A photo's small preview on the New post screen was blank once; four more tries were fine, and the cause is unknown
 - Continue with Google is set up for dev builds signed on the owner's computer (client "VYRA Dev Android"), but nobody has signed in with it on Android yet. Another computer's debug key, and later the release key, each need their own Android OAuth client. Two-factor sign-in has unit tests only
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
