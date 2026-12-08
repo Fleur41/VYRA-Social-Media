@@ -50,3 +50,26 @@ async def test_revoked_session_cannot_connect(make_user):
     await sync_to_async(revoke_all_sessions)(user)
     _, connected, code = await connect(token)
     assert not connected and code == 4401
+
+
+async def test_token_in_the_authorization_header(make_user):
+    from asgiref.sync import sync_to_async
+
+    user = await sync_to_async(make_user)("header_user")
+    token = (await sync_to_async(issue_tokens)(user))["access"]
+
+    async def connect_with(authorization):
+        headers = [
+            (b"origin", b"http://localhost"),
+            (b"host", b"localhost"),
+            (b"authorization", authorization.encode()),
+        ]
+        comm = WebsocketCommunicator(application, "/ws/", headers=headers)
+        return comm, *(await comm.connect())
+
+    comm, connected, _ = await connect_with(f"Bearer {token}")
+    assert connected
+    await comm.disconnect()
+    for bad in (f"Basic {token}", "Bearer nope", "Bearer"):
+        _, connected, code = await connect_with(bad)
+        assert not connected and code == 4401

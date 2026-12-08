@@ -74,3 +74,26 @@ async def test_typing_indicator_only_reaches_members(chat, make_user):
     assert await b_sock.receive_nothing()
     for s in (a_sock, b_sock, o_sock):
         await s.disconnect()
+
+
+async def test_group_changes_are_pushed_to_members_only(make_user, client_for):
+    def _people():
+        a, b, c = make_user("a"), make_user("b"), make_user("c")
+        for user in (b, c):
+            client_for(user).post("/api/v1/users/a/follow/")
+        return a, b, c
+
+    a, b, c = await sync_to_async(_people)()
+    b_sock, c_sock = await socket_for(b), await socket_for(c)
+    post = sync_to_async(lambda user, *args: client_for(user).post(*args, format="json"))
+    group = (await post(a, "/api/v1/conversations/group/", {"title": "Trip", "usernames": ["b", "c"]})).json()
+    for sock in (b_sock, c_sock):
+        event = await sock.receive_json_from()
+        assert event["type"] == "message.new"
+        assert event["data"]["kind"] == "system" and event["data"]["conversation_id"] == group["id"]
+
+    await post(b, f"/api/v1/conversations/{group['id']}/leave/")
+    assert (await c_sock.receive_json_from())["data"]["body"] == "@b left"
+    assert await b_sock.receive_nothing()
+    await b_sock.disconnect()
+    await c_sock.disconnect()

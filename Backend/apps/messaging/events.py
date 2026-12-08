@@ -28,6 +28,11 @@ def message_created(message):
     notify_new_message(message)
 
 
+def group_changed(message):
+    """A system message ("X left"): open apps show it at once, but nobody gets a push for it."""
+    send_to_users(active_member_ids(message.conversation), "message.new", _serialize(message))
+
+
 def message_unsent(message):
     send_to_users(
         active_member_ids(message.conversation),

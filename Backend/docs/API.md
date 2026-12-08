@@ -299,7 +299,8 @@ Video goes through the media server (LiveKit), never Django. `LIVE_PROVIDER=disa
 
 Lives end automatically after `LIVE_MAX_HOURS` (4); scheduled lives that never start end a day later.
 
-## Real-time — WebSocket `ws(s)://<host>/ws/?token=<access JWT>`
+## Real-time — WebSocket `ws(s)://<host>/ws/`
+Authenticate with the `Authorization: Bearer <access JWT>` header. Browsers can't set it, so they use `?token=<access JWT>`. An `Origin` header with an allowed host is required.
 Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a fresh token).
 
 | Direction | Message |
@@ -307,7 +308,7 @@ Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a
 | client → server | `{"action":"ping"}` → `pong` |
 | client → server | `{"action":"typing","conversation_id","is_typing"}` (active members only) |
 | client → server | `{"action":"call.signal","call_id","to","signal":"offer\|answer\|ice_candidate","payload":{...}}` |
-| server → client | `connected`, `message.new`, `message.updated` (a video attachment finished processing), `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `live.updated`, `live.comment`, `live.comment_removed`, `live.removed`, `error` |
+| server → client | `connected`, `message.new` (also system messages such as "X left"), `message.updated` (a video attachment finished processing), `message.unsent`, `message.reactions`, `conversation.read`, `typing`, `call.incoming`, `call.updated`, `call.signal`, `live.updated`, `live.comment`, `live.comment_removed`, `live.removed`, `error` |
 
 Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.
 

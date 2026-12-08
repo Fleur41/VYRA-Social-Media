@@ -94,6 +94,7 @@ def start_direct(sender, recipient):
 def _system_message(conversation, actor, text):
     msg = Message.objects.create(conversation=conversation, sender=actor, kind=Message.Kind.SYSTEM, body=text)
     Conversation.objects.filter(pk=conversation.pk).update(last_message_at=msg.created_at)
+    _events().group_changed(msg)
     return msg
 
 

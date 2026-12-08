@@ -81,7 +81,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 - To scale, implement `VisualIndex` with image embeddings in pgvector or a vector database. The API and the privacy filtering don't change.
 
 ## ADR-013: One WebSocket gateway, events pushed after commit
-- Django Channels on uvicorn (ASGI) at `/ws/?token=<access JWT>`. The same `VyraJWTAuthentication` rules apply, so revoked sessions and wrong session versions are rejected (close code 4401). The socket closes when the token expires (4403); the app reconnects with a fresh token.
+- Django Channels on uvicorn (ASGI) at `/ws/`, with the access JWT in the `Authorization` header (or `?token=` for browsers, which can't set headers). The same `VyraJWTAuthentication` rules apply, so revoked sessions and wrong session versions are rejected (close code 4401). The socket closes when the token expires (4403); the app reconnects with a fresh token.
 - Each user joins the group `user.<id>`. Apps push events through `realtime.events.send_to_users`, which sends only after the DB transaction commits. That way a client never receives an event for data that rolled back.
 - Client-to-server actions (`ping`, `typing`, `call.signal`) are registered by the owning app with `@register_action`. The gateway knows nothing about messaging or calls.
 - Channel layer: Redis in dev and prod, in-memory in tests.
