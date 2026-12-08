@@ -1,0 +1,7 @@
+<resources>
+    <string name="search">Tafuta</string>
+    <string name="search_people">Tafuta watu</string>
+    <string name="clear">Futa</string>
+    <string name="start_typing">Tafuta watu kwa jina au jina la mtumiaji.</string>
+    <string name="no_results">Hakuna aliyepatikana kwa “%1$s”.</string>
+</resources>
