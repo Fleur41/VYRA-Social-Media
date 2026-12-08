@@ -79,8 +79,12 @@ def with_viewer_state(qs, viewer):
     from django.db.models import Exists, OuterRef
 
     from apps.interactions.models import Bookmark, Like
+    from apps.social_graph.models import Follow
 
     return qs.annotate(
         viewer_has_liked=Exists(Like.objects.filter(post=OuterRef("pk"), user=viewer)),
         viewer_has_saved=Exists(Bookmark.objects.filter(post=OuterRef("pk"), user=viewer)),
+        viewer_follows_author=Exists(
+            Follow.objects.filter(follower=viewer, following=OuterRef("author_id"), status=Follow.Status.ACCEPTED)
+        ),
     )

@@ -12405,6 +12405,9 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_follows_author:
+          type: boolean
+          readOnly: true
         is_own:
           type: boolean
           readOnly: true
@@ -12440,6 +12443,7 @@ components:
       - share_count
       - tags
       - view_count
+      - viewer_follows_author
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -13034,6 +13038,9 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_follows_author:
+          type: boolean
+          readOnly: true
         is_own:
           type: boolean
           readOnly: true
@@ -13074,6 +13081,7 @@ components:
       - share_count
       - tags
       - view_count
+      - viewer_follows_author
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -13168,6 +13176,9 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_follows_author:
+          type: boolean
+          readOnly: true
         is_own:
           type: boolean
           readOnly: true
@@ -13214,6 +13225,7 @@ components:
       - share_count
       - tags
       - view_count
+      - viewer_follows_author
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -13440,6 +13452,9 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_follows_author:
+          type: boolean
+          readOnly: true
         is_own:
           type: boolean
           readOnly: true
@@ -13481,6 +13496,7 @@ components:
       - share_count
       - tags
       - view_count
+      - viewer_follows_author
       - viewer_has_liked
       - viewer_has_saved
       - visibility
@@ -14331,6 +14347,11 @@ components:
         viewer_has_seen:
           type: boolean
           readOnly: true
+        viewer_reaction:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Your own reaction, if any
         is_own:
           type: boolean
           readOnly: true
@@ -14354,6 +14375,7 @@ components:
       - processing_status
       - view_count
       - viewer_has_seen
+      - viewer_reaction
     StoryAudienceEnum:
       enum:
       - followers

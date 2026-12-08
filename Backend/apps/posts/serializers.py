@@ -73,6 +73,7 @@ class PostSerializer(serializers.ModelSerializer):
     hashtags = serializers.SerializerMethodField()
     viewer_has_liked = serializers.SerializerMethodField()
     viewer_has_saved = serializers.SerializerMethodField()
+    viewer_follows_author = serializers.SerializerMethodField()
     is_own = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
@@ -107,6 +108,7 @@ class PostSerializer(serializers.ModelSerializer):
             "share_count",
             "viewer_has_liked",
             "viewer_has_saved",
+            "viewer_follows_author",
             "is_own",
             "edited_at",
             "created_at",
@@ -143,6 +145,9 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_viewer_has_saved(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_saved", False))
+
+    def get_viewer_follows_author(self, obj) -> bool:
+        return bool(getattr(obj, "viewer_follows_author", False))
 
     def get_is_own(self, obj) -> bool:
         return obj.author_id == self.context["request"].user.pk

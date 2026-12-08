@@ -10,6 +10,7 @@ class StorySerializer(serializers.ModelSerializer):
     author = UserSummarySerializer(read_only=True)
     media_url = MediaURLField(source="media")
     viewer_has_seen = serializers.SerializerMethodField()
+    viewer_reaction = serializers.SerializerMethodField(help_text="Your own reaction, if any")
     is_own = serializers.SerializerMethodField()
     view_count = serializers.SerializerMethodField()
 
@@ -29,6 +30,7 @@ class StorySerializer(serializers.ModelSerializer):
             "created_at",
             "expires_at",
             "viewer_has_seen",
+            "viewer_reaction",
             "is_own",
             "view_count",
         )
@@ -36,6 +38,9 @@ class StorySerializer(serializers.ModelSerializer):
 
     def get_viewer_has_seen(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_seen", False))
+
+    def get_viewer_reaction(self, obj) -> str | None:
+        return getattr(obj, "viewer_reaction", None)
 
     def get_is_own(self, obj) -> bool:
         return obj.author_id == self.context["request"].user.pk

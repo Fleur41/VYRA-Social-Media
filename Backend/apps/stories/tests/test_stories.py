@@ -120,6 +120,11 @@ def test_reactions_rules(make_user, client_for, post_story):
     assert client_for(author).post(url, {"emoji": "🔥"}).status_code == 400
     assert client_for(fan).post(url, {"emoji": "❤️"}).json()["emoji"] == "❤️"
     assert client_for(fan).post(url, {"emoji": "😂"}).json()["emoji"] == "😂"  # replaces
+    detail = f"/api/v1/stories/{story['id']}/"
+    assert client_for(fan).get(detail).json()["viewer_reaction"] == "😂"
+    assert client_for(author).get(detail).json()["viewer_reaction"] is None
+    client_for(fan).delete(url)
+    assert client_for(fan).get(detail).json()["viewer_reaction"] is None
     no_reacts = post_story(author, allow_reactions=False)
     assert client_for(fan).post(f"/api/v1/stories/{no_reacts['id']}/react/", {"emoji": "🔥"}).status_code == 403
 

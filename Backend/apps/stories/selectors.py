@@ -3,7 +3,7 @@ Who can see which story. Every query filters on `expires_at > now`, so expired
 stories are never served, whatever the client has cached.
 """
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from apps.social_graph.selectors import (
@@ -14,7 +14,7 @@ from apps.social_graph.selectors import (
     story_hidden_from_ids,
 )
 
-from .models import Story, StoryView
+from .models import Story, StoryReaction, StoryView
 
 
 def active_stories():
@@ -36,7 +36,12 @@ def visible_stories_for(viewer):
         .exclude(author_id__in=story_hidden_from_ids(viewer))
         .filter(visible)
         .filter(Q(processing_status=Story.ProcessingStatus.READY) | Q(author=viewer))
-        .annotate(viewer_has_seen=Exists(StoryView.objects.filter(story=OuterRef("pk"), viewer=viewer)))
+        .annotate(
+            viewer_has_seen=Exists(StoryView.objects.filter(story=OuterRef("pk"), viewer=viewer)),
+            viewer_reaction=Subquery(
+                StoryReaction.objects.filter(story=OuterRef("pk"), user=viewer).values("emoji")[:1]
+            ),
+        )
         .select_related("author")
     )
 
