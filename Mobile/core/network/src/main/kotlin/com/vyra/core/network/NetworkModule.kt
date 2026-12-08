@@ -74,6 +74,10 @@ internal object NetworkModule {
     @Singleton
     fun peopleApi(@SignedIn retrofit: Retrofit): PeopleApi = retrofit.create()
 
+    @Provides
+    @Singleton
+    fun storyApi(@SignedIn retrofit: Retrofit): StoryApi = retrofit.create()
+
     private fun retrofit(config: AppConfig, client: OkHttpClient, moshi: Moshi) = Retrofit.Builder()
         .baseUrl(config.baseUrl)
         .client(client)

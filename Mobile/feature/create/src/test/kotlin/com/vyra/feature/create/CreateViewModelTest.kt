@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
@@ -22,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class FakePosts : PostRepository {
+internal class FakePosts : PostRepository {
     val uploads = mutableListOf<String>()
     var failUpload: String? = null
     var created: List<String>? = null
@@ -44,6 +45,17 @@ private class FakePosts : PostRepository {
         return Outcome.Success(Unit)
     }
 
+    override suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit): Outcome<String> {
+        uploads += "video"
+        return Outcome.Success("id-video")
+    }
+
+    var reelResult: Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun createReel(caption: String, mediaId: String, audience: Audience, commentsEnabled: Boolean) =
+        reelResult.also { if (it is Outcome.Success) created = listOf(mediaId) }
+
+    override fun reelViewed(id: String) = Unit
+    override fun reels(): Flow<PagingData<Post>> = flowOf()
     override fun home(): Flow<PagingData<Post>> = flowOf()
     override fun postsOf(username: String): Flow<PagingData<Post>> = flowOf()
     override fun post(id: String): Flow<Post?> = flowOf(null)

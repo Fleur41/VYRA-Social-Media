@@ -12,21 +12,29 @@ import com.vyra.core.database.PostDao
 import com.vyra.core.database.PostEntity
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.NewPostDto
+import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.PostDto
+import com.vyra.core.network.ViewsDto
 import com.vyra.core.network.jpegUpload
+import com.vyra.core.network.videoUpload
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 interface PostRepository {
     fun home(): Flow<PagingData<Post>>
+    fun reels(): Flow<PagingData<Post>>
     fun postsOf(username: String): Flow<PagingData<Post>>
 
     /** The cached post; call [refresh] to load or update it. `null` when it isn't cached or is gone. */
@@ -43,7 +51,14 @@ interface PostRepository {
 
     /** Returns the id to use in [create]. */
     suspend fun uploadPhoto(jpeg: ByteArray, altText: String): Outcome<String>
+    suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit): Outcome<String>
     suspend fun create(caption: String, mediaIds: List<String>, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
+
+    /** Others see the reel once the server has prepared its video. */
+    suspend fun createReel(caption: String, mediaId: String, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
+
+    /** Counts a reel that has played for a second. Sent a little later, several at once. */
+    fun reelViewed(id: String)
 }
 
 @Singleton
@@ -60,6 +75,8 @@ internal class DefaultPostRepository @Inject constructor(
     private val taps = Mutex()
 
     override fun home() = list(HOME, Paths.HOME)
+
+    override fun reels() = list(REELS, Paths.REELS)
 
     override fun postsOf(username: String) = list(userList(username), Paths.userPosts(username))
 
@@ -126,6 +143,45 @@ internal class DefaultPostRepository @Inject constructor(
             .map { dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username))) }
     }
 
+    override suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit) =
+        caller.call { api.upload(videoUpload(video.body(onProgress), altText = "")) }.map { it.id }
+
+    override suspend fun createReel(
+        caption: String,
+        mediaId: String,
+        audience: Audience,
+        commentsEnabled: Boolean,
+    ) = finishing {
+        caller.call { api.createReel(NewReelDto(mediaId, caption.trim(), audience.value, commentsEnabled)) }.map {
+            dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username)))
+            scope.launch { refreshUntilPrepared(it.id) }
+            Unit
+        }
+    }
+
+    /** Shows the video where the person sees their new reel, without them having to reload. */
+    private suspend fun refreshUntilPrepared(id: String) {
+        for (seconds in PREPARING_CHECKS) {
+            delay(seconds.seconds)
+            refresh(id)
+            val post = post(id).first() ?: return
+            if (post.media.none { it.videoStatus == VideoStatus.PREPARING }) return
+        }
+    }
+
+    private val unsentViews = mutableSetOf<String>()
+
+    override fun reelViewed(id: String) {
+        val first = synchronized(unsentViews) { unsentViews.add(id) && unsentViews.size == 1 }
+        if (!first) return
+        scope.launch {
+            delay(VIEWS_DELAY)
+            val ids = synchronized(unsentViews) { unsentViews.toList().also { unsentViews.clear() } }
+            // Best effort: a lost view isn't worth bothering anyone about.
+            caller.call { api.recordViews(ViewsDto(ids, "reels")) }
+        }
+    }
+
     /** Runs to the end even if the screen that asked is closed. */
     private suspend fun <T> finishing(block: suspend () -> T): T = scope.async { block() }.await()
 
@@ -148,6 +204,9 @@ internal class DefaultPostRepository @Inject constructor(
 
     private companion object {
         const val HOME = "home"
+        const val REELS = "reels"
+        val PREPARING_CHECKS = listOf(3, 5, 10, 20, 30, 60, 120, 300)
+        val VIEWS_DELAY = 5.seconds
         fun userList(username: String) = "user:${username.lowercase()}"
     }
 }

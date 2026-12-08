@@ -13,11 +13,31 @@ data class User(
     val name get() = displayName.ifBlank { username }
 }
 
+/** The server prepares every video first. Until it's ready, only its author sees it. */
+enum class VideoStatus {
+    PREPARING,
+    READY,
+    FAILED;
+
+    internal companion object {
+        fun of(value: String) = when (value) {
+            "pending" -> PREPARING
+            "failed" -> FAILED
+            else -> READY
+        }
+    }
+}
+
 data class Media(
     val id: String,
-    /** What to show: the photo, or the first frame of a video. */
+    /** What to show: the photo, or a still of a video. */
     val imageUrl: String?,
     val isVideo: Boolean,
+    /** Only while [videoStatus] is [VideoStatus.READY]. */
+    val videoUrl: String?,
+    val videoStatus: VideoStatus,
+    /** Why the video failed, from the server. */
+    val videoError: String,
     val altText: String,
     val aspectRatio: Float,
 )
@@ -38,6 +58,7 @@ data class Post(
     val commentCount: Int,
     val isLiked: Boolean,
     val isSaved: Boolean,
+    val followsAuthor: Boolean,
     val isOwn: Boolean,
     val isEdited: Boolean,
     val createdAt: Instant,

@@ -53,6 +53,8 @@ internal class DefaultAuthRepository @Inject constructor(
     private val tokenStore: TokenStore,
     private val accountDao: AccountDao,
     private val postDao: PostDao,
+    private val stories: StoryRepository,
+    private val media: MediaCache,
 ) : AuthRepository {
 
     override val isSignedIn = tokenStore.tokens.map { it != null }.distinctUntilChanged()
@@ -116,6 +118,8 @@ internal class DefaultAuthRepository @Inject constructor(
     override suspend fun clearLocalData() {
         accountDao.clear()
         postDao.clearAll()
+        stories.clear()
+        media.clear()
     }
 
     private suspend fun authenticate(request: suspend () -> AuthResponse): Outcome<SignInResult> =

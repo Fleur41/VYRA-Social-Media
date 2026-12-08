@@ -2,6 +2,7 @@
     <string name="report">Ripoti</string>
     <string name="report_post">Kwa nini unaripoti chapisho hili?</string>
     <string name="report_comment">Kwa nini unaripoti maoni haya?</string>
+    <string name="report_story">Kwa nini unaripoti hadithi hii?</string>
     <string name="report_user">Kwa nini unamripoti @%1$s?</string>
     <string name="report_privacy">Hatajua ni nani aliyemripoti.</string>
     <string name="reason_spam">Taka</string>

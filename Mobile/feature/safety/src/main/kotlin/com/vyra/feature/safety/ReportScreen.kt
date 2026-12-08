@@ -70,6 +70,7 @@ private fun Form(state: ReportState, viewModel: ReportViewModel) {
         when (route.target) {
             ReportTarget.POST -> stringResource(R.string.report_post)
             ReportTarget.COMMENT -> stringResource(R.string.report_comment)
+            ReportTarget.STORY -> stringResource(R.string.report_story)
             ReportTarget.USER -> stringResource(R.string.report_user, route.username)
         },
         style = MaterialTheme.typography.titleMedium,

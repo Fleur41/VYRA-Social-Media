@@ -13,17 +13,23 @@ import com.vyra.core.network.LikeStateDto
 import com.vyra.core.network.MediaDto
 import com.vyra.core.network.NewCommentDto
 import com.vyra.core.network.NewPostDto
+import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.PostDto
+import com.vyra.core.network.RenditionDto
 import com.vyra.core.network.UserDto
+import com.vyra.core.network.ViewsDto
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import okhttp3.RequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
@@ -46,8 +52,15 @@ private fun post(id: String) = PostDto(
     editedAt = null, createdAt = "2026-12-08T09:00:00.123456Z",
 )
 
+private fun video(status: String) = MediaDto(
+    id = "v", url = "https://x/v.mp4?sig=1", thumbnailUrl = "https://x/v.jpg", mediaType = "video", altText = "",
+    width = 1080, height = 1920, processingStatus = status,
+    renditions = listOf(RenditionDto("720p", "https://x/v720.mp4"), RenditionDto("480p", "https://x/v480.mp4")),
+)
+
 private class FakePostApi : PostApi {
     val requested = mutableListOf<String>()
+    val views = mutableListOf<List<String>>()
     var pages: (String) -> PageDto<PostDto> = { PageDto(null, emptyList()) }
     var onLike: suspend (Boolean) -> LikeStateDto = { LikeStateDto(it, if (it) 10 else 9) }
 
@@ -56,6 +69,11 @@ private class FakePostApi : PostApi {
     override suspend fun delete(id: String) = Unit
     override suspend fun upload(body: RequestBody): MediaDto = error("unused")
     override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true)
+    override suspend fun createReel(body: NewReelDto) =
+        post("reel").copy(caption = body.caption, isOwn = true, media = listOf(video("pending")))
+    override suspend fun recordViews(body: ViewsDto) {
+        views += body.postIds
+    }
     override suspend fun like(id: String) = onLike(true)
     override suspend fun unlike(id: String) = onLike(false)
     override suspend fun save(id: String) = throw IOException()
@@ -166,6 +184,41 @@ class PostRepositoryTest {
         assertEquals(listOf("new", "a"), page.data.map { it.id })
         posts.delete("new")
         assertNull(posts.post("new").first())
+    }
+
+    @Test fun `a new reel shows first on Home while its video is prepared`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"))) }
+        home()
+        assertEquals(Outcome.Success(Unit), posts.createReel(" Hi ", "v", Audience.PUBLIC, commentsEnabled = true))
+        val reel = posts.post("reel").first()!!
+        assertEquals("Hi", reel.caption)
+        assertEquals(VideoStatus.PREPARING, reel.media.single().videoStatus)
+        assertNull(reel.media.single().videoUrl)
+    }
+
+    @Test fun `a prepared video plays in a size for phones`() {
+        assertEquals("https://x/v720.mp4", video("ready").toMedia().videoUrl)
+        assertEquals("https://x/v.mp4?sig=1", video("ready").copy(renditions = emptyList()).toMedia().videoUrl)
+        assertNull(video("failed").toMedia().videoUrl)
+    }
+
+    @Test fun `a post cached by an older version still opens`() {
+        val old = moshi.adapter(PostDto::class.java).toJson(post("a").copy(media = listOf(video("ready"))))
+            .replace(Regex(""","processing_status":.*?]"""), "").replace(""""viewer_follows_author":false,""", "")
+        assertFalse("renditions" in old || "processing_status" in old || "follows" in old)
+        val media = moshi.adapter(PostDto::class.java).fromJson(old)!!.toPost().media.single()
+        assertEquals("https://x/v.mp4?sig=1", media.videoUrl)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `reel views are sent together, each once`() = runTest {
+        val posts = DefaultPostRepository(api, ApiCaller(moshi), database.postDao(), backgroundScope, moshi)
+        listOf("a", "b", "a").forEach(posts::reelViewed)
+        advanceTimeBy(6_000)
+        assertEquals(listOf(listOf("a", "b")), api.views)
+        posts.reelViewed("c")
+        advanceTimeBy(6_000)
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), api.views)
     }
 
     @Test fun `blocking someone removes their posts from every list`() = runBlocking {

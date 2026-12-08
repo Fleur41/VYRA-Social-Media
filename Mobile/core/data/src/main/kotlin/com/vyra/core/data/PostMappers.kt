@@ -12,10 +12,19 @@ internal fun UserDto.toUser() = User(id, username, displayName, avatarUrl, isVer
 
 internal fun MediaDto.toMedia(): Media {
     val isVideo = mediaType == "video"
+    val status = VideoStatus.of(processingStatus)
     return Media(
         id = id,
         imageUrl = if (isVideo) thumbnailUrl else url,
         isVideo = isVideo,
+        // 720p is sharp enough for a phone, and lighter on mobile data than the full size.
+        videoUrl = if (isVideo && status == VideoStatus.READY) {
+            renditions.firstOrNull { it.label == "720p" }?.url ?: url
+        } else {
+            null
+        },
+        videoStatus = status,
+        videoError = processingError,
         altText = altText,
         aspectRatio = if (width != null && height != null && width!! > 0 && height!! > 0) {
             width!!.toFloat() / height!!
@@ -39,6 +48,7 @@ internal fun PostDto.toPost() = Post(
     commentCount = commentCount,
     isLiked = viewerHasLiked,
     isSaved = viewerHasSaved,
+    followsAuthor = viewerFollowsAuthor,
     isOwn = isOwn,
     isEdited = editedAt != null,
     createdAt = instant(createdAt),
@@ -69,4 +79,4 @@ internal fun ProfileDto.toProfile() = Profile(
     canViewContent = canViewContent,
 )
 
-private fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
+internal fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()

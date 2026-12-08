@@ -20,5 +20,9 @@ internal interface DataModule {
 
     @Binds fun safety(repository: DefaultSafetyRepository): SafetyRepository
 
+    @Binds fun stories(repository: DefaultStoryRepository): StoryRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
+
+    @Binds fun videos(reader: ContentVideoReader): VideoReader
 }

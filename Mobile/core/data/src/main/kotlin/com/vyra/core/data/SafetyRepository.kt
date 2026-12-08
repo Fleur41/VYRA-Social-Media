@@ -13,6 +13,7 @@ import javax.inject.Inject
 enum class ReportTarget(internal val value: String) {
     POST("post"),
     COMMENT("comment"),
+    STORY("story"),
     USER("user"),
 }
 

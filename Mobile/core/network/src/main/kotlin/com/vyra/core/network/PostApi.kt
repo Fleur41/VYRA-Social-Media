@@ -39,6 +39,10 @@ data class UserDto(
 data class MentionDto(val username: String)
 
 @JsonClass(generateAdapter = true)
+data class RenditionDto(val label: String, val url: String?)
+
+// Posts cached by older versions of the app don't have the newer fields, so those need defaults.
+@JsonClass(generateAdapter = true)
 data class MediaDto(
     val id: String,
     val url: String?,
@@ -47,6 +51,9 @@ data class MediaDto(
     @Json(name = "alt_text") val altText: String,
     val width: Int?,
     val height: Int?,
+    @Json(name = "processing_status") val processingStatus: String = "ready",
+    @Json(name = "processing_error") val processingError: String = "",
+    val renditions: List<RenditionDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
@@ -73,6 +80,7 @@ data class PostDto(
     @Json(name = "comment_count") val commentCount: Int,
     @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean,
     @Json(name = "viewer_has_saved") val viewerHasSaved: Boolean,
+    @Json(name = "viewer_follows_author") val viewerFollowsAuthor: Boolean = false,
     @Json(name = "is_own") val isOwn: Boolean,
     @Json(name = "edited_at") val editedAt: String?,
     @Json(name = "created_at") val createdAt: String,
@@ -85,6 +93,17 @@ data class NewPostDto(
     val visibility: String,
     @Json(name = "comments_enabled") val commentsEnabled: Boolean,
 )
+
+@JsonClass(generateAdapter = true)
+data class NewReelDto(
+    @Json(name = "media_id") val mediaId: String,
+    val caption: String,
+    val visibility: String,
+    @Json(name = "comments_enabled") val commentsEnabled: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class ViewsDto(@Json(name = "post_ids") val postIds: List<String>, val source: String)
 
 @JsonClass(generateAdapter = true)
 data class LikeStateDto(val liked: Boolean, @Json(name = "like_count") val likeCount: Int)
@@ -120,6 +139,12 @@ interface PostApi {
     @POST("api/v1/posts/")
     suspend fun create(@Body body: NewPostDto): PostDto
 
+    @POST("api/v1/reels/create/")
+    suspend fun createReel(@Body body: NewReelDto): PostDto
+
+    @POST("api/v1/views/")
+    suspend fun recordViews(@Body body: ViewsDto)
+
     @POST("api/v1/posts/{id}/like/")
     suspend fun like(@Path("id") id: String): LikeStateDto
 
@@ -148,11 +173,14 @@ interface PostApi {
 /** First pages of lists. Usernames and ids only contain characters that are safe in a path. */
 object Paths {
     const val HOME = "api/v1/feed/?refresh=1"
+    const val REELS = "api/v1/reels/?refresh=1"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun comments(postId: String) = "api/v1/posts/$postId/comments/"
     fun replies(commentId: String) = "api/v1/comments/$commentId/replies/"
+    fun stories(username: String) = "api/v1/users/$username/stories/"
+    fun storyViewers(storyId: String) = "api/v1/stories/$storyId/viewers/"
     fun followers(username: String) = "api/v1/users/$username/followers/"
     fun following(username: String) = "api/v1/users/$username/following/"
 }
@@ -160,8 +188,21 @@ object Paths {
 fun jpegUpload(bytes: ByteArray, altText: String): RequestBody =
     form("file", bytes).addFormDataPart("alt_text", altText).build()
 
+fun videoUpload(video: RequestBody, altText: String): RequestBody =
+    form("file", video).addFormDataPart("alt_text", altText).build()
+
 fun avatarUpload(bytes: ByteArray): RequestBody = form("avatar", bytes).build()
 
-private fun form(field: String, jpeg: ByteArray) = MultipartBody.Builder()
+internal fun form(field: String, jpeg: ByteArray) = MultipartBody.Builder()
     .setType(MultipartBody.FORM)
     .addFormDataPart(field, "photo.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+
+internal fun form(field: String, video: RequestBody): MultipartBody.Builder {
+    // The server checks that the name's ending fits the type.
+    val ending = when (video.contentType()?.subtype) {
+        "quicktime" -> "mov"
+        "webm" -> "webm"
+        else -> "mp4"
+    }
+    return MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart(field, "video.$ending", video)
+}
