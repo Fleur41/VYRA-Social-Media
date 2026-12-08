@@ -13,8 +13,22 @@
     <string name="share">Share</string>
     <string name="uploading">Uploading photo %1$d of %2$d</string>
     <string name="photo_unreadable">One of the photos can\'t be opened. Remove it and try again.</string>
-    <string name="discard_question">Discard this post?</string>
+    <string name="discard_question">Discard this?</string>
     <string name="discard_body">What you wrote won\'t be saved.</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
+    <string name="create_choice_post">Post</string>
+    <string name="create_choice_story">Story (24h)</string>
+    <string name="create_choice_reel">Reel</string>
+    <string name="new_story">New story</string>
+    <string name="new_reel">New reel</string>
+    <string name="choose_photo_or_video">Choose a photo or video</string>
+    <string name="choose_video">Choose a video</string>
+    <string name="choose_another">Choose another</string>
+    <string name="caption">Caption</string>
+    <string name="alt_text_video">Describe this video</string>
+    <string name="story_photo_unreadable">This photo can\'t be opened. Choose another one.</string>
+    <string name="story_lasts">It disappears after 24 hours.</string>
+    <string name="reel_preparing">We prepare your video after you share it. Others see it when it\'s ready.</string>
+    <string name="uploading_video">Uploading your video. Keep this screen open.</string>
 </resources>

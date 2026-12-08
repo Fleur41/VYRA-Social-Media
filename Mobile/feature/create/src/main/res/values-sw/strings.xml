@@ -13,8 +13,22 @@
     <string name="share">Shiriki</string>
     <string name="uploading">Inapakia picha %1$d kati ya %2$d</string>
     <string name="photo_unreadable">Mojawapo ya picha haiwezi kufunguka. Iondoe kisha ujaribu tena.</string>
-    <string name="discard_question">Utupe chapisho hili?</string>
+    <string name="discard_question">Uitupe hii?</string>
     <string name="discard_body">Ulichoandika hakitahifadhiwa.</string>
     <string name="discard">Tupa</string>
     <string name="keep_editing">Endelea kuhariri</string>
+    <string name="create_choice_post">Chapisho</string>
+    <string name="create_choice_story">Hadithi (saa 24)</string>
+    <string name="create_choice_reel">Reel</string>
+    <string name="new_story">Hadithi mpya</string>
+    <string name="new_reel">Reel mpya</string>
+    <string name="choose_photo_or_video">Chagua picha au video</string>
+    <string name="choose_video">Chagua video</string>
+    <string name="choose_another">Chagua nyingine</string>
+    <string name="caption">Maelezo</string>
+    <string name="alt_text_video">Eleza video hii</string>
+    <string name="story_photo_unreadable">Picha hii haiwezi kufunguka. Chagua nyingine.</string>
+    <string name="story_lasts">Itatoweka baada ya saa 24.</string>
+    <string name="reel_preparing">Tunaandaa video yako ukishaishiriki. Wengine wataiona ikiwa tayari.</string>
+    <string name="uploading_video">Video yako inapakiwa. Usifunge ukurasa huu.</string>
 </resources>
