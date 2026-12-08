@@ -75,3 +75,14 @@ data class MeDto(
     @Json(name = "followers_count") val followersCount: Int,
     @Json(name = "following_count") val followingCount: Int,
 )
+
+/** Only the fields to change: Moshi leaves out nulls. */
+@JsonClass(generateAdapter = true)
+data class UpdateMeDto(
+    val username: String?,
+    @Json(name = "display_name") val displayName: String?,
+    val bio: String?,
+    val website: String?,
+    val location: String?,
+    @Json(name = "is_private") val isPrivate: Boolean?,
+)

@@ -2,6 +2,7 @@ package com.vyra.core.network
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -41,6 +42,17 @@ data class EdgeDto(val user: UserDto)
 @JsonClass(generateAdapter = true)
 data class FollowStatusDto(@Json(name = "follow_status") val followStatus: String)
 
+@JsonClass(generateAdapter = true)
+data class NewReportDto(
+    @Json(name = "target_type") val targetType: String,
+    @Json(name = "target_id") val targetId: String,
+    val reason: String,
+    val details: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ReportDto(val id: String)
+
 interface PeopleApi {
     @GET("api/v1/users/{username}/")
     suspend fun profile(@Path("username") username: String): ProfileDto
@@ -51,7 +63,7 @@ interface PeopleApi {
     @GET
     suspend fun searchPage(@Url path: String): PageDto<UserDto>
 
-    /** Followers, following or follow requests. */
+    /** Followers, following, follow requests or blocked people. */
     @GET
     suspend fun edges(@Url path: String): PageDto<EdgeDto>
 
@@ -60,6 +72,15 @@ interface PeopleApi {
 
     @DELETE("api/v1/users/{username}/follow/")
     suspend fun unfollow(@Path("username") username: String): FollowStatusDto
+
+    @POST("api/v1/users/{username}/block/")
+    suspend fun block(@Path("username") username: String)
+
+    @DELETE("api/v1/users/{username}/block/")
+    suspend fun unblock(@Path("username") username: String)
+
+    @POST("api/v1/reports/")
+    suspend fun report(@Body body: NewReportDto): ReportDto
 
     @POST("api/v1/me/follow-requests/{username}/accept/")
     suspend fun acceptRequest(@Path("username") username: String)

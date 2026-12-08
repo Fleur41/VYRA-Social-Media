@@ -148,6 +148,7 @@ interface PostApi {
 /** First pages of lists. Usernames and ids only contain characters that are safe in a path. */
 object Paths {
     const val HOME = "api/v1/feed/?refresh=1"
+    const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun comments(postId: String) = "api/v1/posts/$postId/comments/"
@@ -156,8 +157,11 @@ object Paths {
     fun following(username: String) = "api/v1/users/$username/following/"
 }
 
-fun jpegUpload(bytes: ByteArray, altText: String): RequestBody = MultipartBody.Builder()
+fun jpegUpload(bytes: ByteArray, altText: String): RequestBody =
+    form("file", bytes).addFormDataPart("alt_text", altText).build()
+
+fun avatarUpload(bytes: ByteArray): RequestBody = form("avatar", bytes).build()
+
+private fun form(field: String, jpeg: ByteArray) = MultipartBody.Builder()
     .setType(MultipartBody.FORM)
-    .addFormDataPart("alt_text", altText)
-    .addFormDataPart("file", "photo.jpg", bytes.toRequestBody("image/jpeg".toMediaType()))
-    .build()
+    .addFormDataPart(field, "photo.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))

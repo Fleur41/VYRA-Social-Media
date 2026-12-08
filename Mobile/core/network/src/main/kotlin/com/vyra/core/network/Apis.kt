@@ -1,9 +1,13 @@
 package com.vyra.core.network
 
+import okhttp3.RequestBody
 import retrofit2.Call
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 
 /** Endpoints for people who aren't signed in. Calls never carry a token. */
 interface PublicApi {
@@ -43,6 +47,15 @@ interface PublicApi {
 interface AccountApi {
     @GET("api/v1/me/")
     suspend fun me(): MeDto
+
+    @PATCH("api/v1/me/")
+    suspend fun update(@Body body: UpdateMeDto): MeDto
+
+    @PUT("api/v1/me/avatar/")
+    suspend fun setAvatar(@Body body: RequestBody): MeDto
+
+    @DELETE("api/v1/me/avatar/")
+    suspend fun removeAvatar()
 
     @POST("api/v1/auth/logout/")
     suspend fun logout(@Body body: RefreshRequest)
