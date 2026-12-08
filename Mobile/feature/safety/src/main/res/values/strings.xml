@@ -1,0 +1,25 @@
+<resources>
+    <string name="report">Report</string>
+    <string name="report_post">Why are you reporting this post?</string>
+    <string name="report_comment">Why are you reporting this comment?</string>
+    <string name="report_user">Why are you reporting @%1$s?</string>
+    <string name="report_privacy">They won\'t know who reported them.</string>
+    <string name="reason_spam">Spam</string>
+    <string name="reason_harassment">Harassment or bullying</string>
+    <string name="reason_hate">Hate speech</string>
+    <string name="reason_violence">Violence or dangerous content</string>
+    <string name="reason_nudity">Nudity or sexual content</string>
+    <string name="reason_scam">Scam or fraud</string>
+    <string name="reason_impersonation">Pretending to be someone else</string>
+    <string name="reason_ip">Uses someone\'s work without permission</string>
+    <string name="reason_self_harm">Self-harm</string>
+    <string name="reason_other">Something else</string>
+    <string name="details">Anything else we should know? (optional)</string>
+    <string name="send_report">Send report</string>
+    <string name="sent_title">Report sent</string>
+    <string name="sent_body">Our moderators will look at it. Thank you for telling us.</string>
+    <string name="block_user">Block @%1$s</string>
+    <string name="block_body">You won\'t see each other\'s posts, and they can\'t contact you. They aren\'t told.</string>
+    <string name="blocked">@%1$s is blocked.</string>
+    <string name="report_done">Done</string>
+</resources>

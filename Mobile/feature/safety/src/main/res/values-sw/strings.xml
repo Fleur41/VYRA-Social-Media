@@ -1,0 +1,25 @@
+<resources>
+    <string name="report">Ripoti</string>
+    <string name="report_post">Kwa nini unaripoti chapisho hili?</string>
+    <string name="report_comment">Kwa nini unaripoti maoni haya?</string>
+    <string name="report_user">Kwa nini unamripoti @%1$s?</string>
+    <string name="report_privacy">Hatajua ni nani aliyemripoti.</string>
+    <string name="reason_spam">Taka</string>
+    <string name="reason_harassment">Unyanyasaji au uonevu</string>
+    <string name="reason_hate">Matamshi ya chuki</string>
+    <string name="reason_violence">Vurugu au maudhui hatari</string>
+    <string name="reason_nudity">Uchi au maudhui ya ngono</string>
+    <string name="reason_scam">Ulaghai au utapeli</string>
+    <string name="reason_impersonation">Kujifanya mtu mwingine</string>
+    <string name="reason_ip">Anatumia kazi ya mtu bila ruhusa</string>
+    <string name="reason_self_harm">Kujidhuru</string>
+    <string name="reason_other">Jambo lingine</string>
+    <string name="details">Kuna jambo lingine tunalopaswa kujua? (si lazima)</string>
+    <string name="send_report">Tuma ripoti</string>
+    <string name="sent_title">Ripoti imetumwa</string>
+    <string name="sent_body">Wasimamizi wetu wataiangalia. Asante kwa kutuambia.</string>
+    <string name="block_user">Mzuie @%1$s</string>
+    <string name="block_body">Hamtaona machapisho ya kila mmoja, na hataweza kuwasiliana nawe. Hataarifiwa.</string>
+    <string name="blocked">@%1$s amezuiwa.</string>
+    <string name="report_done">Sawa</string>
+</resources>
