@@ -85,8 +85,10 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:posts"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:reels"))
     implementation(project(":feature:safety"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:stories"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

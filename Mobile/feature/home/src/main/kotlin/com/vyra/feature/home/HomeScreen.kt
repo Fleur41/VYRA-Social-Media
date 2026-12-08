@@ -40,6 +40,7 @@ import androidx.paging.compose.itemKey
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.StoryRepository
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.ui.PostActions
 import com.vyra.core.ui.PostCard
@@ -49,16 +50,25 @@ import com.vyra.core.ui.pagingStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.vyra.core.designsystem.R as DesignR
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(posts: PostRepository, people: PeopleRepository) : ViewModel() {
+class HomeViewModel @Inject constructor(
+    posts: PostRepository,
+    people: PeopleRepository,
+    private val stories: StoryRepository,
+) : ViewModel() {
     val actions = PostActions(posts, viewModelScope)
 
     /** Following someone changes what belongs here, so the feed loads again after it. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val feed = people.followChanges.flatMapLatest { posts.home() }.cachedIn(viewModelScope)
+
+    fun refreshStories() {
+        viewModelScope.launch { stories.refreshPeople() }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +79,7 @@ fun HomeScreen(
     onUser: (String) -> Unit,
     onFindPeople: () -> Unit,
     onReport: (Post) -> Unit,
+    storyTray: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val feed = viewModel.feed.collectAsLazyPagingItems()
@@ -86,17 +97,21 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(DesignR.string.app_brand), fontWeight = FontWeight.Black) },
                 actions = {
-                    IconButton(onClick = onCreate) { Icon(Icons.Filled.Add, stringResource(R.string.create_post)) }
+                    IconButton(onClick = onCreate) { Icon(Icons.Filled.Add, stringResource(R.string.create)) }
                 },
             )
         },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = feed.loadState.refresh is LoadState.Loading && feed.itemCount > 0,
-            onRefresh = feed::refresh,
+            onRefresh = {
+                feed.refresh()
+                viewModel.refreshStories()
+            },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(Modifier.fillMaxSize(), list) {
+                item(key = "stories") { storyTray() }
                 pagingStatus(feed) { EmptyFeed(onFindPeople) }
                 items(feed.itemCount, key = feed.itemKey { it.id }) { index ->
                     feed[index]?.let { post ->
