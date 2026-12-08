@@ -5,6 +5,7 @@
     <string name="settings">Mipangilio</string>
     <string name="private_account">Akaunti ya faragha</string>
     <string name="follow">Fuata</string>
+    <string name="message_person">Ujumbe</string>
     <string name="follow_back">Mfuate pia</string>
     <string name="requested">Umeomba</string>
     <string name="unfollow_question">Uache kumfuata @%1$s?</string>

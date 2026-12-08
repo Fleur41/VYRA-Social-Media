@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
@@ -92,6 +93,7 @@ fun ReelsScreen(
     onComments: (String) -> Unit,
     onUser: (String) -> Unit,
     onReport: (Post) -> Unit,
+    onSend: (Post) -> Unit,
     viewModel: ReelsViewModel = hiltViewModel(),
 ) {
     val reels = viewModel.reels.collectAsLazyPagingItems()
@@ -142,6 +144,7 @@ fun ReelsScreen(
                                     onComments = onComments,
                                     onUser = onUser,
                                     onReport = onReport,
+                                    onSend = onSend,
                                 )
                             }
                         }
@@ -189,6 +192,7 @@ private fun Reel(
     onComments: (String) -> Unit,
     onUser: (String) -> Unit,
     onReport: (Post) -> Unit,
+    onSend: (Post) -> Unit,
 ) {
     var paused by remember { mutableStateOf(false) }
     // Coming back to a reel plays it again.
@@ -254,7 +258,7 @@ private fun Reel(
                 .padding(start = 16.dp, end = 4.dp, top = 48.dp, bottom = 12.dp),
         ) {
             About(reel, showFollow, { viewModel.follow(reel) }, onUser, Modifier.weight(1f).padding(bottom = 8.dp))
-            Buttons(reel, muted, viewModel, onMute, onComments, onReport)
+            Buttons(reel, muted, viewModel, onMute, onComments, onReport, onSend)
         }
     }
 }
@@ -312,6 +316,7 @@ private fun Buttons(
     onMute: () -> Unit,
     onComments: (String) -> Unit,
     onReport: (Post) -> Unit,
+    onSend: (Post) -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         ReelButton(
@@ -327,6 +332,7 @@ private fun Buttons(
                 count = reel.commentCount,
             ) { onComments(reel.id) }
         }
+        ReelButton(icon = Icons.AutoMirrored.Outlined.Send, label = stringResource(UiR.string.send_post)) { onSend(reel) }
         ReelButton(
             icon = if (reel.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
             label = stringResource(if (reel.isSaved) UiR.string.unsave else UiR.string.save),

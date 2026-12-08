@@ -5,6 +5,10 @@
     <string name="tab_auri" translatable="false">AURI</string>
     <string name="tab_search">Search</string>
     <string name="tab_profile">Profile</string>
+    <plurals name="unread_chats">
+        <item quantity="one">%1$d chat with new messages</item>
+        <item quantity="other">%1$d chats with new messages</item>
+    </plurals>
     <string name="not_built_title">%1$s isn\'t ready yet</string>
     <string name="not_built_body">We\'re still building this part of VYRA.</string>
 </resources>

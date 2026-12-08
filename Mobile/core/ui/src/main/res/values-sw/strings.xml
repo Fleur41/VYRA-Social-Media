@@ -1,6 +1,7 @@
 <resources>
     <string name="like">Penda</string>
     <string name="unlike">Acha kupenda</string>
+    <string name="send_post">Mtumie mtu</string>
     <string name="comments">Maoni</string>
     <string name="save">Hifadhi</string>
     <string name="unsave">Ondoa kwenye zilizohifadhiwa</string>

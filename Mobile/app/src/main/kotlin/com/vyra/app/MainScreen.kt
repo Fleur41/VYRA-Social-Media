@@ -17,6 +17,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -24,15 +26,25 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -45,7 +57,15 @@ import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
 import com.vyra.core.data.ReportTarget
 import com.vyra.core.designsystem.ScreenMessage
+import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
+import com.vyra.feature.chat.ChatRequestsScreen
+import com.vyra.feature.chat.ChatRoute
+import com.vyra.feature.chat.ChatScreen
+import com.vyra.feature.chat.ChatsScreen
+import com.vyra.feature.chat.NewChatScreen
+import com.vyra.feature.chat.SendPostRoute
+import com.vyra.feature.chat.SendPostScreen
 import com.vyra.feature.create.CreateScreen
 import com.vyra.feature.create.CreateSheet
 import com.vyra.feature.create.NewReelScreen
@@ -80,6 +100,8 @@ import kotlinx.serialization.Serializable
 @Serializable private data object NewStoryRoute
 @Serializable private data object NewReelRoute
 @Serializable private data object EditProfileRoute
+@Serializable private data object NewChatRoute
+@Serializable private data object ChatRequestsRoute
 
 private enum class Tab(val route: Any, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME(HomeTab, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home),
@@ -92,14 +114,19 @@ private enum class Tab(val route: Any, @StringRes val label: Int, val icon: Imag
 
 /** The signed-in app: the six tabs from the design, and the screens that open on top of them. */
 @Composable
-fun MainScreen() {
+fun MainScreen(live: LiveViewModel = hiltViewModel()) {
     val nav = rememberNavController()
+    val unread by live.unread.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // New messages arrive on every screen, but only while the app is visible.
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { live.stayConnected() } }
     val entry by nav.currentBackStackEntryAsState()
     // Screens with their own bar at the bottom, or a form to finish, use the whole height.
     val showTabs = entry?.destination?.let { screen ->
         !screen.hasRoute<PostRoute>() && !screen.hasRoute<CreateRoute>() &&
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
-            !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>()
+            !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
+            !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -107,8 +134,8 @@ fun MainScreen() {
         bottomBar = {
             when {
                 // Reels are dark in both themes, so the tabs under them are too.
-                showTabs && onReels -> VyraTheme(dark = true) { TabBar(nav, entry) }
-                showTabs -> TabBar(nav, entry)
+                showTabs && onReels -> VyraTheme(dark = true) { TabBar(nav, entry, unread) }
+                showTabs -> TabBar(nav, entry, unread)
             }
         },
     ) { padding ->
@@ -119,6 +146,8 @@ fun MainScreen() {
         val onReport = { target: ReportTarget, id: String, username: String ->
             nav.navigate(ReportRoute(target, id, username)) { launchSingleTop = true }
         }
+        val onSendPost = { post: Post -> nav.navigate(SendPostRoute(post.id)) { launchSingleTop = true } }
+        val onChat = { id: String -> nav.navigate(ChatRoute(id = id)) { launchSingleTop = true } }
         val onReportPost = { post: Post -> onReport(ReportTarget.POST, post.id, post.author.username) }
         // Without the tabs, the screen itself keeps clear of the system bars.
         val insets = when {
@@ -138,6 +167,7 @@ fun MainScreen() {
                     onUser = onUser,
                     onFindPeople = { nav.openTab(Tab.SEARCH) },
                     onReport = onReportPost,
+                    onSend = onSendPost,
                     storyTray = {
                         StoryTray(
                             onOpen = { nav.navigate(StoriesRoute(it)) { launchSingleTop = true } },
@@ -146,8 +176,31 @@ fun MainScreen() {
                     },
                 )
             }
-            composable<ReelsTab> { ReelsScreen(onNewReel, onPost, onUser, onReportPost) }
-            composable<ChatTab> { NotBuiltYet(R.string.tab_chat) }
+            composable<ReelsTab> { ReelsScreen(onNewReel, onPost, onUser, onReportPost, onSendPost) }
+            composable<ChatTab> {
+                ChatsScreen(
+                    onChat = onChat,
+                    onNewChat = { nav.navigate(NewChatRoute) { launchSingleTop = true } },
+                    onRequests = { nav.navigate(ChatRequestsRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<ChatRequestsRoute> { ChatRequestsScreen(onBack, onChat) }
+            composable<ChatRoute> {
+                ChatScreen(
+                    onBack = onBack,
+                    onUser = onUser,
+                    onPost = onPost,
+                    onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
+                )
+            }
+            composable<NewChatRoute> {
+                NewChatScreen(
+                    onBack = onBack,
+                    // Going back from the new chat leads to the list, not to choosing people again.
+                    onChat = { nav.navigate(ChatRoute(id = it)) { popUpTo<NewChatRoute> { inclusive = true } } },
+                )
+            }
+            composable<SendPostRoute> { SendPostScreen(onBack) }
             composable<AuriTab> { NotBuiltYet(R.string.tab_auri) }
             composable<SearchTab> { SearchScreen(onUser) }
             composable<ProfileTab> {
@@ -176,11 +229,18 @@ fun MainScreen() {
                     onUser = onUser,
                     onPost = onPost,
                     onReportPost = onReportPost,
+                    onSendPost = onSendPost,
                     onReportComment = { onReport(ReportTarget.COMMENT, it.id, it.author.username) },
                 )
             }
             composable<UserRoute> {
-                UserProfileScreen(onBack, onPost, onPeople, onReport = { onReport(ReportTarget.USER, it, it) })
+                UserProfileScreen(
+                    onBack = onBack,
+                    onPost = onPost,
+                    onPeople = onPeople,
+                    onReport = { onReport(ReportTarget.USER, it, it) },
+                    onMessage = { nav.navigate(ChatRoute(username = it)) { launchSingleTop = true } },
+                )
             }
             composable<ReportRoute> { ReportScreen(onBack) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
@@ -203,7 +263,7 @@ fun MainScreen() {
 }
 
 @Composable
-private fun TabBar(nav: NavController, entry: NavBackStackEntry?) {
+private fun TabBar(nav: NavController, entry: NavBackStackEntry?, unread: Int) {
     // Below an open screen there is Home and at most one other tab: that one is selected.
     val current = remember(entry) {
         Tab.entries.lastOrNull { tab -> runCatching { nav.getBackStackEntry(tab.route) }.isSuccess } ?: Tab.HOME
@@ -215,7 +275,11 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?) {
                 selected = selected,
                 // Pressing the open tab goes back to its first screen.
                 onClick = { if (selected) nav.popBackStack(tab.route, inclusive = false) else nav.openTab(tab) },
-                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                icon = {
+                    BadgedBox(badge = { if (tab == Tab.CHAT && unread > 0) UnreadBadge(unread) }) {
+                        Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
+                    }
+                },
                 label = {
                     Text(
                         stringResource(tab.label),
@@ -227,6 +291,16 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?) {
             )
         }
     }
+}
+
+@Composable
+private fun UnreadBadge(count: Int) {
+    val description = pluralStringResource(R.plurals.unread_chats, count, count)
+    Badge(
+        containerColor = VyraColors.Violet,
+        contentColor = Color.White,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) { Text(if (count > 9) "9+" else "$count") }
 }
 
 private fun NavController.openTab(tab: Tab) = navigate(tab.route) {

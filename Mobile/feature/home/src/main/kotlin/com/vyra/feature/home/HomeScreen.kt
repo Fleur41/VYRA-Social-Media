@@ -79,6 +79,7 @@ fun HomeScreen(
     onUser: (String) -> Unit,
     onFindPeople: () -> Unit,
     onReport: (Post) -> Unit,
+    onSend: (Post) -> Unit,
     storyTray: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -122,6 +123,7 @@ fun HomeScreen(
                             onComments = { onPost(post.id) },
                             onOpen = onPost,
                             onReport = onReport,
+                            onSend = onSend,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }

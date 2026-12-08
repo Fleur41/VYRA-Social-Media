@@ -1,6 +1,7 @@
 <resources>
     <string name="like">Like</string>
     <string name="unlike">Unlike</string>
+    <string name="send_post">Send to someone</string>
     <string name="comments">Comments</string>
     <string name="save">Save</string>
     <string name="unsave">Remove from saved</string>

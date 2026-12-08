@@ -18,6 +18,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
@@ -72,6 +73,7 @@ fun PostCard(
     onComments: () -> Unit,
     onOpen: ((String) -> Unit)?,
     onReport: (Post) -> Unit,
+    onSend: (Post) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,7 +92,7 @@ fun PostCard(
         }
         if (post.media.isNotEmpty()) MediaPager(post.media)
         post.original?.let { Original(it, onUser, onOpen) }
-        Buttons(post, actions, onComments)
+        Buttons(post, actions, onComments, onSend)
         LikedBy(post)
     }
 }
@@ -272,7 +274,7 @@ private fun Original(original: OriginalPost, onUser: (String) -> Unit, onOpen: (
 }
 
 @Composable
-private fun Buttons(post: Post, actions: PostActions, onComments: () -> Unit) {
+private fun Buttons(post: Post, actions: PostActions, onComments: () -> Unit, onSend: (Post) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
         CountButton(
             icon = if (post.isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
@@ -289,6 +291,9 @@ private fun Buttons(post: Post, actions: PostActions, onComments: () -> Unit) {
                 tint = LocalContentColor.current,
                 onClick = onComments,
             )
+        }
+        IconButton(onClick = { onSend(post) }) {
+            Icon(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.send_post))
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { actions.toggleSave(post) }) {

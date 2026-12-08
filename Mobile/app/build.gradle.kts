@@ -80,6 +80,7 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:ui"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:chat"))
     implementation(project(":feature:create"))
     implementation(project(":feature:explore"))
     implementation(project(":feature:home"))
@@ -98,4 +99,5 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.serialization.json)
+    implementation(libs.coil.compose)
 }

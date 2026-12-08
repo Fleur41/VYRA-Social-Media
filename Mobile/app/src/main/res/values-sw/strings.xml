@@ -4,6 +4,10 @@
     <string name="tab_chat">Gumzo</string>
     <string name="tab_search">Tafuta</string>
     <string name="tab_profile">Wasifu</string>
+    <plurals name="unread_chats">
+        <item quantity="one">Gumzo %1$d lenye ujumbe mpya</item>
+        <item quantity="other">Gumzo %1$d zenye ujumbe mpya</item>
+    </plurals>
     <string name="not_built_title">%1$s bado haiko tayari</string>
     <string name="not_built_body">Bado tunajenga sehemu hii ya VYRA.</string>
 </resources>

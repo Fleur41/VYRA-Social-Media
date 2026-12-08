@@ -121,6 +121,7 @@ fun UserProfileScreen(
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
     onReport: (String) -> Unit,
+    onMessage: (String) -> Unit,
     viewModel: UserProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,8 +146,14 @@ fun UserProfileScreen(
                     enabled = !state.changing,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.unblock)) }
-            } else {
-                FollowButton(profile, state.changing, viewModel::setFollowing)
+            } else if (profile.followStatus != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { FollowButton(profile, state.changing, viewModel::setFollowing) }
+                    FilledTonalButton(
+                        onClick = { onMessage(profile.user.username) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.message_person)) }
+                }
             }
         },
     )

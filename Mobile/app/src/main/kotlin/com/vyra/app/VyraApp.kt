@@ -1,15 +1,25 @@
 package com.vyra.app
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.vyra.core.common.AppConfig
+import com.vyra.core.data.MediaCache
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Inject
 
 @HiltAndroidApp
-class VyraApp : Application()
+class VyraApp : Application(), SingletonImageLoader.Factory {
+    @Inject lateinit var media: Lazy<MediaCache>
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = media.get().newImageLoader()
+}
 
 @Module
 @InstallIn(SingletonComponent::class)
