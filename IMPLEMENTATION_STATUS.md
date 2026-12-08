@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): started 2026-12-07; next is the home feed, posts and the follow graph
+- Android app (`Mobile/`): steps 1 and 2 done (accounts, then feed, posts, comments and following)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -131,8 +131,18 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Six tabs, own profile (works offline), theme choice, log out with Yes/No
 - Checked on an emulator (Android 17) against the local backend: sign-up with the server's errors, sign-in, log out, reset and confirm links, token refresh after 15 minutes, sign-out from another device, offline profile, Swahili and large text
 
+### ✅ Step 2: feed, posts and people (2026-12-08)
+- Home feed with paging, pull to refresh and an offline copy; likes and saves show at once and go back if the server refuses
+- New posts with text and up to 10 photos, descriptions for each photo, audience and a comments switch; delete your own, "Not interested" for others
+- Post screen with comments, replies and links to mentioned people
+- People search, profiles with a post grid, follow, unfollow and requests to private accounts, followers and following, answering follow requests
+- Checked on an emulator (Android 17) against the local backend, including offline, a private account, Swahili with large text, upgrading from step 1 and the shrunk build
+
 ### Known limitations
-- Home, Reels, Chat, AURI and Search say they aren't ready yet
+- Reels, Chat and AURI say they aren't ready yet. Search finds people only
+- Videos in posts show a still picture: there's no player yet. No editing of posts or profiles, no reposting, reporting or blocking
+- A post uploads only while its screen is open; leaving drops it. A draft isn't kept if Android closes the app
+- A photo's small preview on the New post screen was blank once; four more tries were fine, and the cause is unknown
 - Continue with Google is written but has never run on Android: it needs an Android OAuth client with the app's signing fingerprint. Two-factor sign-in has unit tests only
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
 - The server's error messages are always in English. The Swahili text needs a check by a native speaker

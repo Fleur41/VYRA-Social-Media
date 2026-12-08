@@ -30,7 +30,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 ### 2. Android app (`Mobile/`)
 Started 2026-12-07. Order, following the build prompt's module plan:
 1. ✅ Core: design system, networking with token refresh, Room cache, DataStore, navigation. Auth too.
-2. Onboarding, profile editing, follow graph, home feed with paging, create post.
+2. ✅ Follow graph, home feed with paging, create post, comments, people search (2026-12-08).
+   Still to do: onboarding, profile editing, reporting and blocking.
 3. Stories, reels with playback, long-press sheet, downloads, translation, visual search.
 4. Chat over WebSockets, calls, push with deep links.
 5. AURI chat with streaming and draft confirmation, missions.

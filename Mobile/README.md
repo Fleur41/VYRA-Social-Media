@@ -60,7 +60,8 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:datastore` | encrypted session, device preferences |
 | `:core:database` | Room cache; schemas are exported to `schemas/` |
 | `:core:data` | repositories: the only thing features talk to |
-| `:feature:auth`, `:feature:profile`, `:feature:settings` | screens and their view models |
+| `:core:ui` | posts, people rows, paged lists and dates, shared by features |
+| `:feature:auth`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:settings` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -69,6 +70,10 @@ New features get their own module when they're built, following the list in the 
 - **The server decides.** The app checks forms only to help people type; every rule is enforced by the API.
 - **Tokens** are encrypted with a key in the Android Keystore and never logged or backed up. Refresh tokens work
   once, so refreshes run one at a time. Only a refusal from the server signs someone out; being offline doesn't.
+- **One copy of each post** in Room, shared by every list, so a like shows everywhere at once. Lists a person may no
+  longer see are removed from the phone, and logging out removes everything.
+- **Next pages** are requested by path only, so the token never goes to another server.
+- **Photos** come from the system picker, which needs no permission, and are resized and sent without their metadata.
 - **Network logs** in debug builds show the method, address and status, never headers or bodies.
 - **`singleTop`** for the only activity, so a link from an email opens in the running app.
 - **Kotlin stays on 2.4** until Hilt can read Kotlin 2.5, and **KSP runs without incremental mode** because of a bug.
