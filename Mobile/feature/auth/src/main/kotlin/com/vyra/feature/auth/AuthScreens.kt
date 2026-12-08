@@ -2,6 +2,7 @@ package com.vyra.feature.auth
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -47,6 +49,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -137,6 +140,7 @@ internal fun WelcomeScreen(
                     scope.launch { viewModel.onGoogleResult(google.request(activity)) }
                 },
                 modifier = width,
+                icon = { Image(painterResource(R.drawable.ic_google), contentDescription = null) },
             )
         }
         BrandOutlinedButton(stringResource(R.string.sign_in), !state.loading, onSignIn, width)
@@ -148,8 +152,18 @@ internal fun WelcomeScreen(
 }
 
 @Composable
-private fun BrandOutlinedButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun BrandOutlinedButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    icon: (@Composable () -> Unit)? = null,
+) {
     OutlinedButton(onClick, enabled = enabled, shape = CircleShape, modifier = modifier.heightIn(min = 52.dp)) {
+        if (icon != null) {
+            icon()
+            Spacer(Modifier.width(12.dp))
+        }
         Text(text, color = Color.White, style = MaterialTheme.typography.titleMedium)
     }
 }
