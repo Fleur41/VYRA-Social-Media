@@ -1,6 +1,7 @@
 package com.vyra.core.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -12,9 +13,14 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /** A cache of what the server sent. Each schema version is exported to `schemas/` for migration tests. */
-@Database(entities = [AccountEntity::class], version = 1)
+@Database(
+    entities = [AccountEntity::class, PostEntity::class, PostListEntry::class, PostListState::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class VyraDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
+    abstract fun postDao(): PostDao
 }
 
 @Module
@@ -27,4 +33,7 @@ internal object DatabaseModule {
 
     @Provides
     fun accountDao(database: VyraDatabase): AccountDao = database.accountDao()
+
+    @Provides
+    fun postDao(database: VyraDatabase): PostDao = database.postDao()
 }
