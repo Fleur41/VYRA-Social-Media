@@ -4,7 +4,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import msgpack
 import pytest
+from channels.layers import InMemoryChannelLayer
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
@@ -114,3 +116,15 @@ def upload_video(client_for, django_capture_on_commit_callbacks):
         return client_for(user).get(f"/api/v1/media/{res.json()['id']}/").json()
 
     return _upload
+
+
+@pytest.fixture(autouse=True)
+def events_fit_redis(monkeypatch):
+    """Tests send events in memory, which accepts anything. Redis doesn't, so fail here as it would in production."""
+    original = InMemoryChannelLayer.group_send
+
+    async def group_send(self, group, message):
+        msgpack.packb(message)
+        await original(self, group, message)
+
+    monkeypatch.setattr(InMemoryChannelLayer, "group_send", group_send)

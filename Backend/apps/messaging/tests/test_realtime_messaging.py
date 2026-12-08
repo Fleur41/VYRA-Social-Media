@@ -97,3 +97,18 @@ async def test_group_changes_are_pushed_to_members_only(make_user, client_for):
     assert await b_sock.receive_nothing()
     await b_sock.disconnect()
     await c_sock.disconnect()
+
+
+async def test_shared_post_is_pushed(chat, client_for, create_post):
+    a, b, conv = await sync_to_async(chat)()
+    post = await sync_to_async(create_post)(a, "look at this")
+    b_sock = await socket_for(b)
+    res = await sync_to_async(
+        lambda: client_for(a).post(
+            f"/api/v1/conversations/{conv['id']}/messages/", {"body": "", "shared_post_id": post["id"]}
+        )
+    )()
+    assert res.status_code == 201
+    event = await b_sock.receive_json_from()
+    assert event["type"] == "message.new" and event["data"]["shared_post"]["id"] == post["id"]
+    await b_sock.disconnect()

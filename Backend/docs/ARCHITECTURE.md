@@ -84,7 +84,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 - Django Channels on uvicorn (ASGI) at `/ws/`, with the access JWT in the `Authorization` header (or `?token=` for browsers, which can't set headers). The same `VyraJWTAuthentication` rules apply, so revoked sessions and wrong session versions are rejected (close code 4401). The socket closes when the token expires (4403); the app reconnects with a fresh token.
 - Each user joins the group `user.<id>`. Apps push events through `realtime.events.send_to_users`, which sends only after the DB transaction commits. That way a client never receives an event for data that rolled back.
 - Client-to-server actions (`ping`, `typing`, `call.signal`) are registered by the owning app with `@register_action`. The gateway knows nothing about messaging or calls.
-- Channel layer: Redis in dev and prod, in-memory in tests.
+- Channel layer: Redis in dev and prod, in-memory in tests. Redis must wait longer than channels does for an event (`socket_timeout` in `CHANNEL_LAYERS`), or quiet sockets are cut. Events carry plain JSON values only; the tests check that they fit Redis.
 - REST stays the source of truth: every write goes over HTTP, and the socket only notifies. A client that missed events just refetches.
 
 ## ADR-014: Messaging model

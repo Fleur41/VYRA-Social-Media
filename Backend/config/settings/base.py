@@ -531,7 +531,13 @@ VISUAL_SEARCH_CANDIDATES = env.int("VISUAL_SEARCH_CANDIDATES", default=20000)
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [env("CHANNELS_REDIS_URL", default=REDIS_URL)], "capacity": 1500, "expiry": 30},
+        "CONFIG": {
+            # Sockets wait up to 5 s at a time for the next event. redis-py 8 gives up after 5 s by default,
+            # which would end every quiet connection, so it has to be more patient than that.
+            "hosts": [{"address": env("CHANNELS_REDIS_URL", default=REDIS_URL), "socket_timeout": 15}],
+            "capacity": 1500,
+            "expiry": 30,
+        },
     }
 }
 

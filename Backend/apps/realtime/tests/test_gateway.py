@@ -73,3 +73,14 @@ async def test_token_in_the_authorization_header(make_user):
     for bad in (f"Basic {token}", "Bearer nope", "Bearer"):
         _, connected, code = await connect_with(bad)
         assert not connected and code == 4401
+
+
+async def test_redis_outwaits_a_quiet_socket():
+    """Otherwise every connection without events ends after a few seconds."""
+    from channels_redis.core import RedisChannelLayer
+
+    from config.settings import base
+
+    layer = RedisChannelLayer(**base.CHANNEL_LAYERS["default"]["CONFIG"])
+    pool = layer.create_pool(0)
+    assert pool.connection_kwargs["socket_timeout"] > layer.brpop_timeout

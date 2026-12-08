@@ -5,9 +5,12 @@ Server -> client event fan-out. Each connected user joins the group
 Event envelope sent to clients:  {"type": "<event name>", "data": {...}}
 """
 
+import json
+
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
+from rest_framework.utils.encoders import JSONEncoder
 
 
 def user_group(user_id):
@@ -17,6 +20,8 @@ def user_group(user_id):
 def send_to_users(user_ids, event_type, data):
     """Deliver an event to every socket of the given users (after commit)."""
     user_ids = [str(u) for u in user_ids]
+    # Redis carries only plain values: ids and times inside `data` become text, as in the REST answers.
+    data = json.loads(json.dumps(data, cls=JSONEncoder))
 
     def _send():
         layer = get_channel_layer()
