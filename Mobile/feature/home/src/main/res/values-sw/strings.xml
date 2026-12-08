@@ -1,0 +1,6 @@
+<resources>
+    <string name="create_post">Andika chapisho</string>
+    <string name="empty_title">Habari zako zinaanzia hapa</string>
+    <string name="empty_body">Fuata watu uone machapisho yao, au shiriki chapisho lako la kwanza.</string>
+    <string name="find_people">Tafuta watu</string>
+</resources>
