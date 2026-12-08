@@ -28,6 +28,7 @@ include(":core:data")
 include(":core:ui")
 
 include(":feature:auth")
+include(":feature:chat")
 include(":feature:create")
 include(":feature:explore")
 include(":feature:home")
