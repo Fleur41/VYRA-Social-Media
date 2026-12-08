@@ -4,7 +4,7 @@ from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 
-from .models import PostMedia
+from .models import Post, PostMedia
 
 
 @shared_task
@@ -42,9 +42,7 @@ def process_video(self, media_id):
             ext = "." + media.file.name.rsplit(".", 1)[-1]
             with video.local_copy(media.file, suffix=ext) as path:
                 info = video.probe(path)
-                max_seconds = settings.MAX_VIDEO_SECONDS
-                if info.duration > max_seconds:
-                    raise video.VideoProcessingError(f"Video is longer than {max_seconds} seconds.")
+                _check_length(media, info.duration)
                 main_side, extra_sides = video.rendition_sizes(info.width, info.height)
                 main = video.transcode(path, f"{tmp}/main.mp4", main_side)
             out = video.probe(main)
@@ -53,6 +51,7 @@ def process_video(self, media_id):
             for side in extra_sides:
                 path = video.transcode(main, f"{tmp}/{side}.mp4", side)
                 extras.append((f"{side}p", path, video.probe(path)))
+            _check_length(media, info.duration)  # it may have become a reel meanwhile
             _store_processed(media, main, out, thumb, extras)
     except video.VideoProcessingError as exc:
         media.processing_status = PostMedia.ProcessingStatus.FAILED
@@ -61,6 +60,16 @@ def process_video(self, media_id):
         logger.info("video_processing_failed media=%s reason=%s", media_id, exc)
         return "failed"
     return "ready"
+
+
+def _check_length(media, seconds):
+    """A reel can be created before its video was measured, so its shorter limit is checked here too."""
+    from .video import VideoProcessingError
+
+    is_reel = Post.objects.filter(media=media, kind=Post.Kind.REEL).exists()
+    max_seconds = settings.MAX_REEL_SECONDS if is_reel else settings.MAX_VIDEO_SECONDS
+    if seconds > max_seconds:
+        raise VideoProcessingError(f"Video is longer than {max_seconds} seconds.")
 
 
 def _store_processed(media, main, info, thumb, extras):
@@ -85,7 +94,21 @@ def _store_processed(media, main, info, thumb, extras):
     media.processing_status = PostMedia.ProcessingStatus.READY
     media.processing_error = ""
     with transaction.atomic():
-        media.save()
+        # Only what was measured here: the post, position and description may have been set meanwhile.
+        media.save(
+            update_fields=[
+                "file",
+                "duration_seconds",
+                "width",
+                "height",
+                "has_audio",
+                "thumbnail",
+                "phash",
+                "processing_status",
+                "processing_error",
+                "updated_at",
+            ]
+        )
         for old in media.renditions.all():  # a retried task starts clean
             old.delete()
         for label, path, rinfo in extras:

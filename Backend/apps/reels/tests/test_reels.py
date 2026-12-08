@@ -102,3 +102,46 @@ def test_regular_post_is_not_a_reel(make_user, client_for, create_post):
     user = make_user()
     post = create_post(user)
     assert client_for(user).get(f"/api/v1/reels/{post['id']}/").status_code == 404
+
+
+@pytest.fixture
+def reel_during_processing(client_for, video_file, monkeypatch):
+    """Creates the reel after the worker has read the upload but before it has saved the result."""
+    from apps.posts import video
+    from apps.posts.tasks import process_video
+
+    def _make(user):
+        client = client_for(user)
+        media = client.post("/api/v1/media/", {"file": video_file(seconds=2)}, format="multipart").json()
+        reels, transcode = [], video.transcode
+
+        def transcode_slowly(*args, **kwargs):
+            if not reels:
+                reels.append(client.post("/api/v1/reels/create/", {"media_id": media["id"]}).json())
+            return transcode(*args, **kwargs)
+
+        monkeypatch.setattr(video, "transcode", transcode_slowly)
+        process_video(media["id"])
+        return client.get(f"/api/v1/reels/{reels[0]['id']}/").json()
+
+    return _make
+
+
+def test_reel_created_while_its_video_is_processed_keeps_it(make_user, reel_during_processing):
+    reel = reel_during_processing(make_user())
+    assert [m["processing_status"] for m in reel["media"]] == ["ready"]
+
+
+def test_reel_created_while_its_video_is_processed_keeps_the_limit(make_user, reel_during_processing, settings):
+    settings.MAX_REEL_SECONDS = 1
+    reel = reel_during_processing(make_user())
+    assert reel["media"][0]["processing_status"] == "failed"
+    assert "1 seconds" in reel["media"][0]["processing_error"]
+
+
+def test_reels_say_whether_you_follow_the_author(make_user, client_for, make_reel):
+    make_reel(make_user("creator"))
+    client = client_for(make_user("fan"))
+    assert client.get("/api/v1/reels/").json()["results"][0]["viewer_follows_author"] is False
+    client.post("/api/v1/users/creator/follow/")
+    assert client.get("/api/v1/reels/").json()["results"][0]["viewer_follows_author"] is True
