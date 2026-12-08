@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import com.vyra.core.common.AppError
 
 /** The logo is decorative: the name next to it is what a screen reader says. */
@@ -150,6 +152,30 @@ fun VyraTextField(
     )
 }
 
+/**
+ * An image from VYRA. Links to private media are signed and change, so the cache ignores the
+ * signature: otherwise every refresh would download the same photo again.
+ */
+@Composable
+fun RemoteImage(
+    url: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    val key = url?.substringBefore('?')
+    AsyncImage(
+        model = ImageRequest.Builder(LocalPlatformContext.current)
+            .data(url)
+            .memoryCacheKey(key)
+            .diskCacheKey(key)
+            .build(),
+        contentDescription = contentDescription,
+        contentScale = contentScale,
+        modifier = modifier,
+    )
+}
+
 /** A profile photo, or the first letter of the name while there isn't one. */
 @Composable
 fun Avatar(url: String?, name: String, size: Dp, modifier: Modifier = Modifier) {
@@ -168,7 +194,7 @@ fun Avatar(url: String?, name: String, size: Dp, modifier: Modifier = Modifier) 
             fontSize = (size.value * 0.4f).sp,
         )
         if (url != null) {
-            AsyncImage(url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            RemoteImage(url, contentDescription = null, Modifier.fillMaxSize())
         }
     }
 }

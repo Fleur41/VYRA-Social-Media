@@ -1,0 +1,24 @@
+<resources>
+    <string name="like">Penda</string>
+    <string name="unlike">Acha kupenda</string>
+    <string name="comments">Maoni</string>
+    <string name="save">Hifadhi</string>
+    <string name="unsave">Ondoa kwenye zilizohifadhiwa</string>
+    <string name="more_options">Chaguo zaidi</string>
+    <string name="not_interested">Sipendezwi</string>
+    <string name="delete_post">Futa chapisho</string>
+    <string name="delete_post_question">Ufute chapisho hili?</string>
+    <string name="delete_post_body">Hatua hii haiwezi kutenduliwa.</string>
+    <string name="delete">Futa</string>
+    <string name="cancel">Ghairi</string>
+    <string name="reposted">Imechapishwa tena</string>
+    <string name="just_now">Sasa hivi</string>
+    <string name="edited">Imehaririwa</string>
+    <string name="liked_by_one">Imependwa na %1$s</string>
+    <plurals name="liked_by_others">
+        <item quantity="one">Imependwa na %1$s na mwingine %2$s</item>
+        <item quantity="other">Imependwa na %1$s na wengine %2$s</item>
+    </plurals>
+    <string name="photo_position">Picha %1$d kati ya %2$d</string>
+    <string name="video_not_ready">Kucheza video bado hakuko tayari</string>
+</resources>

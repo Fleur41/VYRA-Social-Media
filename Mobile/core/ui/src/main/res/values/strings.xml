@@ -1,0 +1,25 @@
+<resources>
+    <string name="like">Like</string>
+    <string name="unlike">Unlike</string>
+    <string name="comments">Comments</string>
+    <string name="save">Save</string>
+    <string name="unsave">Remove from saved</string>
+    <string name="more_options">More options</string>
+    <string name="not_interested">Not interested</string>
+    <string name="delete_post">Delete post</string>
+    <string name="delete_post_question">Delete this post?</string>
+    <string name="delete_post_body">This can\'t be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="reposted">Reposted</string>
+    <string name="just_now">Just now</string>
+    <string name="edited">Edited</string>
+    <string name="separator" translatable="false"> · </string>
+    <string name="liked_by_one">Liked by %1$s</string>
+    <plurals name="liked_by_others">
+        <item quantity="one">Liked by %1$s and %2$s other</item>
+        <item quantity="other">Liked by %1$s and %2$s others</item>
+    </plurals>
+    <string name="photo_position">Photo %1$d of %2$d</string>
+    <string name="video_not_ready">Video playback isn\'t ready yet</string>
+</resources>
