@@ -1,0 +1,60 @@
+<resources>
+    <string name="missions">Missions</string>
+    <string name="missions_failed">Missions didn\'t load</string>
+    <string name="mission_failed">This mission didn\'t load</string>
+    <plurals name="points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <string name="points_unknown">Your points</string>
+    <string name="points_note">Earned by finishing missions. They have no cash value.</string>
+    <string name="your_missions">Your missions</string>
+    <string name="suggested_for_you">Suggested for you</string>
+    <string name="suggested_personal">Picked from the interests you chose.</string>
+    <string name="suggested_popular">Popular to start with. Turn on personalization in AURI\'s settings for picks based on your interests.</string>
+    <string name="more_missions">More missions</string>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="category_create">Create</string>
+    <string name="category_learn">Learn</string>
+    <string name="category_language">Language</string>
+    <string name="category_community">Community</string>
+    <string name="category_career">Career</string>
+    <string name="status_active">In progress</string>
+    <string name="status_overdue">Taking longer than planned</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_cancelled">Stopped</string>
+    <plurals name="steps_done">
+        <item quantity="one">%1$d of %2$d step done</item>
+        <item quantity="other">%1$d of %2$d steps done</item>
+    </plurals>
+    <string name="count_of">%1$d of %2$d</string>
+    <string name="goal">Goal</string>
+    <string name="steps">Steps</string>
+    <string name="reward">Reward: %1$s badge and %2$s</string>
+    <string name="start_mission">Start mission</string>
+    <string name="continue_mission">Continue mission</string>
+    <string name="step_done">Done</string>
+    <string name="step_todo">Not done yet</string>
+    <string name="step_automatic">Ticks itself off when you do it in VYRA</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="reminders">Daily reminder</string>
+    <string name="reminders_body">A notification once a day while this mission is in progress.</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop_mission">Stop mission</string>
+    <string name="stop_mission_title">Stop this mission?</string>
+    <string name="stop_mission_body">It ends here. You can start it again later.</string>
+    <string name="keep_going">Keep going</string>
+    <string name="completed_title">Mission complete!</string>
+    <plurals name="completed_body">
+        <item quantity="one">You earned the %1$s badge and %2$d point.</item>
+        <item quantity="other">You earned the %1$s badge and %2$d points.</item>
+    </plurals>
+    <string name="card_title">AURI Missions</string>
+    <string name="card_body">Small challenges to grow your skills, with badges and points.</string>
+    <string name="card_start">Find a mission</string>
+</resources>

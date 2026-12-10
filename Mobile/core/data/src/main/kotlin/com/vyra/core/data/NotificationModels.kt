@@ -33,19 +33,22 @@ enum class NotificationKind(val verb: String) {
     }
 }
 
-/** A screen that a notification opens. */
+/** A screen that a notification, or a draft AURI prepared, opens. */
 sealed interface Destination {
     data class Chat(val id: String) : Destination
     data class Post(val id: String) : Destination
     data class Person(val username: String) : Destination
     data object FollowRequests : Destination
     data object Notifications : Destination
+    data class Mission(val enrollmentId: String) : Destination
+    data object Missions : Destination
 
     companion object {
         /** `null` if the app has no screen for it yet. */
         fun of(kind: NotificationKind?, actor: String?, postId: String?, chatId: String? = null): Destination? = when (kind) {
             NotificationKind.MESSAGE, NotificationKind.MESSAGE_REQUEST -> chatId?.let(::Chat)
             NotificationKind.FOLLOW_REQUEST -> FollowRequests
+            NotificationKind.MISSION_COMPLETED -> Missions
             NotificationKind.FOLLOW, NotificationKind.FOLLOW_ACCEPTED, NotificationKind.STORY_REACTION,
             NotificationKind.LIVE_STARTED,
             -> actor?.let(::Person)

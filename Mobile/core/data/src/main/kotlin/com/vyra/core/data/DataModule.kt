@@ -28,6 +28,10 @@ internal interface DataModule {
 
     @Binds fun push(repository: DefaultPushRepository): PushRepository
 
+    @Binds fun auri(repository: DefaultAuriRepository): AuriRepository
+
+    @Binds fun missions(repository: DefaultMissionRepository): MissionRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader

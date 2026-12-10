@@ -61,10 +61,10 @@ import com.vyra.core.data.Destination
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
 import com.vyra.core.data.ReportTarget
-import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.push.OpenedNotification
+import com.vyra.feature.auri.AuriScreen
 import com.vyra.feature.chat.ChatRequestsScreen
 import com.vyra.feature.chat.ChatRoute
 import com.vyra.feature.chat.ChatScreen
@@ -78,6 +78,13 @@ import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.SearchScreen
 import com.vyra.feature.home.HomeScreen
+import com.vyra.feature.missions.EnrollmentRoute
+import com.vyra.feature.missions.EnrollmentScreen
+import com.vyra.feature.missions.MissionCard
+import com.vyra.feature.missions.MissionRoute
+import com.vyra.feature.missions.MissionScreen
+import com.vyra.feature.missions.MissionsRoute
+import com.vyra.feature.missions.MissionsScreen
 import com.vyra.feature.notifications.NotificationPrompt
 import com.vyra.feature.notifications.NotificationsScreen
 import com.vyra.feature.notifications.openNotificationSettings
@@ -177,6 +184,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.Person -> onUser(destination.username)
                 Destination.FollowRequests -> onPeople(PeopleList.REQUESTS, "")
                 Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }
+                is Destination.Mission -> nav.navigate(EnrollmentRoute(destination.enrollmentId)) { launchSingleTop = true }
+                Destination.Missions -> nav.navigate(MissionsRoute) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -223,7 +232,32 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<SendPostRoute> { SendPostScreen(onBack) }
-            composable<AuriTab> { NotBuiltYet(R.string.tab_auri) }
+            composable<AuriTab> {
+                AuriScreen(
+                    onOpen = onDestination,
+                    onMissions = { onDestination(Destination.Missions) },
+                    missionCard = {
+                        MissionCard(onOpen = { id -> onDestination(id?.let(Destination::Mission) ?: Destination.Missions) })
+                    },
+                )
+            }
+            composable<MissionsRoute> {
+                MissionsScreen(
+                    onBack = onBack,
+                    onMission = { nav.navigate(MissionRoute(it)) { launchSingleTop = true } },
+                    onEnrollment = { onDestination(Destination.Mission(it)) },
+                )
+            }
+            composable<MissionRoute> {
+                MissionScreen(
+                    onBack = onBack,
+                    // Back from the started mission leads to where the mission was found, not to starting it again.
+                    onStarted = { nav.navigate(EnrollmentRoute(it)) { popUpTo<MissionRoute> { inclusive = true } } },
+                )
+            }
+            composable<EnrollmentRoute> {
+                EnrollmentScreen(onBack = onBack, onMission = { nav.navigate(MissionRoute(it)) { launchSingleTop = true } })
+            }
             composable<SearchTab> { SearchScreen(onUser) }
             composable<ProfileTab> {
                 OwnProfileScreen(
@@ -354,12 +388,4 @@ private fun NavController.openTab(tab: Tab) = navigate(tab.route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
-}
-
-@Composable
-private fun NotBuiltYet(@StringRes name: Int) {
-    ScreenMessage(
-        title = stringResource(R.string.not_built_title, stringResource(name)),
-        body = stringResource(R.string.not_built_body),
-    )
 }

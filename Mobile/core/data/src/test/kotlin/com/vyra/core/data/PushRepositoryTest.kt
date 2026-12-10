@@ -179,6 +179,6 @@ class PushRepositoryTest {
         assertEquals(Destination.Person("ben"), of(NotificationKind.FOLLOW))
         assertEquals(Destination.FollowRequests, of(NotificationKind.FOLLOW_REQUEST))
         assertEquals(Destination.Post("p1"), of(NotificationKind.LIKE))
-        assertEquals(null, Destination.of(NotificationKind.MISSION_COMPLETED, null, null))
+        assertEquals(Destination.Missions, Destination.of(NotificationKind.MISSION_COMPLETED, null, null))
     }
 }

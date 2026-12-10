@@ -1,0 +1,60 @@
+<resources>
+    <string name="missions">Misheni</string>
+    <string name="missions_failed">Misheni hazikupakia</string>
+    <string name="mission_failed">Misheni hii haikupakia</string>
+    <plurals name="points">
+        <item quantity="one">pointi %d</item>
+        <item quantity="other">pointi %d</item>
+    </plurals>
+    <string name="points_unknown">Pointi zako</string>
+    <string name="points_note">Unazipata kwa kumaliza misheni. Hazina thamani ya pesa.</string>
+    <string name="your_missions">Misheni zako</string>
+    <string name="suggested_for_you">Zimependekezwa kwako</string>
+    <string name="suggested_personal">Zimechaguliwa kutokana na mambo unayopenda uliyochagua.</string>
+    <string name="suggested_popular">Maarufu kwa kuanzia. Washa ubinafsishaji kwenye mipangilio ya AURI upate chaguo kulingana na mambo unayopenda.</string>
+    <string name="more_missions">Misheni zaidi</string>
+    <plurals name="days">
+        <item quantity="one">siku %d</item>
+        <item quantity="other">siku %d</item>
+    </plurals>
+    <string name="category_create">Unda</string>
+    <string name="category_learn">Jifunze</string>
+    <string name="category_language">Lugha</string>
+    <string name="category_community">Jumuiya</string>
+    <string name="category_career">Kazi</string>
+    <string name="status_active">Inaendelea</string>
+    <string name="status_overdue">Inachukua muda zaidi ya ilivyopangwa</string>
+    <string name="status_paused">Imesitishwa</string>
+    <string name="status_completed">Imekamilika</string>
+    <string name="status_cancelled">Imesimamishwa</string>
+    <plurals name="steps_done">
+        <item quantity="one">Hatua %1$d kati ya %2$d imekamilika</item>
+        <item quantity="other">Hatua %1$d kati ya %2$d zimekamilika</item>
+    </plurals>
+    <string name="count_of">%1$d kati ya %2$d</string>
+    <string name="goal">Lengo</string>
+    <string name="steps">Hatua</string>
+    <string name="reward">Zawadi: beji ya %1$s na %2$s</string>
+    <string name="start_mission">Anza misheni</string>
+    <string name="continue_mission">Endelea na misheni</string>
+    <string name="step_done">Imekamilika</string>
+    <string name="step_todo">Bado haijakamilika</string>
+    <string name="step_automatic">Inajikamilisha unapoifanya kwenye VYRA</string>
+    <string name="mark_done">Weka kuwa imekamilika</string>
+    <string name="reminders">Kikumbusho cha kila siku</string>
+    <string name="reminders_body">Arifa moja kwa siku wakati misheni hii inaendelea.</string>
+    <string name="pause">Sitisha</string>
+    <string name="resume">Endelea</string>
+    <string name="stop_mission">Simamisha misheni</string>
+    <string name="stop_mission_title">Simamisha misheni hii?</string>
+    <string name="stop_mission_body">Itaishia hapa. Unaweza kuianza tena baadaye.</string>
+    <string name="keep_going">Endelea</string>
+    <string name="completed_title">Misheni imekamilika!</string>
+    <plurals name="completed_body">
+        <item quantity="one">Umepata beji ya %1$s na pointi %2$d.</item>
+        <item quantity="other">Umepata beji ya %1$s na pointi %2$d.</item>
+    </plurals>
+    <string name="card_title">Misheni za AURI</string>
+    <string name="card_body">Changamoto ndogo za kukuza ujuzi wako, zenye beji na pointi.</string>
+    <string name="card_start">Tafuta misheni</string>
+</resources>

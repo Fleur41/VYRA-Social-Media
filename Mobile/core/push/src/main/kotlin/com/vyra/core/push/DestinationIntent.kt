@@ -17,6 +17,8 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.Person -> "person" to it.username
         Destination.FollowRequests -> "requests" to ""
         Destination.Notifications -> "notifications" to ""
+        is Destination.Mission -> "mission" to it.enrollmentId
+        Destination.Missions -> "missions" to ""
     }
     return putExtra(SCREEN, screen).putExtra(TARGET, target).putExtra(NOTIFICATION, opened.id)
 }
@@ -31,6 +33,8 @@ fun Intent.openedNotification(): OpenedNotification? {
         "person" -> target.takeIf(USERNAME::matches)?.let(Destination::Person)
         "requests" -> Destination.FollowRequests
         "notifications" -> Destination.Notifications
+        "mission" -> target.takeIf(ID::matches)?.let(Destination::Mission)
+        "missions" -> Destination.Missions
         else -> null
     }
     return destination?.let { OpenedNotification(it, getStringExtra(NOTIFICATION)?.takeIf(ID::matches)) }
