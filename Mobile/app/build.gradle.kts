@@ -22,8 +22,22 @@ android {
 
     defaultConfig {
         applicationId = "com.vyra.app"
-        versionCode = 1
+        // Each upload to Play needs a higher code: pass -Pvyra.versionCode=<n>.
+        versionCode = setting("vyra.versionCode", "1").toInt()
         versionName = "0.1.0"
+    }
+
+    // The upload key for Play. Its file and passwords come from outside the repository, for example
+    // ~/.gradle/gradle.properties or ORG_GRADLE_PROJECT_vyra.upload* variables; without them,
+    // release builds are unsigned. Play re-signs the app with its own key (Play App Signing).
+    val upload = setting("vyra.uploadStoreFile", "")
+    if (upload.isNotEmpty()) {
+        signingConfigs.create("upload") {
+            storeFile = file(upload)
+            storePassword = setting("vyra.uploadStorePassword", "")
+            keyAlias = setting("vyra.uploadKeyAlias", "upload")
+            keyPassword = setting("vyra.uploadKeyPassword", "")
+        }
     }
 
     buildFeatures {
@@ -70,6 +84,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
 
@@ -122,4 +137,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.serialization.json)
     implementation(libs.coil.compose)
+
+    // Debug builds only: reports objects kept after their screen is gone.
+    debugImplementation(libs.leakcanary)
 }

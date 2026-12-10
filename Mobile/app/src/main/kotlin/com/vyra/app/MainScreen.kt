@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -174,6 +176,7 @@ private enum class Tab(val route: Any, @StringRes val label: Int, val icon: Imag
 @Composable
 fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveViewModel = hiltViewModel()) {
     val nav = rememberNavController()
+    WatchClosedScreens(nav)
     val unread by live.unreadChats.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // New messages arrive on every screen, but only while the app is visible.
@@ -526,6 +529,8 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?, unread: Int) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall,
+                        // With large text, a long label shrinks to fit rather than being cut off.
+                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize),
                     )
                 },
             )
