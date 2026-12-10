@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities from step 8
+- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities and opportunities from step 8
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -183,10 +183,18 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Notifications open the right place: an approved request opens the community, a request to join opens the requests, a comment opens the post. AURI's "join a community" drafts open the community once done
 - Backend: pushes about a community also carry its address (`community_slug`), since the app opens communities by address
 - Checked on an emulator (Android 17) against the local backend with two accounts: discovering, joining a public community, asking to join a private one and being approved (the notification opened it), posting, commenting, creating a private community, approving a request, pinning, removing with a reason (in the mod log) and reporting a post. Found and fixed: counts didn't update after coming back from a post; the "New post" button and community letters were unlabelled or read out for TalkBack. Once, Home showed blank after the app went back to its first screen by itself; it didn't happen again
-- Still to do in step 8: opportunities, live, and settings (devices, legal, report a problem)
+
+### 🔨 Step 8, part 2: opportunities (2026-12-10)
+- Opportunities, from a new entry in Search: open listings with search and a filter by kind (collaboration, project, learning, event, creator partnership, volunteering; no jobs), the ones you saved, and your own in every state
+- A listing: when (in its own time zone, named when it isn't the phone's), the deadline, where, paid or not, accessibility notes, the link's real domain before opening it, who posted it (verified, on VYRA since when, in which community) and VYRA's safety notice
+- Save, with a reminder before it starts or closes; "I'm interested" with a note only the organizer reads, and taking it back; reporting a listing
+- New listings: kind, title, description, remote, in person or hybrid (a city, never an address), start date and time, deadline, paid, link (https only) and accessibility notes, checked before sending. Times are set in the organizer's time zone. One that looks like a scam says it's waiting for review
+- Organizers see who is interested and their notes, and close, reopen or delete a listing. "Interested in your listing" notifications open it, and so do AURI's drafts once confirmed
+- Checked on an emulator (Android 17) against the local backend with two accounts: filtering, saving with a reminder, answering with a note, creating a learning event with the date and time pickers (stored in the right time zone), seeing the answer, closing and reopening, the notification, and a scam-like listing held for review. Found and fixed: "Posted Just now" read wrongly
+- Still to do in step 8: live, and settings (devices, legal, report a problem)
 
 ### Known limitations
-- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. AURI's caption, ideas and alt-text tools aren't in the app yet
+- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. AURI's caption, ideas and alt-text tools aren't in the app yet
 - AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
 - Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push
