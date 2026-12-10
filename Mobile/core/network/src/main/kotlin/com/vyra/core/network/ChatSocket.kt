@@ -8,6 +8,8 @@ import com.vyra.core.common.AppConfig
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import okhttp3.OkHttpClient
@@ -55,12 +57,42 @@ sealed interface ChatEvent {
     ) : ChatEvent
 }
 
+/** What happens in a live, for the host and everyone watching. */
+sealed interface LiveEvent {
+    val sessionId: String
+
+    /** Started, ended, or chat turned on or off. */
+    data class Updated(val session: LiveSessionDto) : LiveEvent {
+        override val sessionId get() = session.id
+    }
+
+    data class Comment(val comment: LiveCommentDto) : LiveEvent {
+        override val sessionId get() = comment.sessionId
+    }
+
+    @JsonClass(generateAdapter = true)
+    data class CommentRemoved(
+        @Json(name = "session_id") override val sessionId: String,
+        @Json(name = "comment_id") val commentId: String,
+    ) : LiveEvent
+
+    /** The host removed this person. */
+    @JsonClass(generateAdapter = true)
+    data class Removed(@Json(name = "session_id") override val sessionId: String) : LiveEvent
+}
+
 /** The connection ended. With [refused], the server didn't accept the token, which has usually expired. */
 class ConnectionLost(val refused: Boolean, cause: Throwable? = null) : IOException(cause)
 
 interface ChatSocket {
     /** Connects while collected. Never ends by itself: it fails with [ConnectionLost]. */
     fun events(): Flow<ChatEvent>
+
+    /**
+     * Live events from the same connection, while [events] is being collected (the app keeps
+     * it open while visible). Nothing is replayed.
+     */
+    val liveEvents: Flow<LiveEvent>
 
     /** Only told to the others if connected: nobody needs to know it later. */
     fun sendTyping(conversationId: String, isTyping: Boolean)
@@ -95,6 +127,14 @@ internal class OkHttpChatSocket(
     private val read = moshi.adapter(ChatEvent.Read::class.java)
     private val typed = moshi.adapter(ChatEvent.Typing::class.java)
 
+    private val sessions = moshi.adapter(LiveSessionDto::class.java)
+    private val liveComments = moshi.adapter(LiveCommentDto::class.java)
+    private val commentRemoved = moshi.adapter(LiveEvent.CommentRemoved::class.java)
+    private val removed = moshi.adapter(LiveEvent.Removed::class.java)
+    private val live = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 64)
+
+    override val liveEvents: Flow<LiveEvent> = live.asSharedFlow()
+
     @Volatile private var open: WebSocket? = null
 
     override fun events(): Flow<ChatEvent> = callbackFlow {
@@ -107,7 +147,7 @@ internal class OkHttpChatSocket(
             request,
             object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
-                    parse(text)?.let(::trySend)
+                    parse(text)?.let(::trySend) ?: parseLive(text)?.let(live::tryEmit)
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -142,6 +182,22 @@ internal class OkHttpChatSocket(
             "message.reactions" -> reactions.fromJsonValue(event.data)
             "conversation.read" -> read.fromJsonValue(event.data)
             "typing" -> typed.fromJsonValue(event.data)
+            else -> null
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: JsonDataException) {
+        null
+    }
+
+    /** `null` unless it's a live event this version knows. */
+    internal fun parseLive(text: String): LiveEvent? = try {
+        val event = envelopes.fromJson(text)
+        when (event?.type) {
+            "live.updated" -> sessions.fromJsonValue(event.data)?.let(LiveEvent::Updated)
+            "live.comment" -> liveComments.fromJsonValue(event.data)?.let(LiveEvent::Comment)
+            "live.comment_removed" -> commentRemoved.fromJsonValue(event.data)
+            "live.removed" -> removed.fromJsonValue(event.data)
             else -> null
         }
     } catch (_: IOException) {

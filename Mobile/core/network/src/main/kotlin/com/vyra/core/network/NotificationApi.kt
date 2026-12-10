@@ -21,6 +21,7 @@ data class NotificationDto(
     @Json(name = "community_slug") val communitySlug: String?,
     @Json(name = "community_post_id") val communityPostId: String?,
     @Json(name = "opportunity_id") val opportunityId: String?,
+    @Json(name = "live_session_id") val liveSessionId: String? = null,
     @Json(name = "mission_title") val missionTitle: String?,
     @Json(name = "is_read") val isRead: Boolean,
     @Json(name = "created_at") val createdAt: String,

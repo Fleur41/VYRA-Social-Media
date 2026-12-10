@@ -97,6 +97,24 @@ class ChatSocketTest {
         )
     }
 
+    @Test fun `live events are told apart from chat events`() {
+        val comment = """{"type":"live.comment","data":{"id":"c9","session_id":"s1","author":{"id":"u1","username":"amina","display_name":"Amina","avatar_url":"/media/a.jpg","is_verified":false},"body":"Hi!","created_at":"2026-12-10T09:00:00Z"}}"""
+        assertNull(socket.parse(comment))
+        val parsed = socket.parseLive(comment) as LiveEvent.Comment
+        assertEquals("s1", parsed.sessionId)
+        assertEquals("Hi!", parsed.comment.body)
+        assertEquals(
+            LiveEvent.Removed("s1"),
+            socket.parseLive("""{"type":"live.removed","data":{"session_id":"s1"}}"""),
+        )
+        assertEquals(
+            LiveEvent.CommentRemoved("s1", "c9"),
+            socket.parseLive("""{"type":"live.comment_removed","data":{"session_id":"s1","comment_id":"c9"}}"""),
+        )
+        assertNull(socket.parseLive("""{"type":"typing","data":{"conversation_id":"c1","user_id":"u1","is_typing":true}}"""))
+        assertNull(socket.parseLive("""{"type":"live.updated","data":{"id":"s1"}}"""))
+    }
+
     @Test fun `media elsewhere never gets the token`() {
         val client = OkHttpClient().forMedia(server.url("/").toString(), bearer, refresh)
         fun get(url: String) = client.newCall(Request.Builder().url(url).build()).execute().use { it.code }

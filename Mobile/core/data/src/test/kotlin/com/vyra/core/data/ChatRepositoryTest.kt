@@ -11,6 +11,7 @@ import com.vyra.core.network.AttachmentDto
 import com.vyra.core.network.ChatApi
 import com.vyra.core.network.ChatEvent
 import com.vyra.core.network.ChatSocket
+import com.vyra.core.network.LiveEvent
 import com.vyra.core.network.ConnectionLost
 import com.vyra.core.network.ConversationDto
 import com.vyra.core.network.MemberDto
@@ -28,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -111,6 +113,7 @@ private class FakeSocket : ChatSocket {
         connection = Channel(Channel.UNLIMITED)
         for (event in connection) emit(event)
     }
+    override val liveEvents: Flow<LiveEvent> = emptyFlow()
     override fun sendTyping(conversationId: String, isTyping: Boolean) = Unit
 }
 
