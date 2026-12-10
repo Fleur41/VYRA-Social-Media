@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -86,6 +87,7 @@ fun SearchScreen(
     onUser: (String) -> Unit,
     onCommunities: () -> Unit,
     onOpportunities: () -> Unit,
+    onLives: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel()) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
@@ -123,6 +125,14 @@ fun SearchScreen(
                         supportingContent = { Text(stringResource(R.string.browse_communities_hint)) },
                         leadingContent = { Icon(Icons.Outlined.Groups, contentDescription = null) },
                         modifier = Modifier.clickable(onClick = onCommunities),
+                    )
+                }
+                item(key = "lives") {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.browse_lives)) },
+                        supportingContent = { Text(stringResource(R.string.browse_lives_hint)) },
+                        leadingContent = { Icon(Icons.Outlined.Videocam, contentDescription = null) },
+                        modifier = Modifier.clickable(onClick = onLives),
                     )
                 }
                 item(key = "opportunities") {

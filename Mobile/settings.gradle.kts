@@ -12,6 +12,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // LiveKit's audio routing library is only published there; nothing else may come from it.
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeGroup("com.github.davidliu") }
+        }
     }
 }
 
@@ -37,6 +42,7 @@ include(":feature:explore")
 include(":feature:home")
 include(":feature:missions")
 include(":feature:notifications")
+include(":feature:live")
 include(":feature:opportunities")
 include(":feature:posts")
 include(":feature:profile")

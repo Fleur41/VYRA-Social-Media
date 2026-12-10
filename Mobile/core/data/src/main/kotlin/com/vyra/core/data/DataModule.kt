@@ -38,6 +38,8 @@ internal interface DataModule {
 
     @Binds fun settings(repository: DefaultSettingsRepository): SettingsRepository
 
+    @Binds fun lives(repository: DefaultLiveRepository): LiveRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader

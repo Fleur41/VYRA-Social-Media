@@ -56,6 +56,7 @@ internal class AndroidNotificationTray @Inject constructor(
             community = push["community_slug"],
             communityPostId = push["community_post_id"],
             opportunityId = push["opportunity_id"],
+            liveId = push["live_session_id"],
         )
             ?: Destination.DataExport.takeIf { exportReady }
             ?: Destination.Notifications

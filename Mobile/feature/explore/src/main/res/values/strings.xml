@@ -8,4 +8,6 @@
     <string name="browse_communities_hint">Groups around a topic, a place or a craft</string>
     <string name="browse_opportunities">Opportunities</string>
     <string name="browse_opportunities_hint">Collaborations, events, learning and volunteering</string>
+    <string name="browse_lives">Live</string>
+    <string name="browse_lives_hint">Watch people live now, or go live yourself</string>
 </resources>

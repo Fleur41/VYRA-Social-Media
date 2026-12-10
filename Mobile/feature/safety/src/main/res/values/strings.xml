@@ -26,4 +26,5 @@
     <string name="block_body">You won\'t see each other\'s posts, and they can\'t contact you. They aren\'t told.</string>
     <string name="blocked">@%1$s is blocked.</string>
     <string name="report_done">Done</string>
+    <string name="report_live_why">Why are you reporting this live?</string>
 </resources>

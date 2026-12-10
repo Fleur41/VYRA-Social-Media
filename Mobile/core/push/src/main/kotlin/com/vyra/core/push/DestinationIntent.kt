@@ -24,6 +24,7 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.JoinRequests -> "join_requests" to it.slug
         is Destination.Opportunity -> "opportunity" to it.id
         Destination.DataExport -> "data_export" to ""
+        is Destination.Live -> "live" to it.id
     }
     return putExtra(SCREEN, screen).putExtra(TARGET, target).putExtra(NOTIFICATION, opened.id)
 }
@@ -45,6 +46,7 @@ fun Intent.openedNotification(): OpenedNotification? {
         "join_requests" -> target.takeIf(SLUG::matches)?.let(Destination::JoinRequests)
         "opportunity" -> target.takeIf(ID::matches)?.let(Destination::Opportunity)
         "data_export" -> Destination.DataExport
+        "live" -> target.takeIf(ID::matches)?.let(Destination::Live)
         else -> null
     }
     return destination?.let { OpenedNotification(it, getStringExtra(NOTIFICATION)?.takeIf(ID::matches)) }

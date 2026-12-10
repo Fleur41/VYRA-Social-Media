@@ -88,6 +88,14 @@ import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.SearchScreen
 import com.vyra.feature.home.HomeScreen
+import com.vyra.feature.live.GoLiveRoute
+import com.vyra.feature.live.GoLiveScreen
+import com.vyra.feature.live.LiveRoomScreen
+import com.vyra.feature.live.LiveRoute
+import com.vyra.feature.live.LiveViewersRoute
+import com.vyra.feature.live.LiveViewersScreen
+import com.vyra.feature.live.LivesRoute
+import com.vyra.feature.live.LivesScreen
 import com.vyra.feature.missions.EnrollmentRoute
 import com.vyra.feature.missions.EnrollmentScreen
 import com.vyra.feature.missions.MissionCard
@@ -180,7 +188,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
-            !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<ReportProblemRoute>()
+            !screen.hasRoute<DataExportRoute>() &&
+            !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -230,6 +239,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
                 is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
                 Destination.DataExport -> nav.navigate(DataExportRoute) { launchSingleTop = true }
+                is Destination.Live -> nav.navigate(LiveRoute(destination.id)) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -307,8 +317,33 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onUser = onUser,
                     onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } },
                     onOpportunities = { nav.navigate(OpportunitiesRoute) { launchSingleTop = true } },
+                    onLives = { nav.navigate(LivesRoute) { launchSingleTop = true } },
                 )
             }
+            composable<LivesRoute> {
+                LivesScreen(
+                    onBack = onBack,
+                    onLive = { onDestination(Destination.Live(it)) },
+                    onGoLive = { nav.navigate(GoLiveRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<GoLiveRoute> {
+                GoLiveScreen(
+                    onBack = onBack,
+                    // Back from the live leads to the list, not to the form again.
+                    onCreated = { nav.navigate(LiveRoute(it)) { popUpTo<GoLiveRoute> { inclusive = true } } },
+                )
+            }
+            composable<LiveRoute> {
+                LiveRoomScreen(
+                    onBack = onBack,
+                    onUser = onUser,
+                    onViewers = { nav.navigate(LiveViewersRoute(it)) { launchSingleTop = true } },
+                    onReportLive = { onReport(ReportTarget.LIVE, it.id, it.host.username) },
+                    onReportComment = { onReport(ReportTarget.LIVE_COMMENT, it.id, it.author.username) },
+                )
+            }
+            composable<LiveViewersRoute> { LiveViewersScreen(onBack, onUser) }
             composable<OpportunitiesRoute> {
                 OpportunitiesScreen(
                     onBack = onBack,

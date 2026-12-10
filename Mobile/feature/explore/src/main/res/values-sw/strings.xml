@@ -8,4 +8,6 @@
     <string name="browse_communities_hint">Vikundi vya mada, mahali au ufundi</string>
     <string name="browse_opportunities">Fursa</string>
     <string name="browse_opportunities_hint">Ushirikiano, matukio, mafunzo na kujitolea</string>
+    <string name="browse_lives">Mubashara</string>
+    <string name="browse_lives_hint">Tazama watu walio mubashara sasa, au nenda mubashara mwenyewe</string>
 </resources>

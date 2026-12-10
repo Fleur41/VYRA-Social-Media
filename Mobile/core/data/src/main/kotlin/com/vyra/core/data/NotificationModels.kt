@@ -51,6 +51,9 @@ sealed interface Destination {
     /** A listing; its organizer also sees who is interested there. */
     data class Opportunity(val id: String) : Destination
 
+    /** A live; once it has ended, the screen says so. */
+    data class Live(val id: String) : Destination
+
     /** "Download your data", once a copy is ready. */
     data object DataExport : Destination
 
@@ -64,6 +67,7 @@ sealed interface Destination {
             community: String? = null,
             communityPostId: String? = null,
             opportunityId: String? = null,
+            liveId: String? = null,
         ): Destination? = when (kind) {
             NotificationKind.MESSAGE, NotificationKind.MESSAGE_REQUEST -> chatId?.let(::Chat)
             NotificationKind.FOLLOW_REQUEST -> FollowRequests
@@ -72,8 +76,8 @@ sealed interface Destination {
             NotificationKind.COMMUNITY_JOIN_APPROVED -> community?.let(::Community)
             NotificationKind.COMMUNITY_COMMENT -> communityPostId?.let(::CommunityPost) ?: community?.let(::Community)
             NotificationKind.OPPORTUNITY_RESPONSE -> opportunityId?.let(::Opportunity)
+            NotificationKind.LIVE_STARTED -> liveId?.let(::Live) ?: actor?.let(::Person)
             NotificationKind.FOLLOW, NotificationKind.FOLLOW_ACCEPTED, NotificationKind.STORY_REACTION,
-            NotificationKind.LIVE_STARTED,
             -> actor?.let(::Person)
             else -> postId?.let(::Post)
         }
@@ -109,6 +113,7 @@ internal fun NotificationDto.toNotification(): AppNotification {
             community = communitySlug,
             communityPostId = communityPostId,
             opportunityId = opportunityId,
+            liveId = liveSessionId,
         ),
         isRead = isRead,
         createdAt = instant(createdAt),

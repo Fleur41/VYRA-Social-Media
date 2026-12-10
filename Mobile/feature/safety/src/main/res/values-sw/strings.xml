@@ -26,4 +26,5 @@
     <string name="block_body">Hamtaona machapisho ya kila mmoja, na hataweza kuwasiliana nawe. Hataarifiwa.</string>
     <string name="blocked">@%1$s amezuiwa.</string>
     <string name="report_done">Sawa</string>
+    <string name="report_live_why">Kwa nini unaripoti mubashara huu?</string>
 </resources>
