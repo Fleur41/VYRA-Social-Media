@@ -10,6 +10,7 @@
         <item quantity="other">%1$d chats with new messages</item>
     </plurals>
     <string name="notifications">Notifications</string>
+    <string name="offline">You\'re offline. VYRA will update when you\'re back.</string>
     <plurals name="unread_notifications">
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>

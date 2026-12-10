@@ -52,6 +52,7 @@ import com.vyra.core.data.ChatList
 import com.vyra.core.data.MessageKind
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
+import com.vyra.core.designsystem.RetryWhenBackOnline
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VerifiedBadge
 import com.vyra.core.designsystem.VyraColors
@@ -153,7 +154,10 @@ private fun LazyListScope.chatRows(
     val error = state.error
     if (error != null && list.isLoaded) {
         // What's here from before stays on screen under the message.
-        item(key = "error") { ErrorMessage(error.text(), Modifier.padding(16.dp)) }
+        item(key = "error") {
+            RetryWhenBackOnline(onRetry)
+            ErrorMessage(error.text(), Modifier.padding(16.dp))
+        }
     }
     when {
         !list.isLoaded && error != null -> item(key = "failed") { RetryRow(error, onRetry) }

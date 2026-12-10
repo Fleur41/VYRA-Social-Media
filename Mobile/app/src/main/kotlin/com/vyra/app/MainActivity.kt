@@ -9,12 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyra.core.datastore.ThemeChoice
+import com.vyra.core.designsystem.LocalReconnects
 import com.vyra.core.designsystem.VyraTheme
+import com.vyra.core.network.NetworkMonitor
 import com.vyra.core.push.openedNotification
 import com.vyra.feature.auth.AuthLink
 import com.vyra.feature.auth.AuthLinkScreen
@@ -28,6 +31,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     @Inject lateinit var google: GoogleSignIn
+    @Inject lateinit var network: NetworkMonitor
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -39,6 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = viewModel.state.collectAsStateWithLifecycle().value ?: return@setContent
             val link by viewModel.link.collectAsStateWithLifecycle()
+            val online by network.online.collectAsStateWithLifecycle()
             val dark = when (state.theme) {
                 ThemeChoice.DARK -> true
                 ThemeChoice.LIGHT -> false
@@ -53,14 +58,18 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             VyraTheme(dark) {
-                val open = link
-                when {
-                    open != null -> AuthLinkScreen(open, onClose = viewModel::closeLink)
-                    state.signedIn -> {
-                        val opened by viewModel.opened.collectAsStateWithLifecycle()
-                        MainScreen(opened, viewModel::onOpened)
+                CompositionLocalProvider(LocalReconnects provides rememberReconnects(online)) {
+                    WithOfflineBar(online) {
+                        val open = link
+                        when {
+                            open != null -> AuthLinkScreen(open, onClose = viewModel::closeLink)
+                            state.signedIn -> {
+                                val opened by viewModel.opened.collectAsStateWithLifecycle()
+                                MainScreen(opened, viewModel::onOpened)
+                            }
+                            else -> AuthNavHost(google)
+                        }
                     }
-                    else -> AuthNavHost(google)
                 }
             }
         }

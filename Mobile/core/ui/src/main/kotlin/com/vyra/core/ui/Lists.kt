@@ -25,6 +25,7 @@ import com.vyra.core.common.AppException
 import com.vyra.core.data.User
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.ErrorMessage
+import com.vyra.core.designsystem.RetryWhenBackOnline
 import com.vyra.core.designsystem.text
 import com.vyra.core.designsystem.R as DesignR
 
@@ -64,6 +65,7 @@ fun RetryRow(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier
         modifier = modifier.fillMaxWidth().padding(16.dp),
     ) {
         ErrorMessage(error.text())
+        RetryWhenBackOnline(onRetry)
         TextButton(onClick = onRetry) { Text(stringResource(DesignR.string.retry)) }
     }
 }

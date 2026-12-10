@@ -16,6 +16,7 @@ import com.vyra.core.network.ConnectionLost
 import com.vyra.core.network.ConversationDto
 import com.vyra.core.network.MemberDto
 import com.vyra.core.network.MessageDto
+import com.vyra.core.network.NetworkMonitor
 import com.vyra.core.network.MessageReactionDto
 import com.vyra.core.network.NewChatDto
 import com.vyra.core.network.NewGroupDto
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -117,6 +119,10 @@ private class FakeSocket : ChatSocket {
     override fun sendTyping(conversationId: String, isTyping: Boolean) = Unit
 }
 
+private object Online : NetworkMonitor {
+    override val online = MutableStateFlow(true)
+}
+
 private object Me : AccountDao {
     private val account = AccountEntity("me", "me", "", true, "Me", null, false, "", "", "", false, 0, 0, 0)
     override fun observe(): Flow<AccountEntity?> = flowOf(account)
@@ -142,6 +148,7 @@ class ChatRepositoryTest {
         api, socket, ApiCaller(Moshi.Builder().build()), Me, Photos, Videos, FakeTray(),
         AppConfig("https://vyra.test/", "1", "", false),
         CoroutineScope(backgroundScope.coroutineContext + SupervisorJob()),
+        Online,
     )
 
     private suspend fun ChatRepository.texts(id: String = "c1") = thread(id).first().messages.map { it.text }

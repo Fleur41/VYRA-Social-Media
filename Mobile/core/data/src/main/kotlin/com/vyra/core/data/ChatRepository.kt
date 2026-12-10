@@ -12,6 +12,7 @@ import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.ConnectionLost
 import com.vyra.core.network.ConversationDto
 import com.vyra.core.network.MessageDto
+import com.vyra.core.network.NetworkMonitor
 import com.vyra.core.network.NewChatDto
 import com.vyra.core.network.NewGroupDto
 import com.vyra.core.network.NewMessageDto
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -38,6 +40,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -128,6 +131,7 @@ internal class DefaultChatRepository @Inject constructor(
     private val tray: NotificationTray,
     config: AppConfig,
     @AppScope appScope: CoroutineScope,
+    private val network: NetworkMonitor,
 ) : ChatRepository {
     private val mapper = ChatMapper(config.baseUrl)
     private val store = MutableStateFlow(ChatStore())
@@ -162,8 +166,9 @@ internal class DefaultChatRepository @Inject constructor(
             } catch (e: ConnectionLost) {
                 refused = e.refused
             }
-            delay(wait)
-            wait = (wait * 2).coerceAtMost(LONGEST_WAIT)
+            // Back online, it tries again at once instead of waiting.
+            val cameBack = withTimeoutOrNull(wait) { network.online.dropWhile { it }.first { it } } != null
+            wait = if (cameBack) FIRST_WAIT else (wait * 2).coerceAtMost(LONGEST_WAIT)
             // Any call gets a new token if the old one has expired.
             if (refused) refresh(ChatBox.INBOX)
         }

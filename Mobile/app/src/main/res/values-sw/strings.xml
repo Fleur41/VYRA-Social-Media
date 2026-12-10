@@ -9,6 +9,7 @@
         <item quantity="other">Gumzo %1$d zenye ujumbe mpya</item>
     </plurals>
     <string name="notifications">Arifa</string>
+    <string name="offline">Huna mtandao. VYRA itasasishwa ukirudi mtandaoni.</string>
     <plurals name="unread_notifications">
         <item quantity="one">%1$d mpya</item>
         <item quantity="other">%1$d mpya</item>

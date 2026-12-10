@@ -29,8 +29,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -231,6 +235,27 @@ fun ErrorMessage(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** How many times the phone has come back online. The app provides it; previews and tests stay at 0. */
+val LocalReconnects = compositionLocalOf { 0 }
+
+/**
+ * Calls [onRetry] when the phone comes back online, so a failed load doesn't wait for a tap. It
+ * also does on returning to a screen that was left before the phone was back, as the count it
+ * saw is saved with the screen.
+ */
+@Composable
+fun RetryWhenBackOnline(onRetry: () -> Unit) {
+    val reconnects = LocalReconnects.current
+    val retry by rememberUpdatedState(onRetry)
+    var seen by rememberSaveable { mutableIntStateOf(reconnects) }
+    LaunchedEffect(reconnects) {
+        if (reconnects != seen) {
+            seen = reconnects
+            retry()
+        }
+    }
+}
+
 /** A full-screen message: nothing here yet, or something failed and can be tried again. */
 @Composable
 fun ScreenMessage(title: String, body: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
@@ -247,7 +272,10 @@ fun ScreenMessage(title: String, body: String, modifier: Modifier = Modifier, on
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
-        if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        if (onRetry != null) {
+            RetryWhenBackOnline(onRetry)
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        }
     }
 }
 
