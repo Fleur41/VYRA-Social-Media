@@ -119,6 +119,7 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:missions"))
     implementation(project(":feature:notifications"))
+    implementation(project(":feature:onboarding"))
     implementation(project(":feature:live"))
     implementation(project(":feature:opportunities"))
     implementation(project(":feature:posts"))

@@ -1,0 +1,36 @@
+<resources>
+    <string name="interests_title">What are you into?</string>
+    <string name="interests_body">Pick a few topics. You can skip this.</string>
+    <string name="personalization">Suggest posts for me</string>
+    <string name="personalization_body">Uses your interests, likes, comments and saves to order Home and Reels. Off unless you turn it on. Your messages and AURI chats are never used.</string>
+    <string name="interests_need_personalization">Your interests are saved, but they only change what you see with suggestions turned on.</string>
+    <string name="interests_activity_only">Suggestions will use what you like, comment on and save.</string>
+    <string name="people_title">People to follow</string>
+    <string name="people_body">Their posts show up in Home.</string>
+    <string name="people_none">No suggestions yet. You can find people by name in Search.</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="done">Done</string>
+    <string name="not_now">Not now</string>
+    <string name="follow">Follow</string>
+    <string name="onboarding_following">Following</string>
+    <string name="requested">Requested</string>
+    <string name="interest_music">Music</string>
+    <string name="interest_football">Football</string>
+    <string name="interest_art">Art</string>
+    <string name="interest_fashion">Fashion</string>
+    <string name="interest_food">Food</string>
+    <string name="interest_travel">Travel</string>
+    <string name="interest_photography">Photography</string>
+    <string name="interest_tech">Tech</string>
+    <string name="interest_gaming">Gaming</string>
+    <string name="interest_dance">Dance</string>
+    <string name="interest_fitness">Fitness</string>
+    <string name="interest_comedy">Comedy</string>
+    <string name="interest_books">Books</string>
+    <string name="interest_film">Film</string>
+    <string name="interest_nature">Nature</string>
+    <string name="interest_business">Business</string>
+    <string name="interest_education">Education</string>
+    <string name="interest_beauty">Beauty</string>
+</resources>

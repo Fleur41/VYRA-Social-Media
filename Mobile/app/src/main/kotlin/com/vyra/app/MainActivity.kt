@@ -23,6 +23,7 @@ import com.vyra.feature.auth.AuthLink
 import com.vyra.feature.auth.AuthLinkScreen
 import com.vyra.feature.auth.AuthNavHost
 import com.vyra.feature.auth.GoogleSignIn
+import com.vyra.feature.onboarding.OnboardingGate
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
                         val open = link
                         when {
                             open != null -> AuthLinkScreen(open, onClose = viewModel::closeLink)
-                            state.signedIn -> {
+                            state.signedIn -> OnboardingGate {
                                 val opened by viewModel.opened.collectAsStateWithLifecycle()
                                 MainScreen(opened, viewModel::onOpened)
                             }
