@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities, opportunities and settings from step 8
+- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and step 8 (communities, opportunities, settings and live)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -201,10 +201,19 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Report a problem, with the kind, what happened, the app version and phone; your reports, with VYRA's replies
 - Settings now matches the paths the web deletion page gives (Settings → Account → Delete account, Download your data)
 - Checked on an emulator (Android 17) against the local backend: new terms (Back can't dismiss it, accepting is stored), devices and signing one out, a wrong then a right current password, a report and its reply, the data export from request to the ZIP in Downloads and from its notification, signing out everywhere and deleting a throwaway account. Found and fixed: the deletion text said messages are deleted (they stay in the other person's chat, as decided in ADR-046), and downloading went through Chrome, which stops at its first-run screen on a new phone
-- Still to do in step 8: live
+
+### ✅ Step 8, part 4: live (2026-12-10)
+- Live, from a new entry in Search: lives on air now and coming up, refreshed on coming back, and a "Go live" form (title, everyone or followers, chat on or off)
+- One screen for hosts and viewers: the video fills it (LiveKit's Android SDK 2.32.0, free and open source), with the host, a LIVE badge, how many are watching (checked every 15 seconds), the server's note that lives aren't recorded, and the chat over the video
+- Hosts: going on air only after allowing the camera and microphone, microphone on and off, front and back camera, chat on and off, who's watching (with removing someone), and ending, which Back asks about first. Backing out before going on air cancels the live
+- Viewers: watching without publishing, chatting, deleting their own messages, reporting the live or a message. Being removed, the live ending, the video stopping and reconnecting each show what happened
+- "@x is live now" notifications open the live
+- Checked on two emulators (Android 17) against a local LiveKit server with two accounts: going live with the emulated camera, watching from the notification, chat both ways, chat off and on, microphone and camera switch, leaving and the count dropping, removing a viewer, ending (host and viewer), backing out before going on air, and reporting a live. Found and fixed: the live list didn't refresh on coming back, and the end screen showed how many were still watching (usually 0) instead of the most at once
+- The app is larger: WebRTC's native libraries add about 14 MB on a typical phone (Play delivers only that phone's), and the all-in-one APK went from 4.4 to 59 MB
+- The local test ran with the `.env` lines in docs/OPERATIONS.md; they were taken out again afterwards, so live is off locally until they're added back
 
 ### Known limitations
-- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. Settings: no two-factor setup, security log, email change or other account settings (privacy, interests, language) in the app yet. AURI's caption, ideas and alt-text tools aren't in the app yet
+- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. Live: no planned (scheduled) or community lives from the app, the live keeps going only while the host's app is open (Android stops the camera in the background), and a host whose app is closed leaves the live on air until the server's time limit (4 hours), with no video. Settings: no two-factor setup, security log, email change or other account settings (privacy, interests, language) in the app yet. AURI's caption, ideas and alt-text tools aren't in the app yet
 - AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
 - Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push
