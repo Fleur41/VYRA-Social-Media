@@ -48,6 +48,9 @@ sealed interface Destination {
     /** A private community's requests to join, for its moderators. */
     data class JoinRequests(val slug: String) : Destination
 
+    /** A listing; its organizer also sees who is interested there. */
+    data class Opportunity(val id: String) : Destination
+
     companion object {
         /** `null` if the app has no screen for it yet. */
         fun of(
@@ -57,6 +60,7 @@ sealed interface Destination {
             chatId: String? = null,
             community: String? = null,
             communityPostId: String? = null,
+            opportunityId: String? = null,
         ): Destination? = when (kind) {
             NotificationKind.MESSAGE, NotificationKind.MESSAGE_REQUEST -> chatId?.let(::Chat)
             NotificationKind.FOLLOW_REQUEST -> FollowRequests
@@ -64,6 +68,7 @@ sealed interface Destination {
             NotificationKind.COMMUNITY_JOIN_REQUEST -> community?.let(::JoinRequests)
             NotificationKind.COMMUNITY_JOIN_APPROVED -> community?.let(::Community)
             NotificationKind.COMMUNITY_COMMENT -> communityPostId?.let(::CommunityPost) ?: community?.let(::Community)
+            NotificationKind.OPPORTUNITY_RESPONSE -> opportunityId?.let(::Opportunity)
             NotificationKind.FOLLOW, NotificationKind.FOLLOW_ACCEPTED, NotificationKind.STORY_REACTION,
             NotificationKind.LIVE_STARTED,
             -> actor?.let(::Person)
@@ -94,7 +99,14 @@ internal fun NotificationDto.toNotification(): AppNotification {
         actor = actor?.toUser(),
         community = communityName.orEmpty(),
         mission = missionTitle.orEmpty(),
-        destination = Destination.of(kind, actor?.username, postId, community = communitySlug, communityPostId = communityPostId),
+        destination = Destination.of(
+            kind,
+            actor?.username,
+            postId,
+            community = communitySlug,
+            communityPostId = communityPostId,
+            opportunityId = opportunityId,
+        ),
         isRead = isRead,
         createdAt = instant(createdAt),
     )

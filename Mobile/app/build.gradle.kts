@@ -104,6 +104,7 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:missions"))
     implementation(project(":feature:notifications"))
+    implementation(project(":feature:opportunities"))
     implementation(project(":feature:posts"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:reels"))

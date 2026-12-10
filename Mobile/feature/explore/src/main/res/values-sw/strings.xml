@@ -6,4 +6,6 @@
     <string name="no_results">Hakuna aliyepatikana kwa “%1$s”.</string>
     <string name="browse_communities">Jumuiya</string>
     <string name="browse_communities_hint">Vikundi vya mada, mahali au ufundi</string>
+    <string name="browse_opportunities">Fursa</string>
+    <string name="browse_opportunities_hint">Ushirikiano, matukio, mafunzo na kujitolea</string>
 </resources>

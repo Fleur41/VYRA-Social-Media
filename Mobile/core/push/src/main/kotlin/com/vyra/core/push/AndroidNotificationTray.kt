@@ -53,6 +53,7 @@ internal class AndroidNotificationTray @Inject constructor(
             push["conversation_id"],
             community = push["community_slug"],
             communityPostId = push["community_post_id"],
+            opportunityId = push["opportunity_id"],
         )
             ?: Destination.Notifications
 

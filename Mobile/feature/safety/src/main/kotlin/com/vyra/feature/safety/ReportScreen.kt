@@ -76,6 +76,7 @@ private fun Form(state: ReportState, viewModel: ReportViewModel) {
             ReportTarget.COMMUNITY -> stringResource(R.string.report_community)
             ReportTarget.COMMUNITY_POST -> stringResource(R.string.report_post)
             ReportTarget.COMMUNITY_COMMENT -> stringResource(R.string.report_comment)
+            ReportTarget.OPPORTUNITY -> stringResource(R.string.report_opportunity)
         },
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() },

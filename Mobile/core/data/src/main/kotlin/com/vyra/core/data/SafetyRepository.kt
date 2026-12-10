@@ -19,6 +19,7 @@ enum class ReportTarget(internal val value: String) {
     COMMUNITY("community"),
     COMMUNITY_POST("community_post"),
     COMMUNITY_COMMENT("community_comment"),
+    OPPORTUNITY("opportunity"),
 }
 
 enum class ReportReason(internal val value: String) {

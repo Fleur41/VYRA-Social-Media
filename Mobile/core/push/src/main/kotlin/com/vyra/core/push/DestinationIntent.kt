@@ -22,6 +22,7 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.Community -> "community" to it.slug
         is Destination.CommunityPost -> "community_post" to it.id
         is Destination.JoinRequests -> "join_requests" to it.slug
+        is Destination.Opportunity -> "opportunity" to it.id
     }
     return putExtra(SCREEN, screen).putExtra(TARGET, target).putExtra(NOTIFICATION, opened.id)
 }
@@ -41,6 +42,7 @@ fun Intent.openedNotification(): OpenedNotification? {
         "community" -> target.takeIf(SLUG::matches)?.let(Destination::Community)
         "community_post" -> target.takeIf(ID::matches)?.let(Destination::CommunityPost)
         "join_requests" -> target.takeIf(SLUG::matches)?.let(Destination::JoinRequests)
+        "opportunity" -> target.takeIf(ID::matches)?.let(Destination::Opportunity)
         else -> null
     }
     return destination?.let { OpenedNotification(it, getStringExtra(NOTIFICATION)?.takeIf(ID::matches)) }

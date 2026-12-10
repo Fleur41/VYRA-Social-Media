@@ -98,6 +98,14 @@ import com.vyra.feature.missions.MissionsScreen
 import com.vyra.feature.notifications.NotificationPrompt
 import com.vyra.feature.notifications.NotificationsScreen
 import com.vyra.feature.notifications.openNotificationSettings
+import com.vyra.feature.opportunities.InterestedRoute
+import com.vyra.feature.opportunities.InterestedScreen
+import com.vyra.feature.opportunities.NewOpportunityRoute
+import com.vyra.feature.opportunities.NewOpportunityScreen
+import com.vyra.feature.opportunities.OpportunitiesRoute
+import com.vyra.feature.opportunities.OpportunitiesScreen
+import com.vyra.feature.opportunities.OpportunityRoute
+import com.vyra.feature.opportunities.OpportunityScreen
 import com.vyra.feature.posts.PostRoute
 import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
@@ -154,7 +162,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
-            !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>()
+            !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
+            !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -200,6 +209,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.Community -> nav.navigate(CommunityRoute(destination.slug)) { launchSingleTop = true }
                 is Destination.CommunityPost -> nav.navigate(CommunityPostRoute(destination.id)) { launchSingleTop = true }
                 is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
+                is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -272,7 +282,37 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<EnrollmentRoute> {
                 EnrollmentScreen(onBack = onBack, onMission = { nav.navigate(MissionRoute(it)) { launchSingleTop = true } })
             }
-            composable<SearchTab> { SearchScreen(onUser, onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } }) }
+            composable<SearchTab> {
+                SearchScreen(
+                    onUser = onUser,
+                    onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } },
+                    onOpportunities = { nav.navigate(OpportunitiesRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<OpportunitiesRoute> {
+                OpportunitiesScreen(
+                    onBack = onBack,
+                    onOpportunity = { onDestination(Destination.Opportunity(it)) },
+                    onNew = { nav.navigate(NewOpportunityRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<NewOpportunityRoute> {
+                NewOpportunityScreen(
+                    onClose = onBack,
+                    // Back from the new listing leads to the list, not to the form again.
+                    onCreated = { nav.navigate(OpportunityRoute(it)) { popUpTo<NewOpportunityRoute> { inclusive = true } } },
+                )
+            }
+            composable<OpportunityRoute> {
+                OpportunityScreen(
+                    onBack = onBack,
+                    onUser = onUser,
+                    onCommunity = { onDestination(Destination.Community(it)) },
+                    onInterested = { nav.navigate(InterestedRoute(it)) { launchSingleTop = true } },
+                    onReport = { onReport(ReportTarget.OPPORTUNITY, it.id, it.organizer.username) },
+                )
+            }
+            composable<InterestedRoute> { InterestedScreen(onBack, onUser) }
             composable<CommunitiesRoute> {
                 CommunitiesScreen(
                     onBack = onBack,

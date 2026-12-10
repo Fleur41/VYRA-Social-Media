@@ -152,6 +152,7 @@ internal fun AuriActionDto.toDraft(): AuriDraft {
         AuriDraftKind.FOLLOW_USER -> result("username")?.let(Destination::Person)
         AuriDraftKind.JOIN_MISSION -> result("enrollment_id")?.let(Destination::Mission)
         AuriDraftKind.JOIN_COMMUNITY -> result("slug")?.let(Destination::Community)
+        AuriDraftKind.RESPOND_OPPORTUNITY -> result("opportunity_id")?.let(Destination::Opportunity)
         else -> null
     }
     return AuriDraft(

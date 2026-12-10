@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -81,7 +82,11 @@ class SearchViewModel @Inject constructor(people: PeopleRepository) : ViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onUser: (String) -> Unit, onCommunities: () -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(
+    onUser: (String) -> Unit,
+    onCommunities: () -> Unit,
+    onOpportunities: () -> Unit,
+    viewModel: SearchViewModel = hiltViewModel()) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
     Scaffold(
@@ -118,6 +123,14 @@ fun SearchScreen(onUser: (String) -> Unit, onCommunities: () -> Unit, viewModel:
                         supportingContent = { Text(stringResource(R.string.browse_communities_hint)) },
                         leadingContent = { Icon(Icons.Outlined.Groups, contentDescription = null) },
                         modifier = Modifier.clickable(onClick = onCommunities),
+                    )
+                }
+                item(key = "opportunities") {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.browse_opportunities)) },
+                        supportingContent = { Text(stringResource(R.string.browse_opportunities_hint)) },
+                        leadingContent = { Icon(Icons.Outlined.Handshake, contentDescription = null) },
+                        modifier = Modifier.clickable(onClick = onOpportunities),
                     )
                 }
             } else {

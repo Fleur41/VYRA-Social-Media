@@ -6,4 +6,6 @@
     <string name="no_results">Nobody found for “%1$s”.</string>
     <string name="browse_communities">Communities</string>
     <string name="browse_communities_hint">Groups around a topic, a place or a craft</string>
+    <string name="browse_opportunities">Opportunities</string>
+    <string name="browse_opportunities_hint">Collaborations, events, learning and volunteering</string>
 </resources>

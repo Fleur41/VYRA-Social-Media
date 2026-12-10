@@ -186,5 +186,9 @@ class PushRepositoryTest {
         assertEquals(Destination.Community("runners"), community(NotificationKind.COMMUNITY_JOIN_APPROVED))
         assertEquals(Destination.CommunityPost("cp1"), community(NotificationKind.COMMUNITY_COMMENT, "cp1"))
         assertEquals(Destination.Community("runners"), community(NotificationKind.COMMUNITY_COMMENT))
+        assertEquals(
+            Destination.Opportunity("o1"),
+            Destination.of(NotificationKind.OPPORTUNITY_RESPONSE, "ben", null, opportunityId = "o1"),
+        )
     }
 }
