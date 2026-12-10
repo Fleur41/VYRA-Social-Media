@@ -38,7 +38,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    screen (2026-12-10). Still to do: voice notes, files, managing groups, calls.
 5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
    alt-text tools in the create screens.
-6. Communities, opportunities, live, settings (including devices, legal, report a problem).
+6. Communities, opportunities, live, settings (including devices, legal, report a problem). Communities done
+   (2026-12-10).
 7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.
 
 ### 3. After launch, driven by real usage

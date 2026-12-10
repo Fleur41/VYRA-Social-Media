@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 462 tests passing on PostgreSQL 17 (461 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 463 tests passing on PostgreSQL 17 (462 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions)
+- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities from step 8
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -175,8 +175,18 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: drafts about a mission, community or listing also carry its name, so the app can say what is being confirmed
 - Checked on an emulator (Android 17) against the local backend's demo AURI: streaming, follow and post drafts (edited, then confirmed and opened), a failed reply, feedback and a report reaching the moderation queue, conversations, turning AURI off and on, and a mission from start to pause and resume; the first screen also in Swahili. Found and fixed: the server refused the stream (406) because the app asked only for `text/event-stream`. A real AI, Stop on the emulator (the demo replies too fast), the light theme, TalkBack and the shrunk build weren't tried
 
+### 🔨 Step 8, part 1: communities (2026-12-10)
+- Communities, from a new entry in Search: discover and search them, the ones you joined, and start one (public or private)
+- A community's page: what it's about, topics, rules, members, Join or Ask to join (withdraw a request, leave), pinned posts first, then posts with an optional link, and comments. Members write; others are asked to join
+- Moderators approve or decline requests to join a private community, pin and unpin posts, and remove posts and comments with a reason that goes in the community's mod log. Authors delete their own posts and comments
+- Reporting a community, a post in one or a comment, and blocking the author afterwards
+- Notifications open the right place: an approved request opens the community, a request to join opens the requests, a comment opens the post. AURI's "join a community" drafts open the community once done
+- Backend: pushes about a community also carry its address (`community_slug`), since the app opens communities by address
+- Checked on an emulator (Android 17) against the local backend with two accounts: discovering, joining a public community, asking to join a private one and being approved (the notification opened it), posting, commenting, creating a private community, approving a request, pinning, removing with a reason (in the mod log) and reporting a post. Found and fixed: counts didn't update after coming back from a post; the "New post" button and community letters were unlabelled or read out for TalkBack. Once, Home showed blank after the app went back to its first screen by itself; it didn't happen again
+- Still to do in step 8: opportunities, live, and settings (devices, legal, report a problem)
+
 ### Known limitations
-- Search finds people only. AURI's caption, ideas and alt-text tools aren't in the app yet
+- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. AURI's caption, ideas and alt-text tools aren't in the app yet
 - AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
 - Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push

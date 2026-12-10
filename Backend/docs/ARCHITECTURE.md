@@ -324,7 +324,7 @@ Decided by the product owner on 2026-12-06.
 
 ## ADR-048: Pushes to Android carry only data; the app writes the notification
 - The Android app has its own language setting, and must show nothing for an account that signed out on that phone. A push with a `notification` part is shown by Android itself while the app is in the background, so it would be in the server's language and could reach a phone that has since signed out. Android devices therefore get data-only messages (`PushMessage.data_only`); web and iOS devices still get finished notifications (ADR-015).
-- The data holds the type, ids for the destination, and the names needed to write the text (`actor`, `group`, `community`, `mission`), plus the English `title` and `body` as a fallback. Still never what someone wrote.
+- The data holds the type, ids for the destination (and `community_slug`, since the app opens communities by address), and the names needed to write the text (`actor`, `group`, `community`, `mission`), plus the English `title` and `body` as a fallback. Still never what someone wrote.
 - Collapsing uses a `tag` in the data and the app replaces its own notification, not FCM's `collapse_key`, which only keeps four per phone while it is offline.
 - Data-only messages are sent at high priority so they arrive in Doze. Android may lower that for an app whose pushes rarely show anything; the app shows something for every one except when it is open, signed out, or for calls (not built yet).
 - Checked on 2026-12-10 against the real "VYRA Dev" Firebase project on an emulator: follow, message request and message pushes arrived and opened the right screen.
