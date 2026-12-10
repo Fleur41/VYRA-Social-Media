@@ -87,7 +87,19 @@ internal object NetworkModule {
     fun notificationApi(@SignedIn retrofit: Retrofit): NotificationApi = retrofit.create()
 
     @Provides
+    @Singleton
+    fun auriApi(@SignedIn retrofit: Retrofit): AuriApi = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun missionApi(@SignedIn retrofit: Retrofit): MissionApi = retrofit.create()
+
+    @Provides
     fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
+
+    @Provides
+    @Singleton
+    fun auriStream(stream: OkHttpAuriStream): AuriStream = stream
 
     @Provides
     @Singleton

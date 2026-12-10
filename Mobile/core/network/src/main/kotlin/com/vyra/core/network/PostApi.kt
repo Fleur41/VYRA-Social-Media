@@ -177,6 +177,8 @@ object Paths {
     const val CHATS = "api/v1/conversations/"
     const val CHAT_REQUESTS = "api/v1/conversations/?box=requests"
     const val NOTIFICATIONS = "api/v1/notifications/"
+    const val AURI_SESSIONS = "api/v1/auri/sessions/"
+    const val MY_MISSIONS = "api/v1/me/missions/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
@@ -185,6 +187,7 @@ object Paths {
     fun stories(username: String) = "api/v1/users/$username/stories/"
     fun storyViewers(storyId: String) = "api/v1/stories/$storyId/viewers/"
     fun messages(conversationId: String) = "api/v1/conversations/$conversationId/messages/"
+    fun auriMessages(sessionId: String) = "api/v1/auri/sessions/$sessionId/messages/"
     fun followers(username: String) = "api/v1/users/$username/followers/"
     fun following(username: String) = "api/v1/users/$username/following/"
 }
