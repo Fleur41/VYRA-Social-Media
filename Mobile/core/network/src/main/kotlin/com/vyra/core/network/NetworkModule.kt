@@ -95,6 +95,10 @@ internal object NetworkModule {
     fun missionApi(@SignedIn retrofit: Retrofit): MissionApi = retrofit.create()
 
     @Provides
+    @Singleton
+    fun communityApi(@SignedIn retrofit: Retrofit): CommunityApi = retrofit.create()
+
+    @Provides
     fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
 
     @Provides

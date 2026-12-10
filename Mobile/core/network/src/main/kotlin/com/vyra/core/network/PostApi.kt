@@ -188,9 +188,17 @@ object Paths {
     fun storyViewers(storyId: String) = "api/v1/stories/$storyId/viewers/"
     fun messages(conversationId: String) = "api/v1/conversations/$conversationId/messages/"
     fun auriMessages(sessionId: String) = "api/v1/auri/sessions/$sessionId/messages/"
+    fun communities(query: String = "", mine: Boolean = false) = "api/v1/communities/" +
+        listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { "q=" + encode(it) }, "mine=1".takeIf { mine })
+            .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
+    fun communityPosts(slug: String) = "api/v1/communities/$slug/posts/"
+    fun communityComments(postId: String) = "api/v1/community-posts/$postId/comments/"
+    fun joinRequests(slug: String) = "api/v1/communities/$slug/requests/"
     fun followers(username: String) = "api/v1/users/$username/followers/"
     fun following(username: String) = "api/v1/users/$username/following/"
 }
+
+private fun encode(value: String): String = java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
 
 fun jpegUpload(bytes: ByteArray, altText: String): RequestBody =
     form("file", bytes).addFormDataPart("alt_text", altText).build()
