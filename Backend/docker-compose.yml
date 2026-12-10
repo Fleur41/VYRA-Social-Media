@@ -13,6 +13,8 @@ x-backend: &backend
     USE_REDIS_CACHE: "true"
   volumes:
     - .:/app
+    # The Firebase key stays outside the project. Without FCM_KEY_FILE in .env, this is an empty file.
+    - ${FCM_KEY_FILE:-/dev/null}:/run/secrets/fcm.json:ro
   depends_on:
     db:
       condition: service_healthy
