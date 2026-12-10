@@ -97,13 +97,13 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 459 tests passing on PostgreSQL 17 (458 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 461 tests passing on PostgreSQL 17 (460 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
 - Translation needs a provider configured (`TRANSLATION_PROVIDER`). The default is `disabled`, which returns an honest 503.
 - Visual search uses perceptual hashing, which finds near-duplicates and similar compositions, not semantic matches. Embeddings are planned.
-- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Real pushes reached a browser through Firebase (2026-12-07); delivery to an Android phone is untested. Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
+- Push needs a Firebase project and service account (`PUSH_PROVIDER=fcm`). Real pushes reached a browser (2026-12-07) and the Android app on an emulator (2026-12-10) through Firebase; a real phone is untested. Email verification links need an App Link domain (or the web page) in production, and nothing is gated on verification yet.
 - Age is self-declared (no verification). Accounts from before age collection are treated as adults until they add a birth date.
 - Calls need a TURN server (coturn) in production. Real calls ran through a local one (2026-12-07), and a hardened production config is in `Backend/deploy/coturn/`; phones and mobile networks are untested. Group calls use a mesh of up to 8 people; there's no SFU or live streaming yet.
 - AURI needs `AURI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. The real provider is tested against a mocked SDK client; a live call hasn't been run yet. AURI image understanding is limited to alt-text suggestions.
@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 5 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat)
+- Android app (`Mobile/`): steps 1 to 6 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -159,10 +159,17 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: the live connection accepts its token in a header, and group changes arrive live. Fixed: with Redis, every quiet live connection was cut after 5 seconds, and sharing a post in a chat answered with an error although it was sent
 - Checked on an emulator (Android 17) against the local backend with several accounts, including offline, the light theme, Swahili with large text, switching accounts and the shrunk build. TalkBack and slow networks weren't tried
 
+### ✅ Step 6: notifications and pushes (2026-12-10)
+- A bell on Home with a count of what's new, and a list of follows, likes, comments, mentions, tags and the rest; tapping one opens the post, profile, follow requests or chat
+- Pushes through Firebase, in the app's own language: messages (with requests), activity and everything else each have their own Android channel. A newer message replaces the older notification from the same chat, and nothing shows while the app is open or after signing out
+- Asks for permission once, from the notifications list rather than at the first start; Settings links to the phone's notification settings
+- Backend: pushes to Android carry only data (ADR-048), with the names the app needs to write the text itself. The Firebase key can be mounted into Docker from outside the project (`FCM_KEY_FILE`)
+- Checked on an emulator (Android 17) with a real Firebase project: follows, message requests and messages arrived with the app in the background, nothing showed while it was open, and tapping opened the right profile or chat. Found and fixed: opening the list didn't clear the count when the newest notification was already read. A real phone, Doze and TalkBack weren't tried
+
 ### Known limitations
 - AURI says it isn't ready yet. Search finds people only
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
-- Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. New messages arrive only while the app is open, because there are no push notifications yet
+- Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push
 - Stories: no highlights, no rings on profiles. Reels: no sound pages or reusing sounds, no sharing outside VYRA, no long-press sheet
 - Photos and videos come from the phone's picker; there's no camera in the app. New post takes photos only
 - Views are counted for reels, not for posts in the Home feed
@@ -172,5 +179,5 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Continue with Google is set up for dev builds signed on the owner's computer (client "VYRA Dev Android"), but nobody has signed in with it on Android yet. Another computer's debug key, and later the release key, each need their own Android OAuth client. Two-factor sign-in has unit tests only
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
 - The server's error messages are always in English. The Swahili text needs a check by a native speaker
-- Staging and prod have no server address or signing key yet
+- Staging and prod have no server address, signing key or Firebase app yet. Calls don't ring: a call push is ignored until calls are built
 - No UI tests yet; not run on a real phone; the CI workflow hasn't run

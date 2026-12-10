@@ -32,6 +32,11 @@ On the command line Gradle needs a JDK (21 or newer; Android Studio's own works)
 Continue with Google in `dev` builds needs `GOOGLE_OAUTH_CLIENT_IDS` in `Backend/.env` set to `vyra.devGoogleClientId`
 from `gradle.properties`, and an Android OAuth client in the same Google project for your computer's debug key.
 
+Pushes in `dev` builds come from the Android app in the "VYRA Dev" Firebase project (`vyra.devFirebase*` in
+`gradle.properties`; these ids are public). The backend sends them with `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID` and
+`FCM_KEY_FILE` in `Backend/.env` pointing at the service account key, which stays outside the repo. A build without
+these ids has no pushes and never asks for the permission. The emulator needs a Google Play system image.
+
 In development, emails appear in the backend's logs (`docker compose logs api worker`).
 
 ## Check a change
@@ -66,8 +71,9 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:datastore` | encrypted session, device preferences |
 | `:core:database` | Room cache; schemas are exported to `schemas/` |
 | `:core:data` | repositories: the only thing features talk to |
+| `:core:push` | Firebase messages, the phone's notifications and their channels, what a tap opens |
 | `:core:ui` | posts, the video player, people rows, paged lists and dates, shared by features |
-| `:feature:auth`, `:chat`, `:create`, `:explore`, `:home`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
+| `:feature:auth`, `:chat`, `:create`, `:explore`, `:home`, `:notifications`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -100,3 +106,6 @@ New features get their own module when they're built, following the list in the 
   Both are noted where they're set.
 - **targetSdk 36, compileSdk 37.1:** the newest Compose needs 37.1 to compile. Moving the target to 37 changes how the
   app behaves, so it's a separate, tested step.
+- **Pushes carry data, and the app writes the notification**, in its own language, and only for whoever is signed in
+  (ADR-048 in `Backend/docs/ARCHITECTURE.md`). They never carry what someone wrote; the app fetches that. Nothing
+  shows while the app is open: chats arrive live and the bell's count goes up.

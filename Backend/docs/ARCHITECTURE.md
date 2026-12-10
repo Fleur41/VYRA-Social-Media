@@ -99,7 +99,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 
 ## ADR-015: Push notifications behind a provider interface
 - `PUSH_PROVIDER` can be `disabled` (the default; it logs and sends nothing), `fcm` (FCM HTTP v1, OAuth2 service account via google-auth), or `fake` (tests only, guarded by `ALLOW_FAKE_PROVIDERS`).
-- Checked against a real Firebase project on 2026-12-07: FCM accepted the credentials and the message formats (`validate_only`), and dead tokens were removed. Follow, message and call pushes were then delivered to a real browser (Chrome), without the message text; Android delivery is untested. That run found that a rejected message (too large, or a reserved data key) also counted as a dead token and deleted every recipient's device; now only errors about the token itself do.
+- Checked against a real Firebase project on 2026-12-07: FCM accepted the credentials and the message formats (`validate_only`), and dead tokens were removed. Follow, message and call pushes were then delivered to a real browser (Chrome), without the message text, and on 2026-12-10 to the Android app on an emulator (ADR-048). That run found that a rejected message (too large, or a reserved data key) also counted as a dead token and deleted every recipient's device; now only errors about the token itself do.
 - **Payloads never carry private content.** Message pushes say "New message from @x" plus ids for deep links, and the app fetches the content over the API.
 - Pushes are sent from Celery after commit. Unregistered tokens are pruned automatically, and all devices are removed when the user logs out everywhere or changes their password.
 - No push goes out for muted chats or when `notify_messages` is off.
@@ -321,6 +321,13 @@ Decided by the product owner on 2026-12-06.
 - Active users are counted once per person per day, on sign-in or session refresh (the app refreshes its 15-minute token on open). "Already counted" is a cache marker keyed by an HMAC of the day and account id (`ANALYTICS_SALT`, default the secret key): no account id in the key, not linkable across days, expired after two days, never in the database.
 - Only staff, or people granted `analytics.view_dailymetric`, can read them, with two-factor: `analytics/metrics/` and `analytics/daily/`, plus a read-only admin page. `ANALYTICS_ENABLED=false` stops the live counters.
 - Not done on purpose: funnels, retention cohorts and per-person journeys, which would need an event trail. If they're ever needed, they need their own consent decision first.
+
+## ADR-048: Pushes to Android carry only data; the app writes the notification
+- The Android app has its own language setting, and must show nothing for an account that signed out on that phone. A push with a `notification` part is shown by Android itself while the app is in the background, so it would be in the server's language and could reach a phone that has since signed out. Android devices therefore get data-only messages (`PushMessage.data_only`); web and iOS devices still get finished notifications (ADR-015).
+- The data holds the type, ids for the destination, and the names needed to write the text (`actor`, `group`, `community`, `mission`), plus the English `title` and `body` as a fallback. Still never what someone wrote.
+- Collapsing uses a `tag` in the data and the app replaces its own notification, not FCM's `collapse_key`, which only keeps four per phone while it is offline.
+- Data-only messages are sent at high priority so they arrive in Doze. Android may lower that for an app whose pushes rarely show anything; the app shows something for every one except when it is open, signed out, or for calls (not built yet).
+- Checked on 2026-12-10 against the real "VYRA Dev" Firebase project on an emulator: follow, message request and message pushes arrived and opened the right screen.
 
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
