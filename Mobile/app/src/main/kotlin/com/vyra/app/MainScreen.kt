@@ -1,5 +1,6 @@
 package com.vyra.app
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -14,12 +15,14 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -35,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,12 +57,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.vyra.core.data.Destination
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
 import com.vyra.core.data.ReportTarget
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
+import com.vyra.core.push.OpenedNotification
 import com.vyra.feature.chat.ChatRequestsScreen
 import com.vyra.feature.chat.ChatRoute
 import com.vyra.feature.chat.ChatScreen
@@ -72,6 +78,9 @@ import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.SearchScreen
 import com.vyra.feature.home.HomeScreen
+import com.vyra.feature.notifications.NotificationPrompt
+import com.vyra.feature.notifications.NotificationsScreen
+import com.vyra.feature.notifications.openNotificationSettings
 import com.vyra.feature.posts.PostRoute
 import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
@@ -102,6 +111,7 @@ import kotlinx.serialization.Serializable
 @Serializable private data object EditProfileRoute
 @Serializable private data object NewChatRoute
 @Serializable private data object ChatRequestsRoute
+@Serializable private data object NotificationsRoute
 
 private enum class Tab(val route: Any, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME(HomeTab, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home),
@@ -114,9 +124,9 @@ private enum class Tab(val route: Any, @StringRes val label: Int, val icon: Imag
 
 /** The signed-in app: the six tabs from the design, and the screens that open on top of them. */
 @Composable
-fun MainScreen(live: LiveViewModel = hiltViewModel()) {
+fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveViewModel = hiltViewModel()) {
     val nav = rememberNavController()
-    val unread by live.unread.collectAsStateWithLifecycle()
+    val unread by live.unreadChats.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // New messages arrive on every screen, but only while the app is visible.
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { live.stayConnected() } }
@@ -159,6 +169,16 @@ fun MainScreen(live: LiveViewModel = hiltViewModel()) {
         }
         val onNewStory = { nav.navigate(NewStoryRoute) { launchSingleTop = true } }
         val onNewReel = { nav.navigate(NewReelRoute) { launchSingleTop = true } }
+        val context = LocalContext.current
+        val onDestination = { destination: Destination ->
+            when (destination) {
+                is Destination.Chat -> onChat(destination.id)
+                is Destination.Post -> onPost(destination.id)
+                is Destination.Person -> onUser(destination.username)
+                Destination.FollowRequests -> onPeople(PeopleList.REQUESTS, "")
+                Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }
+            }
+        }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
             composable<HomeTab> {
                 HomeScreen(
@@ -174,6 +194,7 @@ fun MainScreen(live: LiveViewModel = hiltViewModel()) {
                             onCreate = onNewStory,
                         )
                     },
+                    bell = { Bell(live) { onDestination(Destination.Notifications) } },
                 )
             }
             composable<ReelsTab> { ReelsScreen(onNewReel, onPost, onUser, onReportPost, onSendPost) }
@@ -182,6 +203,7 @@ fun MainScreen(live: LiveViewModel = hiltViewModel()) {
                     onChat = onChat,
                     onNewChat = { nav.navigate(NewChatRoute) { launchSingleTop = true } },
                     onRequests = { nav.navigate(ChatRequestsRoute) { launchSingleTop = true } },
+                    prompt = { NotificationPrompt() },
                 )
             }
             composable<ChatRequestsRoute> { ChatRequestsScreen(onBack, onChat) }
@@ -211,7 +233,14 @@ fun MainScreen(live: LiveViewModel = hiltViewModel()) {
                     onPeople = onPeople,
                 )
             }
-            composable<SettingsRoute> { SettingsScreen(onBack, onBlocked = { onPeople(PeopleList.BLOCKED, "") }) }
+            composable<NotificationsRoute> { NotificationsScreen(onBack, onDestination) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBack = onBack,
+                    onNotifications = context::openNotificationSettings,
+                    onBlocked = { onPeople(PeopleList.BLOCKED, "") },
+                )
+            }
             composable<CreateRoute> { CreateScreen(onClose = onBack) }
             composable<NewStoryRoute> { NewStoryScreen(onClose = onBack) }
             composable<NewReelRoute> { NewReelScreen(onClose = onBack) }
@@ -245,6 +274,14 @@ fun MainScreen(live: LiveViewModel = hiltViewModel()) {
             composable<ReportRoute> { ReportScreen(onBack) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
         }
+        // After the NavHost, which has to know its screens before one can open.
+        LaunchedEffect(opened) {
+            if (opened != null) {
+                onDestination(opened.destination)
+                opened.id?.let(live::markRead)
+                onOpened()
+            }
+        }
         if (creating) {
             val choose = { open: () -> Unit ->
                 {
@@ -276,7 +313,7 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?, unread: Int) {
                 // Pressing the open tab goes back to its first screen.
                 onClick = { if (selected) nav.popBackStack(tab.route, inclusive = false) else nav.openTab(tab) },
                 icon = {
-                    BadgedBox(badge = { if (tab == Tab.CHAT && unread > 0) UnreadBadge(unread) }) {
+                    BadgedBox(badge = { if (tab == Tab.CHAT && unread > 0) UnreadBadge(unread, R.plurals.unread_chats) }) {
                         Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
                     }
                 },
@@ -294,8 +331,18 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?, unread: Int) {
 }
 
 @Composable
-private fun UnreadBadge(count: Int) {
-    val description = pluralStringResource(R.plurals.unread_chats, count, count)
+private fun Bell(live: LiveViewModel, onClick: () -> Unit) {
+    val unread by live.unreadNotifications.collectAsStateWithLifecycle()
+    IconButton(onClick) {
+        BadgedBox(badge = { if (unread > 0) UnreadBadge(unread, R.plurals.unread_notifications) }) {
+            Icon(Icons.Outlined.Notifications, stringResource(R.string.notifications))
+        }
+    }
+}
+
+@Composable
+private fun UnreadBadge(count: Int, @PluralsRes label: Int) {
+    val description = pluralStringResource(label, count, count)
     Badge(
         containerColor = VyraColors.Violet,
         contentColor = Color.White,

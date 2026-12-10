@@ -9,6 +9,11 @@
         <item quantity="one">%1$d chat with new messages</item>
         <item quantity="other">%1$d chats with new messages</item>
     </plurals>
+    <string name="notifications">Notifications</string>
+    <plurals name="unread_notifications">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
     <string name="not_built_title">%1$s isn\'t ready yet</string>
     <string name="not_built_body">We\'re still building this part of VYRA.</string>
 </resources>

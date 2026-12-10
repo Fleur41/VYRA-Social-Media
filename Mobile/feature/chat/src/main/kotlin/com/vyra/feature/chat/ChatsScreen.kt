@@ -66,6 +66,7 @@ fun ChatsScreen(
     onChat: (String) -> Unit,
     onNewChat: () -> Unit,
     onRequests: () -> Unit,
+    prompt: @Composable () -> Unit,
     viewModel: ChatsViewModel = hiltViewModel(),
 ) {
     val inbox by viewModel.inbox.collectAsStateWithLifecycle()
@@ -90,6 +91,7 @@ fun ChatsScreen(
         ) {
             val found = inbox.chats.filter { it.matches(query.trim()) }
             LazyColumn(Modifier.fillMaxSize().imePadding()) {
+                item(key = "prompt") { prompt() }
                 if (inbox.chats.isNotEmpty()) {
                     item(key = "search") { SearchField(query, { query = it }, stringResource(R.string.search_chats)) }
                 }

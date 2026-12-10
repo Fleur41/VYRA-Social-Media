@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyra.core.datastore.ThemeChoice
 import com.vyra.core.designsystem.VyraTheme
+import com.vyra.core.push.openedNotification
 import com.vyra.feature.auth.AuthLink
 import com.vyra.feature.auth.AuthLinkScreen
 import com.vyra.feature.auth.AuthNavHost
@@ -33,7 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.state.value == null }
         // After a rotation the intent is the same one, and its link was already handled.
-        if (savedInstanceState == null) openLink(intent)
+        if (savedInstanceState == null) handle(intent)
 
         setContent {
             val state = viewModel.state.collectAsStateWithLifecycle().value ?: return@setContent
@@ -55,7 +56,10 @@ class MainActivity : ComponentActivity() {
                 val open = link
                 when {
                     open != null -> AuthLinkScreen(open, onClose = viewModel::closeLink)
-                    state.signedIn -> MainScreen()
+                    state.signedIn -> {
+                        val opened by viewModel.opened.collectAsStateWithLifecycle()
+                        MainScreen(opened, viewModel::onOpened)
+                    }
                     else -> AuthNavHost(google)
                 }
             }
@@ -64,10 +68,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openLink(intent)
+        handle(intent)
     }
 
-    private fun openLink(intent: Intent) {
+    private fun handle(intent: Intent) {
+        // Opened again from the list of recent apps, the intent is an old one.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.openedNotification()?.let(viewModel::open)
         val uri = intent.data?.takeIf { it.isHierarchical } ?: return
         AuthLink.parse(uri.host, uri.path, uri::getQueryParameter)?.let(viewModel::openLink)
     }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vyra.core.data.AuthRepository
 import com.vyra.core.datastore.AppPreferences
 import com.vyra.core.datastore.ThemeChoice
+import com.vyra.core.push.OpenedNotification
 import com.vyra.feature.auth.AuthLink
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,15 +29,30 @@ class MainViewModel @Inject constructor(auth: AuthRepository, preferences: AppPr
     private val _link = MutableStateFlow<AuthLink?>(null)
     val link: StateFlow<AuthLink?> = _link.asStateFlow()
 
+    private val _opened = MutableStateFlow<OpenedNotification?>(null)
+
+    /** The notification that was tapped, until its screen is open. */
+    val opened: StateFlow<OpenedNotification?> = _opened.asStateFlow()
+
     init {
         // Covers sessions that end from elsewhere, such as "sign out everywhere" on another device.
         viewModelScope.launch {
             var wasSignedIn = false
             auth.isSignedIn.collect { signedIn ->
                 if (wasSignedIn && !signedIn) auth.clearLocalData()
+                // It was for whoever was signed in before.
+                if (!signedIn) onOpened()
                 wasSignedIn = signedIn
             }
         }
+    }
+
+    fun open(notification: OpenedNotification) {
+        _opened.value = notification
+    }
+
+    fun onOpened() {
+        _opened.value = null
     }
 
     fun openLink(link: AuthLink) {

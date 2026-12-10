@@ -81,6 +81,7 @@ fun HomeScreen(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     storyTray: @Composable () -> Unit,
+    bell: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val feed = viewModel.feed.collectAsLazyPagingItems()
@@ -98,6 +99,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(DesignR.string.app_brand), fontWeight = FontWeight.Black) },
                 actions = {
+                    bell()
                     IconButton(onClick = onCreate) { Icon(Icons.Filled.Add, stringResource(R.string.create)) }
                 },
             )

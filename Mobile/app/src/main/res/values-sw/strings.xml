@@ -8,6 +8,11 @@
         <item quantity="one">Gumzo %1$d lenye ujumbe mpya</item>
         <item quantity="other">Gumzo %1$d zenye ujumbe mpya</item>
     </plurals>
+    <string name="notifications">Arifa</string>
+    <plurals name="unread_notifications">
+        <item quantity="one">%1$d mpya</item>
+        <item quantity="other">%1$d mpya</item>
+    </plurals>
     <string name="not_built_title">%1$s bado haiko tayari</string>
     <string name="not_built_body">Bado tunajenga sehemu hii ya VYRA.</string>
 </resources>

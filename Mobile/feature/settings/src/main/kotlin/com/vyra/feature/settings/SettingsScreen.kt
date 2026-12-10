@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,7 +76,12 @@ class SettingsViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onBlocked: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onNotifications: () -> Unit,
+    onBlocked: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -100,6 +106,11 @@ fun SettingsScreen(onBack: () -> Unit, onBlocked: () -> Unit, viewModel: Setting
                 }
             }
             SectionTitle(stringResource(R.string.account))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.notifications)) },
+                leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onNotifications),
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.blocked_accounts)) },
                 leadingContent = { Icon(Icons.Outlined.Block, contentDescription = null) },
