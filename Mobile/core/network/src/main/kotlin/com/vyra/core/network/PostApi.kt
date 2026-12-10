@@ -179,6 +179,8 @@ object Paths {
     const val NOTIFICATIONS = "api/v1/notifications/"
     const val AURI_SESSIONS = "api/v1/auri/sessions/"
     const val MY_MISSIONS = "api/v1/me/missions/"
+    const val MY_OPPORTUNITIES = "api/v1/me/opportunities/"
+    const val SAVED_OPPORTUNITIES = "api/v1/me/opportunities/saved/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
@@ -191,6 +193,11 @@ object Paths {
     fun communities(query: String = "", mine: Boolean = false) = "api/v1/communities/" +
         listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { "q=" + encode(it) }, "mine=1".takeIf { mine })
             .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
+    /** Open listings that haven't finished, matching [query] and of [kind] when given. */
+    fun opportunities(query: String = "", kind: String? = null) = "api/v1/opportunities/" +
+        listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { "q=" + encode(it) }, kind?.let { "kind=" + encode(it) })
+            .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
+    fun opportunityResponses(id: String) = "api/v1/opportunities/$id/responses/"
     fun communityPosts(slug: String) = "api/v1/communities/$slug/posts/"
     fun communityComments(postId: String) = "api/v1/community-posts/$postId/comments/"
     fun joinRequests(slug: String) = "api/v1/communities/$slug/requests/"

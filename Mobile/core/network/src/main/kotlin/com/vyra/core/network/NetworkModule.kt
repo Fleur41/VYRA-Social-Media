@@ -99,6 +99,10 @@ internal object NetworkModule {
     fun communityApi(@SignedIn retrofit: Retrofit): CommunityApi = retrofit.create()
 
     @Provides
+    @Singleton
+    fun opportunityApi(@SignedIn retrofit: Retrofit): OpportunityApi = retrofit.create()
+
+    @Provides
     fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
 
     @Provides
