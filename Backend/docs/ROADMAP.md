@@ -31,7 +31,7 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
 Started 2026-12-07. Order, following the build prompt's module plan:
 1. ✅ Core: design system, networking with token refresh, Room cache, DataStore, navigation. Auth too.
 2. ✅ Follow graph, home feed with paging, create post, comments, people search (2026-12-08).
-   ✅ Profile editing, reporting and blocking (2026-12-08). Still to do: onboarding.
+   ✅ Profile editing, reporting and blocking (2026-12-08). ✅ Onboarding (2026-12-10).
 3. ✅ Stories and reels with playback (2026-12-08). Still to do: highlights, sounds, long-press sheet,
    sharing outside VYRA, downloads, translation, visual search.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right

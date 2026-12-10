@@ -92,7 +92,7 @@ Play needs a developer account (a one-time US$25 fee) and signs the app itself (
 | `:core:data` | repositories: the only thing features talk to |
 | `:core:push` | Firebase messages, the phone's notifications and their channels, what a tap opens |
 | `:core:ui` | posts, the video player, people rows, paged lists and dates, shared by features |
-| `:feature:auri`, `:auth`, `:chat`, `:communities`, `:create`, `:explore`, `:live`, `:home`, `:missions`, `:notifications`, `:opportunities`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
+| `:feature:auri`, `:auth`, `:chat`, `:communities`, `:create`, `:explore`, `:live`, `:home`, `:missions`, `:notifications`, `:onboarding`, `:opportunities`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
