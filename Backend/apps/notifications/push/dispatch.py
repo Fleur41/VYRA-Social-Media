@@ -57,6 +57,9 @@ def notify_social(notification):
     for key in _DATA_IDS:
         if getattr(notification, key):
             data[key] = str(getattr(notification, key))
+    if notification.community_id:
+        # The app opens a community by its address, like a link.
+        data["community_slug"] = notification.community.slug
     # The names too, so the app can write the text in its own language.
     fields = _text_fields(notification)
     data |= {key: value for key, value in fields.items() if value}

@@ -79,6 +79,17 @@ def test_social_notification_push(make_user, client_for, outbox, django_capture_
     assert [m.body for _, m in outbox] == ["@a started following you"]
 
 
+def test_community_push_carries_the_slug_to_open_it(make_user, client_for, outbox, django_capture_on_commit_callbacks):
+    owner, fan = make_user("owner"), make_user("fan")
+    register(client_for(owner), "tok-owner")
+    community = {"slug": "night-owls", "name": "Night owls", "description": "", "rules": "", "visibility": "private"}
+    assert client_for(owner).post("/api/v1/communities/", community, format="json").status_code == 201
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(fan).post("/api/v1/communities/night-owls/join/")
+    ((_, message),) = outbox
+    assert message.data["community_slug"] == "night-owls" and message.data["community"] == "Night owls"
+
+
 def test_invalid_tokens_are_pruned(make_user, client_for, django_capture_on_commit_callbacks):
     a, b = make_user("a"), make_user("b")
     register(client_for(b), "bad-token")
