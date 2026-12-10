@@ -4,4 +4,6 @@
     <string name="clear">Futa</string>
     <string name="start_typing">Tafuta watu kwa jina au jina la mtumiaji.</string>
     <string name="no_results">Hakuna aliyepatikana kwa “%1$s”.</string>
+    <string name="browse_communities">Jumuiya</string>
+    <string name="browse_communities_hint">Vikundi vya mada, mahali au ufundi</string>
 </resources>

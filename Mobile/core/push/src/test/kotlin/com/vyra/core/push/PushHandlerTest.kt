@@ -121,5 +121,19 @@ class PushHandlerTest {
         assertNull(opened("settings", ""))
         assertNull(Intent().openedNotification())
         assertEquals(Destination.Person("ben.o"), opened("person", "ben.o")?.destination)
+        assertNull(opened("community", "Runners/../x"))
+        assertEquals(Destination.Community("night-runners"), opened("community", "night-runners")?.destination)
+    }
+
+    @Test fun `a comment in a community opens the post`() = runTest {
+        handler.handle(
+            mapOf(
+                "type" to "community_comment", "actor" to "cleo", "notification_id" to OTHER, "channel" to "social",
+                "community" to "Night runners", "community_slug" to "night-runners", "community_post_id" to CHAT,
+            ),
+            isAppVisible = false,
+        )
+        val intent = shadowOf(system.activeNotifications.single().notification.contentIntent).savedIntent
+        assertEquals(Destination.CommunityPost(CHAT), intent.openedNotification()?.destination)
     }
 }

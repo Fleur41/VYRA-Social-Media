@@ -46,7 +46,14 @@ internal class AndroidNotificationTray @Inject constructor(
         val channel = Channel.entries.find { it.id == push["channel"] } ?: Channel.GENERAL
         // Only what the app's own list shows goes away when that list is opened.
         val tag = push["tag"] ?: push["notification_id"]?.let { ACTIVITY + it } ?: "${push["type"]}-$actor"
-        val destination = Destination.of(kind, actor.ifEmpty { null }, push["post_id"], push["conversation_id"])
+        val destination = Destination.of(
+            kind,
+            actor.ifEmpty { null },
+            push["post_id"],
+            push["conversation_id"],
+            community = push["community_slug"],
+            communityPostId = push["community_post_id"],
+        )
             ?: Destination.Notifications
 
         createChannels()

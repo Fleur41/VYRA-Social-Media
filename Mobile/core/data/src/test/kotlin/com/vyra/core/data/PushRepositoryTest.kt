@@ -180,5 +180,11 @@ class PushRepositoryTest {
         assertEquals(Destination.FollowRequests, of(NotificationKind.FOLLOW_REQUEST))
         assertEquals(Destination.Post("p1"), of(NotificationKind.LIKE))
         assertEquals(Destination.Missions, Destination.of(NotificationKind.MISSION_COMPLETED, null, null))
+        fun community(kind: NotificationKind, postId: String? = null) =
+            Destination.of(kind, actor = "ben", postId = null, community = "runners", communityPostId = postId)
+        assertEquals(Destination.JoinRequests("runners"), community(NotificationKind.COMMUNITY_JOIN_REQUEST))
+        assertEquals(Destination.Community("runners"), community(NotificationKind.COMMUNITY_JOIN_APPROVED))
+        assertEquals(Destination.CommunityPost("cp1"), community(NotificationKind.COMMUNITY_COMMENT, "cp1"))
+        assertEquals(Destination.Community("runners"), community(NotificationKind.COMMUNITY_COMMENT))
     }
 }

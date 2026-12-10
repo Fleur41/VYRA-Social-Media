@@ -1,5 +1,6 @@
 package com.vyra.feature.explore
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,9 +11,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -78,7 +81,7 @@ class SearchViewModel @Inject constructor(people: PeopleRepository) : ViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onUser: (String) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(onUser: (String) -> Unit, onCommunities: () -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results = viewModel.results.collectAsLazyPagingItems()
     Scaffold(
@@ -109,6 +112,14 @@ fun SearchScreen(onUser: (String) -> Unit, viewModel: SearchViewModel = hiltView
             }
             if (query.isBlank()) {
                 item(key = "hint") { Hint(stringResource(R.string.start_typing)) }
+                item(key = "explore") {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.browse_communities)) },
+                        supportingContent = { Text(stringResource(R.string.browse_communities_hint)) },
+                        leadingContent = { Icon(Icons.Outlined.Groups, contentDescription = null) },
+                        modifier = Modifier.clickable(onClick = onCommunities),
+                    )
+                }
             } else {
                 pagingStatus(results) { Hint(stringResource(R.string.no_results, query.trim())) }
                 items(results.itemCount, key = results.itemKey { it.id }) { index ->

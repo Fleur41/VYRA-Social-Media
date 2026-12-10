@@ -151,6 +151,7 @@ internal fun AuriActionDto.toDraft(): AuriDraft {
         AuriDraftKind.SEND_MESSAGE, AuriDraftKind.SHARE_POST -> result("conversation_id")?.let(Destination::Chat)
         AuriDraftKind.FOLLOW_USER -> result("username")?.let(Destination::Person)
         AuriDraftKind.JOIN_MISSION -> result("enrollment_id")?.let(Destination::Mission)
+        AuriDraftKind.JOIN_COMMUNITY -> result("slug")?.let(Destination::Community)
         else -> null
     }
     return AuriDraft(

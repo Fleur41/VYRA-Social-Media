@@ -4,4 +4,6 @@
     <string name="clear">Clear</string>
     <string name="start_typing">Find people by name or username.</string>
     <string name="no_results">Nobody found for “%1$s”.</string>
+    <string name="browse_communities">Communities</string>
+    <string name="browse_communities_hint">Groups around a topic, a place or a craft</string>
 </resources>

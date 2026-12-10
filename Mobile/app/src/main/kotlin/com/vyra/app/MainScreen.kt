@@ -72,6 +72,16 @@ import com.vyra.feature.chat.ChatsScreen
 import com.vyra.feature.chat.NewChatScreen
 import com.vyra.feature.chat.SendPostRoute
 import com.vyra.feature.chat.SendPostScreen
+import com.vyra.feature.communities.CommunitiesRoute
+import com.vyra.feature.communities.CommunitiesScreen
+import com.vyra.feature.communities.CommunityPostRoute
+import com.vyra.feature.communities.CommunityPostScreen
+import com.vyra.feature.communities.CommunityRoute
+import com.vyra.feature.communities.CommunityScreen
+import com.vyra.feature.communities.JoinRequestsRoute
+import com.vyra.feature.communities.JoinRequestsScreen
+import com.vyra.feature.communities.NewCommunityRoute
+import com.vyra.feature.communities.NewCommunityScreen
 import com.vyra.feature.create.CreateScreen
 import com.vyra.feature.create.CreateSheet
 import com.vyra.feature.create.NewReelScreen
@@ -143,7 +153,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         !screen.hasRoute<PostRoute>() && !screen.hasRoute<CreateRoute>() &&
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
-            !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>()
+            !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
+            !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -186,6 +197,9 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }
                 is Destination.Mission -> nav.navigate(EnrollmentRoute(destination.enrollmentId)) { launchSingleTop = true }
                 Destination.Missions -> nav.navigate(MissionsRoute) { launchSingleTop = true }
+                is Destination.Community -> nav.navigate(CommunityRoute(destination.slug)) { launchSingleTop = true }
+                is Destination.CommunityPost -> nav.navigate(CommunityPostRoute(destination.id)) { launchSingleTop = true }
+                is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -258,7 +272,41 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<EnrollmentRoute> {
                 EnrollmentScreen(onBack = onBack, onMission = { nav.navigate(MissionRoute(it)) { launchSingleTop = true } })
             }
-            composable<SearchTab> { SearchScreen(onUser) }
+            composable<SearchTab> { SearchScreen(onUser, onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } }) }
+            composable<CommunitiesRoute> {
+                CommunitiesScreen(
+                    onBack = onBack,
+                    onCommunity = { onDestination(Destination.Community(it)) },
+                    onNew = { nav.navigate(NewCommunityRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<NewCommunityRoute> {
+                NewCommunityScreen(
+                    onClose = onBack,
+                    // Back from the new community leads to the list, not to the form again.
+                    onCreated = { nav.navigate(CommunityRoute(it)) { popUpTo<NewCommunityRoute> { inclusive = true } } },
+                )
+            }
+            composable<CommunityRoute> {
+                CommunityScreen(
+                    onBack = onBack,
+                    onPost = { onDestination(Destination.CommunityPost(it)) },
+                    onUser = onUser,
+                    onRequests = { onDestination(Destination.JoinRequests(it)) },
+                    onReportPost = { onReport(ReportTarget.COMMUNITY_POST, it.id, it.author.username) },
+                    onReportCommunity = { onReport(ReportTarget.COMMUNITY, it.id, "") },
+                )
+            }
+            composable<CommunityPostRoute> {
+                CommunityPostScreen(
+                    onBack = onBack,
+                    onCommunity = { onDestination(Destination.Community(it)) },
+                    onUser = onUser,
+                    onReportPost = { onReport(ReportTarget.COMMUNITY_POST, it.id, it.author.username) },
+                    onReportComment = { onReport(ReportTarget.COMMUNITY_COMMENT, it.id, it.author.username) },
+                )
+            }
+            composable<JoinRequestsRoute> { JoinRequestsScreen(onBack, onUser) }
             composable<ProfileTab> {
                 OwnProfileScreen(
                     onSettings = { nav.navigate(SettingsRoute) },

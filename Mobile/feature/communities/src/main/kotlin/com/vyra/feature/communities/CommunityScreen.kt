@@ -1,0 +1,464 @@
+package com.vyra.feature.communities
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.vyra.core.data.Community
+import com.vyra.core.data.CommunityPost
+import com.vyra.core.data.User
+import com.vyra.core.designsystem.Avatar
+import com.vyra.core.designsystem.BackButton
+import com.vyra.core.designsystem.ErrorMessage
+import com.vyra.core.designsystem.ScreenMessage
+import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.text
+import com.vyra.core.ui.LoadingRow
+import com.vyra.core.ui.pagingFooter
+import com.vyra.core.ui.pagingStatus
+import com.vyra.core.ui.timeAgo
+import java.time.Instant
+
+/** What a post's menu can do; moderation only shows to moderators. */
+internal class PostMenuActions(
+    val onReport: (CommunityPost) -> Unit,
+    val onDelete: (CommunityPost) -> Unit,
+    val onRemove: (CommunityPost, String) -> Unit,
+    val onPin: (CommunityPost, Boolean) -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CommunityScreen(
+    onBack: () -> Unit,
+    onPost: (String) -> Unit,
+    onUser: (String) -> Unit,
+    onRequests: (String) -> Unit,
+    onReportPost: (CommunityPost) -> Unit,
+    onReportCommunity: (Community) -> Unit,
+    viewModel: CommunityViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val me by viewModel.me.collectAsStateWithLifecycle()
+    val posts = viewModel.posts.collectAsLazyPagingItems()
+    val snackbar = remember { SnackbarHostState() }
+    var writing by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val errorText = state.error?.text()
+    LaunchedEffect(errorText) {
+        if (errorText != null) {
+            snackbar.showSnackbar(errorText)
+            viewModel.dismissError()
+        }
+    }
+    val community = state.community
+    // Back from a post, its comments and anything pinned may have changed. The screen is composed
+    // again on the way back, so only saved state knows it was shown before.
+    var shown by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (shown) {
+            viewModel.load()
+            posts.refresh()
+        }
+        shown = true
+        onPauseOrDispose { }
+    }
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(community?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = { BackButton(onBack) },
+                actions = { if (community != null) CommunityMenu(community, { leaving = true }, { onReportCommunity(community) }) },
+            )
+        },
+        floatingActionButton = {
+            if (community?.isMember == true) {
+                val label = stringResource(R.string.new_post)
+                ExtendedFloatingActionButton(
+                    onClick = { writing = true },
+                    icon = { Icon(Icons.Filled.Edit, null) },
+                    text = { Text(label) },
+                    // Its text isn't exposed to TalkBack on its own.
+                    modifier = Modifier.semantics { contentDescription = label },
+                )
+            }
+        },
+    ) { padding ->
+        when {
+            community == null && state.loadError != null -> ScreenMessage(
+                title = stringResource(R.string.community_failed),
+                body = state.loadError!!.text(),
+                onRetry = viewModel::load,
+                modifier = Modifier.padding(padding),
+            )
+            community == null -> LoadingRow(Modifier.padding(padding))
+            else -> PullToRefreshBox(
+                isRefreshing = posts.loadState.refresh is LoadState.Loading && posts.itemCount > 0,
+                onRefresh = {
+                    viewModel.load()
+                    posts.refresh()
+                },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+                val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned)
+                LazyColumn(Modifier.fillMaxSize()) {
+                    item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests) }
+                    if (!community.canRead) {
+                        item(key = "closed") {
+                            Text(
+                                stringResource(R.string.private_posts_hidden),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            )
+                        }
+                    } else {
+                        items(state.pinned, key = { "pinned-" + it.id }) { post ->
+                            CommunityPostItem(post, community, me, actions, onUser, { onPost(post.id) })
+                        }
+                        pagingStatus(posts) {
+                            Text(
+                                stringResource(if (community.isMember) R.string.no_posts_member else R.string.no_posts),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            )
+                        }
+                        val pinned = state.pinned.map { it.id }.toSet()
+                        items(posts.itemCount, key = posts.itemKey { it.id }) { index ->
+                            // Pinned posts already show at the top.
+                            posts[index]?.takeIf { it.id !in pinned }?.let { post ->
+                                CommunityPostItem(post, community, me, actions, onUser, { onPost(post.id) })
+                            }
+                        }
+                        pagingFooter(posts)
+                        // Room for the button over the list.
+                        item(key = "end") { Spacer(Modifier.size(88.dp)) }
+                    }
+                }
+            }
+        }
+    }
+    if (writing) NewPostSheet(viewModel, onDismiss = { writing = false })
+    if (leaving && community != null) {
+        AlertDialog(
+            onDismissRequest = { leaving = false },
+            title = { Text(stringResource(if (community.isPending) R.string.withdraw_request_question else R.string.leave_question, community.name)) },
+            text = { if (community.isPrivate && community.isMember) Text(stringResource(R.string.leave_private_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        leaving = false
+                        viewModel.leave()
+                    },
+                ) { Text(stringResource(if (community.isPending) R.string.withdraw_request else R.string.leave)) }
+            },
+            dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun CommunityMenu(community: Community, onLeave: () -> Unit, onReport: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        if (community.isMember && community.canLeave) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.leave)) }, onClick = { open = false; onLeave() })
+        }
+        DropdownMenuItem(text = { Text(stringResource(R.string.report_this_community)) }, onClick = { open = false; onReport() })
+    }
+}
+
+@Composable
+private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLeave: () -> Unit, onRequests: (String) -> Unit) {
+    var rulesOpen by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            CommunityBadge(community.name, 64.dp)
+            Column(Modifier.weight(1f)) {
+                Text(community.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(communityFacts(community), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (community.description.isNotBlank()) Text(community.description)
+        if (community.topics.isNotEmpty()) {
+            Text(community.topics.joinToString("  ") { "#$it" }, color = MaterialTheme.colorScheme.secondary)
+        }
+        when {
+            community.isMember -> Unit
+            community.isPending -> OutlinedButton(onClick = onLeave, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.withdraw_request))
+            }
+            else -> VyraButton(
+                text = stringResource(if (community.isPrivate) R.string.ask_to_join else R.string.join),
+                onClick = onJoin,
+                loading = busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (community.isPending) {
+            Text(stringResource(R.string.request_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        if (community.canModerate && community.isPrivate) {
+            OutlinedButton(onClick = { onRequests(community.slug) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.join_requests))
+            }
+        }
+        if (community.rules.isNotBlank()) {
+            Text(
+                stringResource(if (rulesOpen) R.string.hide_rules else R.string.show_rules),
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clickable { rulesOpen = !rulesOpen }.padding(vertical = 4.dp),
+            )
+            if (rulesOpen) Text(community.rules, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+internal fun CommunityPostItem(
+    post: CommunityPost,
+    community: Community?,
+    me: String?,
+    actions: PostMenuActions,
+    onUser: (String) -> Unit,
+    onOpen: (() -> Unit)?,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
+            .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
+    ) {
+        if (post.isPinned) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Outlined.PushPin, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
+                Text(stringResource(R.string.pinned), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Author(post.author, post.createdAt, post.isEdited, onUser, Modifier.weight(1f))
+            PostMenu(post, isOwn = post.author.username == me, canModerate = community?.canModerate == true, actions)
+        }
+        Text(post.body, modifier = Modifier.padding(end = 12.dp), maxLines = if (onOpen != null) 8 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        post.link?.let { LinkRow(it) }
+        // Read out as "3 comments", not "3".
+        val comments = pluralStringResource(R.plurals.comment_count, post.commentCount, post.commentCount)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.clearAndSetSemantics { contentDescription = comments },
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.Comment, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(post.commentCount.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+internal fun Author(user: User, time: Instant, edited: Boolean, onUser: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.clickable { onUser(user.username) },
+    ) {
+        Avatar(user.avatarUrl, user.name, 36.dp)
+        Column {
+            Text(user.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val time = timeAgo(time)
+            Text(
+                if (edited) "$time · ${stringResource(R.string.edited)}" else time,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(url: String) {
+    val uris = LocalUriHandler.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(end = 12.dp).clickable { runCatching { uris.openUri(url) } },
+    ) {
+        Icon(Icons.Outlined.Link, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+        Text(url, color = MaterialTheme.colorScheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun PostMenu(post: CommunityPost, isOwn: Boolean, canModerate: Boolean, actions: PostMenuActions) {
+    var open by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        if (isOwn) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { open = false; deleting = true })
+        } else {
+            DropdownMenuItem(text = { Text(stringResource(R.string.report)) }, onClick = { open = false; actions.onReport(post) })
+        }
+        if (canModerate) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (post.isPinned) R.string.unpin else R.string.pin)) },
+                onClick = { open = false; actions.onPin(post, !post.isPinned) },
+            )
+            if (!isOwn) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.remove_post)) }, onClick = { open = false; removing = true })
+            }
+        }
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.delete_community_post_question)) },
+            confirmButton = {
+                TextButton(onClick = { deleting = false; actions.onDelete(post) }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (removing) {
+        ReasonDialog(
+            title = stringResource(R.string.remove_post_question),
+            onConfirm = { reason -> removing = false; actions.onRemove(post, reason) },
+            onDismiss = { removing = false },
+        )
+    }
+}
+
+/** Moderators say why something was removed; the reason goes in the community's mod log. */
+@Composable
+internal fun ReasonDialog(title: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.remove_body))
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it.take(200) },
+                    label = { Text(stringResource(R.string.remove_reason)) },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(reason) }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewPostSheet(viewModel: CommunityViewModel, onDismiss: () -> Unit) {
+    val form by viewModel.newPost.collectAsStateWithLifecycle()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        ) {
+            Text(stringResource(R.string.new_post), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            OutlinedTextField(
+                value = form.body,
+                onValueChange = viewModel::onBody,
+                placeholder = { Text(stringResource(R.string.post_placeholder)) },
+                minLines = 4,
+                enabled = !form.sending,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = form.link,
+                onValueChange = viewModel::onLink,
+                label = { Text(stringResource(R.string.link_optional)) },
+                placeholder = { Text("https://") },
+                singleLine = true,
+                enabled = !form.sending,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            form.error?.let { ErrorMessage(it.text()) }
+            VyraButton(
+                text = stringResource(R.string.publish),
+                onClick = { viewModel.publish(onDone = onDismiss) },
+                enabled = form.canSend,
+                loading = form.sending,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

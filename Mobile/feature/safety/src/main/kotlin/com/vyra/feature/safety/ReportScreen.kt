@@ -73,6 +73,9 @@ private fun Form(state: ReportState, viewModel: ReportViewModel) {
             ReportTarget.STORY -> stringResource(R.string.report_story)
             ReportTarget.MESSAGE -> stringResource(R.string.report_message)
             ReportTarget.USER -> stringResource(R.string.report_user, route.username)
+            ReportTarget.COMMUNITY -> stringResource(R.string.report_community)
+            ReportTarget.COMMUNITY_POST -> stringResource(R.string.report_post)
+            ReportTarget.COMMUNITY_COMMENT -> stringResource(R.string.report_comment)
         },
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() },
@@ -117,7 +120,8 @@ private fun Sent(state: ReportState, viewModel: ReportViewModel, onDone: () -> U
         Text(stringResource(R.string.sent_body))
         if (state.blocked) Text(stringResource(R.string.blocked, username))
     }
-    if (!state.blocked) {
+    // A community has nobody to block.
+    if (!state.blocked && username.isNotEmpty()) {
         Text(stringResource(R.string.block_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = viewModel::block, enabled = !state.working, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.block_user, username))

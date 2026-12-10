@@ -98,6 +98,7 @@ dependencies {
     implementation(project(":feature:auri"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:chat"))
+    implementation(project(":feature:communities"))
     implementation(project(":feature:create"))
     implementation(project(":feature:explore"))
     implementation(project(":feature:home"))

@@ -32,6 +32,8 @@ internal interface DataModule {
 
     @Binds fun missions(repository: DefaultMissionRepository): MissionRepository
 
+    @Binds fun communities(repository: DefaultCommunityRepository): CommunityRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader
