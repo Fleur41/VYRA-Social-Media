@@ -111,6 +111,10 @@ internal object NetworkModule {
     fun liveApi(@SignedIn retrofit: Retrofit): LiveApi = retrofit.create()
 
     @Provides
+    @Singleton
+    fun onboardingApi(@SignedIn retrofit: Retrofit): OnboardingApi = retrofit.create()
+
+    @Provides
     fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
 
     @Provides

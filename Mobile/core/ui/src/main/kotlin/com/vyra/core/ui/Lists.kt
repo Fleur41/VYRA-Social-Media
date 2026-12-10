@@ -71,11 +71,14 @@ fun RetryRow(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier
 }
 
 @Composable
-fun PersonRow(user: User, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
+fun PersonRow(user: User, onClick: (() -> Unit)?, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Avatar(user.avatarUrl, user.name, 48.dp)
         Column(Modifier.weight(1f)) {

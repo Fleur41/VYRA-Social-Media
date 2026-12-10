@@ -183,6 +183,7 @@ object Paths {
     const val SAVED_OPPORTUNITIES = "api/v1/me/opportunities/saved/"
     const val MY_PROBLEMS = "api/v1/me/problems/"
     const val LIVES_NOW = "api/v1/lives/?status=live"
+    const val TRENDING_POSTS = "api/v1/explore/trending/"
     const val LIVES_COMING = "api/v1/lives/?status=scheduled"
 
     fun liveComments(id: String) = "api/v1/lives/$id/comments/"
