@@ -346,7 +346,10 @@ def propose_mission(ctx, slug):
         raise ToolError("Unknown mission. Use list_missions for valid slugs.")
     if MissionEnrollment.objects.filter(user=ctx["user"], template=template, status__in=["active", "paused"]).exists():
         raise ToolError("The user is already on this mission.")
-    return _propose(ctx, AuriAction.Kind.JOIN_MISSION, {"slug": slug}, f"Start mission: {template.title}")
+    # The names go along so the app can show what is being confirmed; doing it only needs the ids.
+    return _propose(
+        ctx, AuriAction.Kind.JOIN_MISSION, {"slug": slug, "title": template.title}, f"Start mission: {template.title}"
+    )
 
 
 def propose_join_community(ctx, slug):
@@ -360,7 +363,12 @@ def propose_join_community(ctx, slug):
     if community.viewer_status == "banned":
         raise ToolError("The user can't join this community.")
     verb = "Ask to join" if community.visibility != "public" else "Join"
-    return _propose(ctx, AuriAction.Kind.JOIN_COMMUNITY, {"slug": community.slug}, f"{verb} {community.name}")
+    return _propose(
+        ctx,
+        AuriAction.Kind.JOIN_COMMUNITY,
+        {"slug": community.slug, "name": community.name},
+        f"{verb} {community.name}",
+    )
 
 
 def propose_opportunity_response(ctx, opportunity_id, message):
@@ -379,7 +387,7 @@ def propose_opportunity_response(ctx, opportunity_id, message):
     return _propose(
         ctx,
         AuriAction.Kind.RESPOND_OPPORTUNITY,
-        {"opportunity_id": str(opp.pk), "message": message},
+        {"opportunity_id": str(opp.pk), "title": opp.title, "message": message},
         f"Respond to: {opp.title[:80]}",
     )
 

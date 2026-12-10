@@ -284,6 +284,9 @@ def test_community_opportunity_and_share_tools_only_draft(make_user, client_for,
         content, is_error = run_tool(ctx, name, data)
         assert not is_error, content
         assert json.loads(content)["status"] == "draft_created_awaiting_user_confirmation"
+    # The names go along for the app to show; they are only data, like everything else in a draft.
+    assert ctx["actions"][0].payload["name"] == community.name
+    assert ctx["actions"][1].payload["title"] == "Photo walk partner"
     # Nothing has happened yet.
     assert not Membership.objects.filter(user=me, community=community).exists()
     assert not OpportunityResponse.objects.filter(user=me).exists()
@@ -336,3 +339,24 @@ def test_alt_text_suggestion_for_your_own_photo_only(make_user, client_for, imag
         == 404
     )
     assert client.get("/api/v1/auri/status/").json()["usage"]["requests_used"] == 1
+
+
+def test_mission_draft_shows_the_title_and_starts_the_mission_once_confirmed(make_user, client_for):
+    from apps.missions.models import MissionTemplate
+
+    # These tests empty the database, seeded missions included.
+    template = MissionTemplate.objects.create(
+        slug="first-reel", title="Create your first Reel", summary="s", goal="g", category="create"
+    )
+    template.steps.create(position=1, title="Plan it")
+    me = make_user("starter")
+    ctx = {"user": me, "session": None, "message": None, "actions": []}
+    content, is_error = run_tool(ctx, "propose_mission", {"slug": "first-reel"})
+    assert not is_error, content
+    action = ctx["actions"][0]
+    assert action.payload == {"slug": "first-reel", "title": "Create your first Reel"}
+    assert not me.mission_enrollments.exists()
+
+    res = client_for(me).post(f"/api/v1/auri/actions/{action.pk}/confirm/")
+    assert res.status_code == 200, res.content
+    assert res.json()["result"]["enrollment_id"] == str(me.mission_enrollments.get().pk)
