@@ -39,7 +39,9 @@ internal class AndroidNotificationTray @Inject constructor(
         }
         val kind = NotificationKind.of(push["type"])
         val actor = push["actor"].orEmpty()
+        val exportReady = push["type"] == DATA_EXPORT
         val text = kind?.text(context.resources, actor, push["community"].orEmpty(), push["mission"].orEmpty())
+            ?: context.getString(R.string.data_export_ready).takeIf { exportReady }
             ?: push["body"] ?: return
         // Reminders have their own title; "VYRA" would only repeat the app's name.
         val title = push["group"] ?: push["title"]?.takeIf { it != context.getString(DesignR.string.app_brand) }
@@ -55,6 +57,7 @@ internal class AndroidNotificationTray @Inject constructor(
             communityPostId = push["community_post_id"],
             opportunityId = push["opportunity_id"],
         )
+            ?: Destination.DataExport.takeIf { exportReady }
             ?: Destination.Notifications
 
         createChannels()
@@ -103,6 +106,7 @@ internal class AndroidNotificationTray @Inject constructor(
     private companion object {
         const val ID = 1
         const val ACTIVITY = "activity-"
+        const val DATA_EXPORT = "data_export"
         const val BRAND = 0xFF6C3AF3.toInt()
     }
 }

@@ -117,6 +117,21 @@ import com.vyra.feature.profile.UserRoute
 import com.vyra.feature.reels.ReelsScreen
 import com.vyra.feature.safety.ReportRoute
 import com.vyra.feature.safety.ReportScreen
+import com.vyra.feature.settings.DataExportRoute
+import com.vyra.feature.settings.DataExportScreen
+import com.vyra.feature.settings.DeleteAccountRoute
+import com.vyra.feature.settings.DeleteAccountScreen
+import com.vyra.feature.settings.DevicesRoute
+import com.vyra.feature.settings.DevicesScreen
+import com.vyra.feature.settings.LegalRoute
+import com.vyra.feature.settings.LegalScreen
+import com.vyra.feature.settings.NewTermsDialog
+import com.vyra.feature.settings.PasswordRoute
+import com.vyra.feature.settings.PasswordScreen
+import com.vyra.feature.settings.ProblemsRoute
+import com.vyra.feature.settings.ProblemsScreen
+import com.vyra.feature.settings.ReportProblemRoute
+import com.vyra.feature.settings.ReportProblemScreen
 import com.vyra.feature.settings.SettingsScreen
 import com.vyra.feature.stories.StoriesRoute
 import com.vyra.feature.stories.StoriesScreen
@@ -163,10 +178,14 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
-            !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>()
+            !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
+            !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
+            !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<ReportProblemRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
+    // New versions of the terms are accepted before anything else.
+    NewTermsDialog()
     Scaffold(
         bottomBar = {
             when {
@@ -210,6 +229,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.CommunityPost -> nav.navigate(CommunityPostRoute(destination.id)) { launchSingleTop = true }
                 is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
                 is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
+                Destination.DataExport -> nav.navigate(DataExportRoute) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -361,8 +381,34 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onBack = onBack,
                     onNotifications = context::openNotificationSettings,
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
+                    onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
+                    onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
+                    onDeleteAccount = { nav.navigate(DeleteAccountRoute) { launchSingleTop = true } },
+                    onDownloadData = { nav.navigate(DataExportRoute) { launchSingleTop = true } },
+                    onLegal = { nav.navigate(LegalRoute) { launchSingleTop = true } },
+                    onReportProblem = { nav.navigate(ReportProblemRoute) { launchSingleTop = true } },
                 )
             }
+            composable<DevicesRoute> { DevicesScreen(onBack) }
+            composable<PasswordRoute> { PasswordScreen(onBack) }
+            composable<DeleteAccountRoute> {
+                DeleteAccountScreen(
+                    onBack = onBack,
+                    onSetPassword = { nav.navigate(PasswordRoute) { popUpTo<DeleteAccountRoute> { inclusive = true } } },
+                    onDownloadData = { nav.navigate(DataExportRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<DataExportRoute> {
+                DataExportScreen(
+                    onBack = onBack,
+                    onSetPassword = { nav.navigate(PasswordRoute) { popUpTo<DataExportRoute> { inclusive = true } } },
+                )
+            }
+            composable<LegalRoute> { LegalScreen(onBack) }
+            composable<ReportProblemRoute> {
+                ReportProblemScreen(onBack = onBack, onReports = { nav.navigate(ProblemsRoute) { launchSingleTop = true } })
+            }
+            composable<ProblemsRoute> { ProblemsScreen(onBack) }
             composable<CreateRoute> { CreateScreen(onClose = onBack) }
             composable<NewStoryRoute> { NewStoryScreen(onClose = onBack) }
             composable<NewReelRoute> { NewReelScreen(onClose = onBack) }

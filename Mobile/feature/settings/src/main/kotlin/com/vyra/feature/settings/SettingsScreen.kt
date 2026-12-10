@@ -12,6 +12,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,6 +87,12 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onNotifications: () -> Unit,
     onBlocked: () -> Unit,
+    onDevices: () -> Unit,
+    onPassword: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onDownloadData: () -> Unit,
+    onLegal: () -> Unit,
+    onReportProblem: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,6 +129,9 @@ fun SettingsScreen(
                 leadingContent = { Icon(Icons.Outlined.Block, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onBlocked),
             )
+            Entry(R.string.devices, Icons.Outlined.Devices, onDevices)
+            Entry(R.string.password_entry, Icons.Outlined.Lock, onPassword)
+            Entry(R.string.download_data, Icons.Outlined.Download, onDownloadData)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.log_out)) },
                 leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
@@ -126,6 +142,14 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.clickable(enabled = !state.signingOut) { confirming = true },
             )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.delete_account), color = MaterialTheme.colorScheme.error) },
+                leadingContent = { Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                modifier = Modifier.clickable(onClick = onDeleteAccount),
+            )
+            SectionTitle(stringResource(R.string.help_and_legal))
+            Entry(R.string.report_problem, Icons.Outlined.BugReport, onReportProblem)
+            Entry(R.string.legal, Icons.Outlined.Description, onLegal)
         }
     }
     if (confirming) {
@@ -144,6 +168,15 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.no)) } },
         )
     }
+}
+
+@Composable
+private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(label)) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
 }
 
 @Composable

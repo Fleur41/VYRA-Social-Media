@@ -36,6 +36,8 @@ internal interface DataModule {
 
     @Binds fun opportunities(repository: DefaultOpportunityRepository): OpportunityRepository
 
+    @Binds fun settings(repository: DefaultSettingsRepository): SettingsRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader

@@ -51,6 +51,9 @@ sealed interface Destination {
     /** A listing; its organizer also sees who is interested there. */
     data class Opportunity(val id: String) : Destination
 
+    /** "Download your data", once a copy is ready. */
+    data object DataExport : Destination
+
     companion object {
         /** `null` if the app has no screen for it yet. */
         fun of(

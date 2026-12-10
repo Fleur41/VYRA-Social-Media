@@ -2,4 +2,5 @@
     <string name="channel_messages">Ujumbe</string>
     <string name="channel_activity">Wafuasi, kupendwa na maoni</string>
     <string name="channel_general">Habari nyingine</string>
+    <string name="data_export_ready">Nakala ya data yako iko tayari kupakuliwa.</string>
 </resources>
