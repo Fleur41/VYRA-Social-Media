@@ -175,7 +175,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: drafts about a mission, community or listing also carry its name, so the app can say what is being confirmed
 - Checked on an emulator (Android 17) against the local backend's demo AURI: streaming, follow and post drafts (edited, then confirmed and opened), a failed reply, feedback and a report reaching the moderation queue, conversations, turning AURI off and on, and a mission from start to pause and resume; the first screen also in Swahili. Found and fixed: the server refused the stream (406) because the app asked only for `text/event-stream`. A real AI, Stop on the emulator (the demo replies too fast), the light theme, TalkBack and the shrunk build weren't tried
 
-### 🔨 Step 8, part 1: communities (2026-12-10)
+### ✅ Step 8, part 1: communities (2026-12-10)
 - Communities, from a new entry in Search: discover and search them, the ones you joined, and start one (public or private)
 - A community's page: what it's about, topics, rules, members, Join or Ask to join (withdraw a request, leave), pinned posts first, then posts with an optional link, and comments. Members write; others are asked to join
 - Moderators approve or decline requests to join a private community, pin and unpin posts, and remove posts and comments with a reason that goes in the community's mod log. Authors delete their own posts and comments
@@ -184,7 +184,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: pushes about a community also carry its address (`community_slug`), since the app opens communities by address
 - Checked on an emulator (Android 17) against the local backend with two accounts: discovering, joining a public community, asking to join a private one and being approved (the notification opened it), posting, commenting, creating a private community, approving a request, pinning, removing with a reason (in the mod log) and reporting a post. Found and fixed: counts didn't update after coming back from a post; the "New post" button and community letters were unlabelled or read out for TalkBack. Once, Home showed blank after the app went back to its first screen by itself; it didn't happen again
 
-### 🔨 Step 8, part 2: opportunities (2026-12-10)
+### ✅ Step 8, part 2: opportunities (2026-12-10)
 - Opportunities, from a new entry in Search: open listings with search and a filter by kind (collaboration, project, learning, event, creator partnership, volunteering; no jobs), the ones you saved, and your own in every state
 - A listing: when (in its own time zone, named when it isn't the phone's), the deadline, where, paid or not, accessibility notes, the link's real domain before opening it, who posted it (verified, on VYRA since when, in which community) and VYRA's safety notice
 - Save, with a reminder before it starts or closes; "I'm interested" with a note only the organizer reads, and taking it back; reporting a listing
@@ -192,7 +192,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Organizers see who is interested and their notes, and close, reopen or delete a listing. "Interested in your listing" notifications open it, and so do AURI's drafts once confirmed
 - Checked on an emulator (Android 17) against the local backend with two accounts: filtering, saving with a reminder, answering with a note, creating a learning event with the date and time pickers (stored in the right time zone), seeing the answer, closing and reopening, the notification, and a scam-like listing held for review. Found and fixed: "Posted Just now" read wrongly
 
-### 🔨 Step 8, part 3: settings (2026-12-10)
+### ✅ Step 8, part 3: settings (2026-12-10)
 - Where you're signed in: each device with its name, app version, address and when it was last active, this one first; sign out one device or every device
 - Password: change it (other devices are signed out, this one keeps going on new tokens), or set a first one for accounts made with Google
 - Download your data: ask with your password, see it being prepared, then download the ZIP straight to Downloads (a browser on Android 9 and older). The "ready" notification opens this screen
@@ -212,6 +212,14 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - The app is larger: WebRTC's native libraries add about 14 MB on a typical phone (Play delivers only that phone's), and the all-in-one APK went from 4.4 to 59 MB
 - The local test ran with the `.env` lines in docs/OPERATIONS.md; they were taken out again afterwards, so live is off locally until they're added back
 
+### ✅ Step 9: hardening (2026-12-10)
+- Offline: a bar says so while the phone has no network. Failed loads try again by themselves when it's back, also on screens left in the meantime, and chat reconnects at once instead of waiting out its backoff
+- Checked on the emulator with the network off and on: every screen keeps what it had (the Home feed and the profile from the phone) and says the server can't be reached, likes that fail are undone, and Devices, Chat, Reels and AURI reloaded by themselves when the network came back
+- LeakCanary 2.14 in debug builds only, also watching closed screens and cleared view models. Two walks through about 20 screens, and going live three times, found no leaks. Its Compose inspector crashes on this Compose version, so it's left out
+- Accessibility: a scan of every reachable screen for unnamed controls and touch targets under 48 dp found the chat switch on "Go live" without a name; it's now a labelled row like the others. At 200% text, "Followers" and "Following" both read "Follow…" and tab labels were cut off; they now shrink to fit
+- Play: release builds sign with the upload key when given its details from outside the repo, and the version code can be set per build. LiveKit's screen-sharing service and permissions are removed, so Play needs no foreground-service declaration. A bundle signed with a throwaway key verified, and going live still works. Steps in `Mobile/README.md`; the Android half of the data safety answers in `Backend/docs/PLAY_DATA_SAFETY.md`
+- Not done: uploading to Play internal testing needs a developer account (a one-time US$25 fee) and an upload key, both the owner's
+
 ### Known limitations
 - Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. Live: no planned (scheduled) or community lives from the app, the live keeps going only while the host's app is open (Android stops the camera in the background), and a host whose app is closed leaves the live on air until the server's time limit (4 hours), with no video. Settings: no two-factor setup, security log, email change or other account settings (privacy, interests, language) in the app yet. AURI's caption, ideas and alt-text tools aren't in the app yet
 - AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
@@ -227,4 +235,4 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
 - The server's error messages are always in English. The Swahili text needs a check by a native speaker
 - Staging and prod have no server address, signing key or Firebase app yet. Calls don't ring: a call push is ignored until calls are built
-- No UI tests yet; not run on a real phone; the CI workflow hasn't run
+- No UI tests yet; not run on a real phone; the CI workflow hasn't run. The accessibility scan was automated, not a TalkBack walkthrough

@@ -22,7 +22,7 @@ Play's definitions that matter here:
 | App activity → App interactions | Likes, saves, follows, story views, post views (kept 90 days), shares, time in the app per day (kept 90 days), downloads log, mission progress and points | Optional | App functionality, personalization (only with personalization on), Analytics (counted only into anonymous daily totals, ADR-047) |
 | App activity → Other user-generated content | Posts, comments, opportunities, AURI conversations (deleted after 24 h if history is off) | Optional | App functionality |
 | App activity → In-app search history | Not stored (search runs per request) | — | Not collected |
-| App info and performance → Crash logs, Diagnostics | Server-side error reports (Sentry) without personal data; plus whatever the Android crash SDK sends | — | Analytics (stability) |
+| App info and performance → Crash logs, Diagnostics | Server-side error reports (Sentry) without personal data. The Android app has no crash or analytics SDK | — | Analytics (stability) |
 | App info and performance → Other app performance data | Problem reports the user sends: description, optional screenshot (metadata removed), app version, device model, OS version (deleted a year after closing) | Optional | App functionality (support) |
 | Device or other IDs | FCM push token, platform, app version, locale; per sign-in device name, platform, app version and last IP (deleted 30 days after sign-out or last use) | Push optional; sign-in sessions required | App functionality (notifications), account management and security (device list) |
 | Contacts, Calendar, Financial info, Health and fitness, Web browsing | Not collected | — | — |
@@ -53,9 +53,27 @@ All of these need to be named in the privacy policy.
 | Committed to Play Families policy | Not applicable unless targeting children. VYRA's minimum age is 13; declare the target audience as 13+ and describe the teen safeguards (private by default, messages only from people they follow, live 16+, AURI 18+) |
 | Independent security review | No (optional) | |
 
+## The Android app
+
+Permissions in the release build (`aapt2 dump badging` on the prod release APK):
+
+| Permission | From | Why |
+|---|---|---|
+| `INTERNET`, `ACCESS_NETWORK_STATE` | App | Talking to the server; knowing when the phone is offline |
+| `POST_NOTIFICATIONS`, `WAKE_LOCK`, `c2dm…RECEIVE` | App, Firebase Messaging | Pushes, asked for at a helpful moment |
+| `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older) | LiveKit | Going live, asked for only then; audio routing to headsets |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | Credential Manager | Google sign-in and passkeys; VYRA itself doesn't use them |
+
+No location, contacts, storage or media permissions (photos come from the system picker). LiveKit's screen-sharing
+service and its foreground-service permissions are removed, so there's no foreground-service declaration to make.
+
+SDKs that send data off the phone: Firebase Messaging (push token), Google sign-in through Credential Manager (only
+when used), LiveKit (video and audio, only during a live, to our own LiveKit server). There's no analytics, ads or
+crash SDK. LeakCanary is in debug builds only.
+
 ## Before submitting
 
-- [ ] Re-check every row against the Android app's manifest and SDK list
+- [x] Re-check every row against the Android app's manifest and SDK list (2026-12-10, above)
 - [ ] Web account-deletion page reachable on the production domain and linked in the Play Console; its in-app menu paths match the Android app
 - [ ] A real `SUPPORT_EMAIL` inbox, with a written process for verified deletion requests by email
 - [ ] Privacy policy URL live, matching this table and naming the providers
@@ -64,7 +82,7 @@ All of these need to be named in the privacy policy.
 - [ ] AI-generated content policy: AURI replies can be reported from inside the app ✅ (backend); AURI is labelled as AI, and nothing is posted or sent without confirmation ✅ (backend)
 - [ ] Content rating questionnaire (IARC): user interaction, shared content, unrestricted chat with message requests, live video
 - [ ] Policy-sensitive features reviewed: downloads only with creator permission and no DRM bypass; no precise location; the Photo Picker instead of broad media permissions; the notification permission asked at a helpful moment; no background location
-- [ ] App signing: Play App Signing turned on; the upload key stored outside the repository; release builds minified
+- [ ] App signing: Play App Signing turned on; the upload key stored outside the repository; release builds minified ✅ (the build signs with the upload key when given one; steps in `Mobile/README.md`)
 - [ ] Internal testing track first (dev, staging and prod variants with separate application ids), then closed testing before production
 
-The Android items depend on the app in `Mobile/`, which hasn't started.
+The Play Console items need a developer account, which doesn't exist yet.

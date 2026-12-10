@@ -40,7 +40,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    alt-text tools in the create screens.
 6. ✅ Communities, opportunities, live, settings (including devices, legal, report a problem). Communities,
    opportunities, settings and live done (2026-12-10).
-7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.
+7. ✅ Hardening: accessibility, offline states, LeakCanary in debug (2026-12-10). Play internal testing is ready to
+   upload but needs the owner's developer account and upload key (steps in `Mobile/README.md`).
 
 ### 3. After launch, driven by real usage
 - Automatic content classifiers (images, text toxicity; spam already has rule-based checks) as moderation load grows.

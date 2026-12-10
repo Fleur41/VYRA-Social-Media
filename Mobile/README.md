@@ -57,7 +57,26 @@ Run them separately: lint can fail when a release build rewrites generated files
 | `staging` | `com.vyra.app.staging` | `-Pvyra.stagingUrl=https://…/`; none yet |
 | `prod` | `com.vyra.app` | `-Pvyra.prodUrl=https://…/`; none yet |
 
-Release builds are shrunk with R8 and unsigned until there is a signing key. Keys never go in the repo.
+Release builds are shrunk with R8. They're signed with the Play upload key when its details are given, and
+unsigned otherwise. Keys and passwords never go in the repo.
+
+### Play internal testing
+
+Play needs a developer account (a one-time US$25 fee) and signs the app itself (Play App Signing); we only keep the
+*upload* key, which Play can replace if it's lost.
+
+1. Make the upload key once, outside the repo, and keep a copy somewhere safe:
+   `keytool -genkeypair -keystore ~/keys/vyra-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`
+2. Put its details in `~/.gradle/gradle.properties` (or `ORG_GRADLE_PROJECT_…` variables in CI):
+   `vyra.uploadStoreFile`, `vyra.uploadStorePassword`, `vyra.uploadKeyAlias` (default `upload`), `vyra.uploadKeyPassword`.
+3. Build with a version code higher than the last upload and the server's address:
+   `./gradlew :app:bundleProdRelease -Pvyra.versionCode=<n> -Pvyra.prodUrl=https://…/`
+   (or `bundleStagingRelease` with `vyra.stagingUrl`; each flavor is its own app in Play).
+4. In the Play Console: create the app, turn on Play App Signing, upload
+   `app/build/outputs/bundle/prodRelease/app-prod-release.aab` to **Internal testing**, add testers' emails, and send
+   them the opt-in link. The Data safety answers are in `Backend/docs/PLAY_DATA_SAFETY.md`.
+5. Google sign-in needs an Android OAuth client for Play's app signing key (its SHA-1 is in the Play Console), and
+   Firebase needs the release app registered.
 
 ## Modules
 
@@ -109,6 +128,13 @@ New features get their own module when they're built, following the list in the 
 - **Pushes carry data, and the app writes the notification**, in its own language, and only for whoever is signed in
   (ADR-048 in `Backend/docs/ARCHITECTURE.md`). They never carry what someone wrote; the app fetches that. Nothing
   shows while the app is open: chats arrive live and the bell's count goes up.
+- **Offline:** a bar says so while the phone has no network. Screens keep what they had and say the server can't be
+  reached; when the phone is back, failed loads try again by themselves, also on screens left in the meantime, and
+  chat reconnects at once. Likes and saves that fail are undone.
+- **LeakCanary** runs in debug builds only. Besides activities, it watches each closed screen and each cleared view
+  model (`app/src/debug/…/LeakWatch.kt`).
+- **No screen sharing:** LiveKit's screen-capture service and its foreground-service permissions are removed from the
+  manifest, so Play needs no declaration for them.
 - **AURI streams over server-sent events** on the signed-in client, so an expired token is refreshed before the reply
   starts. Stop closes the connection, and the server keeps what was written as "stopped". Drafts are only shown and
   confirmed here: the app never acts for AURI, and the server does each draft with the person's own permissions.
