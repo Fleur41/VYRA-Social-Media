@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities and opportunities from step 8
+- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions), and communities, opportunities and settings from step 8
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -191,10 +191,20 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - New listings: kind, title, description, remote, in person or hybrid (a city, never an address), start date and time, deadline, paid, link (https only) and accessibility notes, checked before sending. Times are set in the organizer's time zone. One that looks like a scam says it's waiting for review
 - Organizers see who is interested and their notes, and close, reopen or delete a listing. "Interested in your listing" notifications open it, and so do AURI's drafts once confirmed
 - Checked on an emulator (Android 17) against the local backend with two accounts: filtering, saving with a reminder, answering with a note, creating a learning event with the date and time pickers (stored in the right time zone), seeing the answer, closing and reopening, the notification, and a scam-like listing held for review. Found and fixed: "Posted Just now" read wrongly
-- Still to do in step 8: live, and settings (devices, legal, report a problem)
+
+### 🔨 Step 8, part 3: settings (2026-12-10)
+- Where you're signed in: each device with its name, app version, address and when it was last active, this one first; sign out one device or every device
+- Password: change it (other devices are signed out, this one keeps going on new tokens), or set a first one for accounts made with Google
+- Download your data: ask with your password, see it being prepared, then download the ZIP straight to Downloads (a browser on Android 9 and older). The "ready" notification opens this screen
+- Delete account, with what's deleted and what's kept in the same words as the web deletion page, a link to download your data first, the password, and a last confirmation. Accounts made with Google set a password first
+- Terms and policies, and a prompt that can't be dismissed when new versions need accepting
+- Report a problem, with the kind, what happened, the app version and phone; your reports, with VYRA's replies
+- Settings now matches the paths the web deletion page gives (Settings → Account → Delete account, Download your data)
+- Checked on an emulator (Android 17) against the local backend: new terms (Back can't dismiss it, accepting is stored), devices and signing one out, a wrong then a right current password, a report and its reply, the data export from request to the ZIP in Downloads and from its notification, signing out everywhere and deleting a throwaway account. Found and fixed: the deletion text said messages are deleted (they stay in the other person's chat, as decided in ADR-046), and downloading went through Chrome, which stops at its first-run screen on a new phone
+- Still to do in step 8: live
 
 ### Known limitations
-- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. AURI's caption, ideas and alt-text tools aren't in the app yet
+- Search finds people only. Communities: no editing a community or posts, no roles, bans, member list, ownership transfer or mod log in the app (all on the server); owners can't leave. Opportunities: no editing a listing, no end time or topics when creating one, and the reminder can't be changed without saving again; the safety notice is the app's own text. Settings: no two-factor setup, security log, email change or other account settings (privacy, interests, language) in the app yet. AURI's caption, ideas and alt-text tools aren't in the app yet
 - AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
 - Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push
