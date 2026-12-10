@@ -10,6 +10,9 @@ class PushMessage:
     body: str
     data: dict = field(default_factory=dict)  # string values only (FCM requirement)
     collapse_key: str = ""  # e.g. one notification per conversation
+    # The Android app writes the text in its own language and shows nothing after signing out, so the
+    # phone must hand the push to the app instead of showing it. Title and body go along as a fallback.
+    data_only: bool = False
 
 
 @dataclass

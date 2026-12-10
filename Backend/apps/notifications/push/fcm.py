@@ -47,6 +47,14 @@ class FCMProvider(PushProvider):
         return self.credentials.token
 
     def _payload(self, token, message: PushMessage):
+        data = {k: str(v) for k, v in message.data.items()}
+        if message.data_only:
+            # `tag` instead of collapse_key: the app replaces the older notification itself. Firebase
+            # only keeps four different collapse keys for a phone that is offline.
+            data |= {"title": message.title, "body": message.body}
+            if message.collapse_key:
+                data["tag"] = message.collapse_key
+            return {"message": {"token": token, "data": data, "android": {"priority": "HIGH"}}}
         android = {"priority": "HIGH", "notification": {"channel_id": message.data.get("channel", "general")}}
         if message.collapse_key:
             android["collapse_key"] = message.collapse_key
@@ -55,7 +63,7 @@ class FCMProvider(PushProvider):
             "message": {
                 "token": token,
                 "notification": {"title": message.title, "body": message.body},
-                "data": {k: str(v) for k, v in message.data.items()},
+                "data": data,
                 "android": android,
             }
         }

@@ -11,11 +11,20 @@ logger = logging.getLogger(__name__)
 def send_push(self, user_ids, title, body, data, collapse_key=""):
     from .push import PushMessage, get_provider
 
-    tokens = list(Device.objects.filter(user_id__in=user_ids).values_list("token", flat=True))
-    if not tokens:
+    android, others = [], []
+    for token, platform in Device.objects.filter(user_id__in=user_ids).values_list("token", "platform"):
+        (android if platform == Device.Platform.ANDROID else others).append(token)
+    if not android and not others:
         return {"sent": 0}
-    result = get_provider().send(tokens, PushMessage(title=title, body=body, data=data, collapse_key=collapse_key))
-    if result.invalid_tokens:
-        Device.objects.filter(token__in=result.invalid_tokens).delete()
-    logger.info("push_sent sent=%d failed=%d pruned=%d", result.sent, result.failed, len(result.invalid_tokens))
-    return {"sent": result.sent, "failed": result.failed, "pruned": len(result.invalid_tokens)}
+    provider = get_provider()
+    sent, failed, invalid = 0, 0, []
+    for tokens, data_only in ((android, True), (others, False)):
+        if tokens:
+            message = PushMessage(title=title, body=body, data=data, collapse_key=collapse_key, data_only=data_only)
+            result = provider.send(tokens, message)
+            sent, failed = sent + result.sent, failed + result.failed
+            invalid += result.invalid_tokens
+    if invalid:
+        Device.objects.filter(token__in=invalid).delete()
+    logger.info("push_sent sent=%d failed=%d pruned=%d", sent, failed, len(invalid))
+    return {"sent": sent, "failed": failed, "pruned": len(invalid)}

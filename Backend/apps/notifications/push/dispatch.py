@@ -57,7 +57,10 @@ def notify_social(notification):
     for key in _DATA_IDS:
         if getattr(notification, key):
             data[key] = str(getattr(notification, key))
-    _queue([notification.recipient_id], "VYRA", text.format(**_text_fields(notification)), data)
+    # The names too, so the app can write the text in its own language.
+    fields = _text_fields(notification)
+    data |= {key: value for key, value in fields.items() if value}
+    _queue([notification.recipient_id], "VYRA", text.format(**fields), data)
 
 
 def _text_fields(n):
@@ -71,7 +74,7 @@ def _text_fields(n):
 
 def notify_many(user_ids, verb, actor, **ids):
     """One push to many people for a bulk notification (going live). Text has only the username."""
-    data = {"type": verb, "channel": CHANNEL_SOCIAL, **{k: str(v) for k, v in ids.items()}}
+    data = {"type": verb, "channel": CHANNEL_SOCIAL, "actor": actor.username, **{k: str(v) for k, v in ids.items()}}
     text = _SOCIAL_TEXT[verb].format(actor=actor.username, community="", mission="")
     for start in range(0, len(user_ids), 500):
         _queue(user_ids[start : start + 500], "VYRA", text, data)
@@ -93,9 +96,15 @@ def notify_new_message(message):
     active = [m.user_id for m in recipients if m.status == Membership.Status.ACTIVE]
     requests = [m.user_id for m in recipients if m.status == Membership.Status.REQUEST]
     sender = message.sender.username
-    base = {"type": "message", "conversation_id": str(conversation.pk), "channel": CHANNEL_MESSAGES}
+    base = {
+        "type": "message",
+        "conversation_id": str(conversation.pk),
+        "channel": CHANNEL_MESSAGES,
+        "actor": sender,
+    }
     if conversation.kind == Conversation.Kind.GROUP:
         title, body = conversation.title or "Group chat", f"New message from @{sender}"
+        base["group"] = title
     else:
         title, body = "VYRA", f"New message from @{sender}"
     _queue(active, title, body, base, collapse_key=f"conv-{conversation.pk}")

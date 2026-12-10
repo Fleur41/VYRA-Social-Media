@@ -174,3 +174,33 @@ def test_fcm_only_drops_a_device_when_its_token_is_the_problem(status, details, 
     transport = httpx.MockTransport(lambda r: httpx.Response(status, json={"error": {"details": details}}))
     result = FCMProvider("p", _Creds(), transport=transport).send(["tok"], PushMessage("VYRA", "hi"))
     assert (result.invalid_tokens, result.failed) == ((["tok"], 0) if pruned else ([], 1))
+
+
+def test_android_gets_data_for_the_app_and_others_a_finished_notification(
+    make_user, client_for, outbox, django_capture_on_commit_callbacks
+):
+    a, b = make_user("a"), make_user("b")
+    register(client_for(b), "tok-phone")
+    client_for(b).post("/api/v1/devices/", {"token": "tok-web", "platform": "web"})
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(a).post("/api/v1/users/b/follow/")
+    assert {t: m.data_only for t, m in outbox} == {"tok-phone": True, "tok-web": False}
+    assert all(m.data["type"] == "follow" and m.data["actor"] == "a" for _, m in outbox)
+
+
+def test_fcm_payload_for_the_app_has_no_notification():
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content)["message"])
+        return httpx.Response(200, json={})
+
+    provider = FCMProvider("vyra-test", _Creds(), transport=httpx.MockTransport(handler))
+    provider.send(["ok"], PushMessage("VYRA", "New message from @a", {"type": "message"}, "conv-1", data_only=True))
+    assert seen == [
+        {
+            "token": "ok",
+            "data": {"type": "message", "title": "VYRA", "body": "New message from @a", "tag": "conv-1"},
+            "android": {"priority": "HIGH"},
+        }
+    ]
