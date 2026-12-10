@@ -131,7 +131,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 ## ADR-019: AURI cost controls and streaming
 - Limits: per-user daily requests and tokens (`AURI_DAILY_REQUESTS`, `AURI_DAILY_TOKENS`), a global daily token budget (`AURI_GLOBAL_DAILY_TOKENS`), the DRF throttle `auri` (20/min), and `AURI_MAX_OUTPUT_TOKENS` per reply. Cache reads and writes count toward the token quota.
 - Every check runs before anything is stored, so a refused request (503, 429 or 403) leaves no trace.
-- Streaming uses server-sent events from an async generator on uvicorn: `start` (reserved), `delta`, `action`, `done`, `error`. Closing the connection is the Stop button: the orchestrator is cancelled and the partial reply is kept as `stopped`.
+- Streaming uses server-sent events from an async generator on uvicorn: `start` (reserved), `delta`, `action`, `done`, `error`. Closing the connection is the Stop button: the orchestrator is cancelled and the partial reply is kept as `stopped`. Clients must also accept `application/json` (the Android app sends `Accept: text/event-stream, application/json`): refusals before the stream starts are JSON, and a request that accepts only `text/event-stream` gets 406.
 - AURI views skip the per-request DB transaction (`non_atomic_requests`), so no transaction stays open during a model call.
 - Logs record ids, statuses and token counts only, never prompt or reply text. The admin shows message metadata and feedback, not content.
 
@@ -298,7 +298,7 @@ The full diagram is in the [root README](../../README.md#architecture).
 - Checked with a real Google ID token from a web page on 2026-12-07: sign-up, sign-in, linking, and refusing a wrong or missing nonce, an altered token, a token for another app and an email that already has an account. Credential Manager on Android and Sign in with Apple are untested.
 
 ## ADR-044: More AURI drafts, and alt text from your own photos
-- Three new draft kinds: join a community, respond to an opportunity, share a post in a direct message. Like the others they only create an `AuriAction`; confirming runs the normal service (`communities.join`, `opportunities.respond`, `messaging.send_message`), so privacy, blocks, teen rules, message requests and anti-spam apply unchanged. Joining a private community becomes a request.
+- Three new draft kinds: join a community, respond to an opportunity, share a post in a direct message. Like the others they only create an `AuriAction`; confirming runs the normal service (`communities.join`, `opportunities.respond`, `messaging.send_message`), so privacy, blocks, teen rules, message requests and anti-spam apply unchanged. Joining a private community becomes a request. Mission, community and opportunity drafts also store the name (`title` or `name`) next to the id, so the app can say what is being confirmed; doing the draft only uses the id.
 - Two new read tools, `search_communities` and `search_opportunities`, use the same visibility selectors as the app (max 5 results, member-written text wrapped as untrusted). The system prompt adds that listings come from members, not VYRA, so AURI never promises a role or payment.
 - `auri/tools/alt-text/` sends one image to the provider, and only when the person asks: their own upload (or a video's thumbnail), re-encoded as a downscaled JPEG without metadata, in memory. Nothing is saved: the app shows the suggestion and the person edits it before adding it to the post. It counts against AURI quotas like any request, and the prompt forbids guessing identity or sensitive traits.
 

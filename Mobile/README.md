@@ -73,7 +73,7 @@ Release builds are shrunk with R8 and unsigned until there is a signing key. Key
 | `:core:data` | repositories: the only thing features talk to |
 | `:core:push` | Firebase messages, the phone's notifications and their channels, what a tap opens |
 | `:core:ui` | posts, the video player, people rows, paged lists and dates, shared by features |
-| `:feature:auth`, `:chat`, `:create`, `:explore`, `:home`, `:notifications`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
+| `:feature:auri`, `:auth`, `:chat`, `:create`, `:explore`, `:home`, `:missions`, `:notifications`, `:posts`, `:profile`, `:reels`, `:safety`, `:settings`, `:stories` | screens and their view models |
 
 New features get their own module when they're built, following the list in the roadmap.
 
@@ -109,3 +109,6 @@ New features get their own module when they're built, following the list in the 
 - **Pushes carry data, and the app writes the notification**, in its own language, and only for whoever is signed in
   (ADR-048 in `Backend/docs/ARCHITECTURE.md`). They never carry what someone wrote; the app fetches that. Nothing
   shows while the app is open: chats arrive live and the bell's count goes up.
+- **AURI streams over server-sent events** on the signed-in client, so an expired token is refreshed before the reply
+  starts. Stop closes the connection, and the server keeps what was written as "stopped". Drafts are only shown and
+  confirmed here: the app never acts for AURI, and the server does each draft with the person's own permissions.

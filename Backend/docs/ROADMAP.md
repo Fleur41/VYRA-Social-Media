@@ -18,7 +18,7 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   Hindi aren't good enough for launch (ADR-010); still to do: compare Google Translate. ✅ Live video
   ran on a real local LiveKit server (2026-12-07, ADR-023); still to do: phones over the internet.
   ✅ Calls ran through a real local TURN relay (2026-12-07); still to do: a public relay and phones.
-  ✅ Firebase delivered our pushes to a browser (2026-12-07); still to do: delivery to an Android phone.
+  ✅ Firebase delivered our pushes to a browser (2026-12-07) and to the Android app on an emulator (2026-12-10); still to do: a real phone.
   ✅ Google sign-in worked with a real Google account on the web (2026-12-07); still to do: on Android,
   and Apple if wanted.
 - ✅ **Product decisions** (2026-12-06, ADR-046): no crossposting at launch (the share sheet covers
@@ -34,9 +34,10 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    ✅ Profile editing, reporting and blocking (2026-12-08). Still to do: onboarding.
 3. ✅ Stories and reels with playback (2026-12-08). Still to do: highlights, sounds, long-press sheet,
    sharing outside VYRA, downloads, translation, visual search.
-4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08). Still to do: voice notes, files, managing
-   groups, calls, push with deep links.
-5. AURI chat with streaming and draft confirmation, missions.
+4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
+   screen (2026-12-10). Still to do: voice notes, files, managing groups, calls.
+5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
+   alt-text tools in the create screens.
 6. Communities, opportunities, live, settings (including devices, legal, report a problem).
 7. Hardening: accessibility, offline states, LeakCanary in debug, Play internal testing.
 

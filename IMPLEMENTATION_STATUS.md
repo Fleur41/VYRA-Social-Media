@@ -97,7 +97,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - ✅ Sign in with Google and Apple: server-verified ID tokens, VYRA's own tokens and two-factor as usual, no automatic linking to an existing email, link and unlink in settings, set a first password
 - ✅ AURI: drafts to join a community, respond to an opportunity and share a post; community and opportunity search tools; alt-text suggestions from your own photos
 - ✅ Automatic anti-spam checks on everything people write (repeats, links, mentions, new-account links, staff-managed blocked terms), with repeat offenders reported to moderators
-- 461 tests passing on PostgreSQL 17 (460 on SQLite, which skips the pg_trgm typo-tolerance test)
+- 462 tests passing on PostgreSQL 17 (461 on SQLite, which skips the pg_trgm typo-tolerance test)
 
 ### Known limitations
 - Videos are progressive MP4 (1080p main file plus 720p and 480p for posts and reels), not HLS yet; HLS comes with a CDN. Documents sent in chats keep their own metadata.
@@ -119,7 +119,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 ### ⏭ Next
 - Before launch: the checklist in `Backend/docs/DEPLOYMENT.md` (infrastructure, providers, legal copy, the web deletion page, a staging load test)
 - Roadmap, cost controls and the remaining backend work: `Backend/docs/ROADMAP.md`; open security risks: `Backend/docs/THREAT_MODEL.md`
-- Android app (`Mobile/`): steps 1 to 6 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes)
+- Android app (`Mobile/`): steps 1 to 7 done (accounts; feed, posts, comments and following; profile editing, reporting and blocking; stories and reels; chat; notifications and pushes; AURI and missions)
 
 ## Android: `Mobile/`
 Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
@@ -166,8 +166,18 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Backend: pushes to Android carry only data (ADR-048), with the names the app needs to write the text itself. The Firebase key can be mounted into Docker from outside the project (`FCM_KEY_FILE`)
 - Checked on an emulator (Android 17) with a real Firebase project: follows, message requests and messages arrived with the app in the background, nothing showed while it was open, and tapping opened the right profile or chat. Found and fixed: opening the list didn't clear the count when the newest notification was already read. A real phone, Doze and TalkBack weren't tried
 
+### ✅ Step 7: AURI and missions (2026-12-10)
+- The AURI tab from the design: a greeting, suggestions to start from, and the current mission. Replies stream in word by word, with Stop, writing the latest reply again, helpful or not, and reporting a reply to VYRA's team
+- Drafts from AURI (post, message, follow, mission, community, opportunity, sharing a post) show as cards: the text can be edited, and nothing happens until Confirm. Once done, Open goes to the post, chat, profile or mission
+- Always visible whether the replies come from a real AI or the demo, and how many requests are left today. "What AURI knows about you" shows exactly what it's told and what it never sees
+- Earlier conversations to carry on with or delete, deleting all of them, and AURI's settings: on or off, keeping conversations, personalization
+- Missions: suggested and all missions, starting one, its steps with "Mark as done" for those VYRA can't see, resources, a daily reminder, pause, resume and stop, and points. A notification about a finished mission opens them
+- Backend: drafts about a mission, community or listing also carry its name, so the app can say what is being confirmed
+- Checked on an emulator (Android 17) against the local backend's demo AURI: streaming, follow and post drafts (edited, then confirmed and opened), a failed reply, feedback and a report reaching the moderation queue, conversations, turning AURI off and on, and a mission from start to pause and resume; the first screen also in Swahili. Found and fixed: the server refused the stream (406) because the app asked only for `text/event-stream`. A real AI, Stop on the emulator (the demo replies too fast), the light theme, TalkBack and the shrunk build weren't tried
+
 ### Known limitations
-- AURI says it isn't ready yet. Search finds people only
+- Search finds people only. AURI's caption, ideas and alt-text tools aren't in the app yet
+- AURI has only run against the demo provider; a real model is untested (it costs money). What AURI is told about someone, and the list of what it never sees, come from the server in English
 - Chat: no recording or playing of voice notes, no sending or opening of files, no calls, no translation. Groups can't be renamed, and people can't be added or removed. Messages from VYRA itself ("@amina left") are in English
 - Chat needs a connection: messages are never saved on the phone, so nothing shows offline after a restart, and an unsent message is lost if Android closes the app. Outside the app, new messages come as a push
 - Stories: no highlights, no rings on profiles. Reels: no sound pages or reusing sounds, no sharing outside VYRA, no long-press sheet
