@@ -181,6 +181,7 @@ object Paths {
     const val MY_MISSIONS = "api/v1/me/missions/"
     const val MY_OPPORTUNITIES = "api/v1/me/opportunities/"
     const val SAVED_OPPORTUNITIES = "api/v1/me/opportunities/saved/"
+    const val MY_PROBLEMS = "api/v1/me/problems/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
