@@ -34,4 +34,24 @@
     </plurals>
     <string name="video_too_large">Video hii ni kubwa mno. Kikomo ni MB %1$d.</string>
     <string name="report">Ripoti</string>
+    <string name="notify_message">Ujumbe mpya kutoka kwa @%1$s</string>
+    <string name="notify_message_request">@%1$s anataka kukutumia ujumbe</string>
+    <string name="notify_follow">@%1$s ameanza kukufuata</string>
+    <string name="notify_follow_request">@%1$s ameomba kukufuata</string>
+    <string name="notify_follow_accepted">@%1$s amekubali ombi lako la kumfuata</string>
+    <string name="notify_like">@%1$s amependa chapisho lako</string>
+    <string name="notify_comment">@%1$s ametoa maoni kwenye chapisho lako</string>
+    <string name="notify_reply">@%1$s amejibu maoni yako</string>
+    <string name="notify_repost">@%1$s amechapisha tena chapisho lako</string>
+    <string name="notify_mention">@%1$s amekutaja kwenye chapisho</string>
+    <string name="notify_comment_mention">@%1$s amekutaja kwenye maoni</string>
+    <string name="notify_tag">@%1$s amekutambulisha kwenye chapisho</string>
+    <string name="notify_tag_request">@%1$s anataka kukutambulisha kwenye chapisho</string>
+    <string name="notify_story_reaction">@%1$s ameitikia hadithi yako</string>
+    <string name="notify_community_join_request">@%1$s ameomba kujiunga na %2$s</string>
+    <string name="notify_community_join_approved">Umekubaliwa! Ombi lako la kujiunga na %1$s limekubaliwa</string>
+    <string name="notify_community_comment">@%1$s ametoa maoni kwenye chapisho lako katika %2$s</string>
+    <string name="notify_live_started">@%1$s yuko mubashara sasa</string>
+    <string name="notify_opportunity_response">@%1$s anavutiwa na tangazo lako</string>
+    <string name="notify_mission_completed">Umekamilisha lengo: %1$s</string>
 </resources>

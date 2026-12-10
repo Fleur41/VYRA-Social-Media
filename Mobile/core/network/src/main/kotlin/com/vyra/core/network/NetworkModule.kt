@@ -83,6 +83,10 @@ internal object NetworkModule {
     fun chatApi(@SignedIn retrofit: Retrofit): ChatApi = retrofit.create()
 
     @Provides
+    @Singleton
+    fun notificationApi(@SignedIn retrofit: Retrofit): NotificationApi = retrofit.create()
+
+    @Provides
     fun chatSocket(socket: OkHttpChatSocket): ChatSocket = socket
 
     @Provides

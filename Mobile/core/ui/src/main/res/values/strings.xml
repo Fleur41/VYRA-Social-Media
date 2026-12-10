@@ -35,4 +35,24 @@
     </plurals>
     <string name="video_too_large">This video is too big. The limit is %1$d MB.</string>
     <string name="report">Report</string>
+    <string name="notify_message">New message from @%1$s</string>
+    <string name="notify_message_request">@%1$s wants to send you a message</string>
+    <string name="notify_follow">@%1$s started following you</string>
+    <string name="notify_follow_request">@%1$s asked to follow you</string>
+    <string name="notify_follow_accepted">@%1$s accepted your follow request</string>
+    <string name="notify_like">@%1$s liked your post</string>
+    <string name="notify_comment">@%1$s commented on your post</string>
+    <string name="notify_reply">@%1$s replied to your comment</string>
+    <string name="notify_repost">@%1$s reposted your post</string>
+    <string name="notify_mention">@%1$s mentioned you in a post</string>
+    <string name="notify_comment_mention">@%1$s mentioned you in a comment</string>
+    <string name="notify_tag">@%1$s tagged you in a post</string>
+    <string name="notify_tag_request">@%1$s wants to tag you in a post</string>
+    <string name="notify_story_reaction">@%1$s reacted to your story</string>
+    <string name="notify_community_join_request">@%1$s asked to join %2$s</string>
+    <string name="notify_community_join_approved">You\'re in! Your request to join %1$s was approved</string>
+    <string name="notify_community_comment">@%1$s commented on your post in %2$s</string>
+    <string name="notify_live_started">@%1$s is live now</string>
+    <string name="notify_opportunity_response">@%1$s is interested in your listing</string>
+    <string name="notify_mission_completed">Mission complete: %1$s</string>
 </resources>

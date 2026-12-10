@@ -125,6 +125,7 @@ internal class DefaultChatRepository @Inject constructor(
     private val accounts: AccountDao,
     private val photos: PhotoEncoder,
     private val videos: VideoReader,
+    private val tray: NotificationTray,
     config: AppConfig,
     @AppScope appScope: CoroutineScope,
 ) : ChatRepository {
@@ -284,6 +285,7 @@ internal class DefaultChatRepository @Inject constructor(
 
     override suspend fun open(chatId: String): Outcome<Unit> = coroutineScope {
         val asked = session
+        tray.clearChat(chatId)
         store.update { s -> if (chatId in s.threads) s else s.copy(threads = s.threads + (chatId to Thread(s.chat(chatId)))) }
         val chat = async { refreshChat(chatId) }
         val before = store.value.threads[chatId]?.messages.orEmpty().mapTo(mutableSetOf()) { it.id }

@@ -1,0 +1,83 @@
+package com.vyra.core.data
+
+import com.vyra.core.network.NotificationDto
+import java.time.Instant
+
+/** [verb] is what the server calls it, in the list and in pushes. */
+enum class NotificationKind(val verb: String) {
+    /** The first two only come as a push: the app shows them in Chat. */
+    MESSAGE("message"),
+    MESSAGE_REQUEST("message_request"),
+    FOLLOW("follow"),
+    FOLLOW_REQUEST("follow_request"),
+    FOLLOW_ACCEPTED("follow_accepted"),
+    LIKE("like"),
+    COMMENT("comment"),
+    REPLY("reply"),
+    REPOST("repost"),
+    MENTION("mention"),
+    COMMENT_MENTION("comment_mention"),
+    TAG("tag"),
+    TAG_REQUEST("tag_request"),
+    STORY_REACTION("story_reaction"),
+    COMMUNITY_JOIN_REQUEST("community_join_request"),
+    COMMUNITY_JOIN_APPROVED("community_join_approved"),
+    COMMUNITY_COMMENT("community_comment"),
+    LIVE_STARTED("live_started"),
+    OPPORTUNITY_RESPONSE("opportunity_response"),
+    MISSION_COMPLETED("mission_completed"),
+    ;
+
+    companion object {
+        fun of(verb: String?) = entries.find { it.verb == verb }
+    }
+}
+
+/** A screen that a notification opens. */
+sealed interface Destination {
+    data class Chat(val id: String) : Destination
+    data class Post(val id: String) : Destination
+    data class Person(val username: String) : Destination
+    data object FollowRequests : Destination
+    data object Notifications : Destination
+
+    companion object {
+        /** `null` if the app has no screen for it yet. */
+        fun of(kind: NotificationKind?, actor: String?, postId: String?, chatId: String? = null): Destination? = when (kind) {
+            NotificationKind.MESSAGE, NotificationKind.MESSAGE_REQUEST -> chatId?.let(::Chat)
+            NotificationKind.FOLLOW_REQUEST -> FollowRequests
+            NotificationKind.FOLLOW, NotificationKind.FOLLOW_ACCEPTED, NotificationKind.STORY_REACTION,
+            NotificationKind.LIVE_STARTED,
+            -> actor?.let(::Person)
+            else -> postId?.let(::Post)
+        }
+    }
+}
+
+data class AppNotification(
+    val id: String,
+    /** `null` for kinds added to the server after this version of the app: [fallback] says what it is. */
+    val kind: NotificationKind?,
+    val fallback: String,
+    val actor: User?,
+    val community: String,
+    val mission: String,
+    val destination: Destination?,
+    val isRead: Boolean,
+    val createdAt: Instant,
+)
+
+internal fun NotificationDto.toNotification(): AppNotification {
+    val kind = NotificationKind.of(verb)
+    return AppNotification(
+        id = id,
+        kind = kind,
+        fallback = message,
+        actor = actor?.toUser(),
+        community = communityName.orEmpty(),
+        mission = missionTitle.orEmpty(),
+        destination = Destination.of(kind, actor?.username, postId),
+        isRead = isRead,
+        createdAt = instant(createdAt),
+    )
+}

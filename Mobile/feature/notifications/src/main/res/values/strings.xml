@@ -1,0 +1,10 @@
+<resources>
+    <string name="notifications">Notifications</string>
+    <string name="no_notifications_title">Nothing here yet</string>
+    <string name="no_notifications_body">Follows, likes and comments show up here.</string>
+    <string name="new_notification">New</string>
+    <string name="prompt_title">Know when someone writes</string>
+    <string name="prompt_body">Turn on notifications for new messages, follows and comments. They never show what a message says.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="not_now">Not now</string>
+</resources>

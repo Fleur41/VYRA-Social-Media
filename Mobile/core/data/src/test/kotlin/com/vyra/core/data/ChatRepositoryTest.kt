@@ -136,7 +136,7 @@ class ChatRepositoryTest {
     private val socket = FakeSocket()
 
     private fun TestScope.repository() = DefaultChatRepository(
-        api, socket, ApiCaller(Moshi.Builder().build()), Me, Photos, Videos,
+        api, socket, ApiCaller(Moshi.Builder().build()), Me, Photos, Videos, FakeTray(),
         AppConfig("https://vyra.test/", "1", "", false),
         CoroutineScope(backgroundScope.coroutineContext + SupervisorJob()),
     )

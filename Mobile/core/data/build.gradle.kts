@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.media3.okhttp)
     implementation(libs.media3.database)
     testImplementation(libs.okhttp)
+    testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.robolectric)
     testImplementation(libs.paging.testing)
 }

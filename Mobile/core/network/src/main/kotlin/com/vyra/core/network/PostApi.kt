@@ -176,6 +176,7 @@ object Paths {
     const val REELS = "api/v1/reels/?refresh=1"
     const val CHATS = "api/v1/conversations/"
     const val CHAT_REQUESTS = "api/v1/conversations/?box=requests"
+    const val NOTIFICATIONS = "api/v1/notifications/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"

@@ -1,9 +1,21 @@
+import com.android.build.api.dsl.ApplicationProductFlavor
+
 plugins {
     id("vyra.application")
 }
 
 fun setting(name: String, default: String): String =
     providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() } ?: default
+
+/** Firebase reads these names by itself. Without them the app has no pushes and doesn't offer any. */
+fun ApplicationProductFlavor.firebase(flavor: String) {
+    val appId = setting("vyra.${flavor}FirebaseAppId", "")
+    if (appId.isEmpty()) return
+    resValue("string", "google_app_id", appId)
+    resValue("string", "google_api_key", setting("vyra.${flavor}FirebaseApiKey", ""))
+    resValue("string", "project_id", setting("vyra.${flavor}FirebaseProjectId", ""))
+    resValue("string", "gcm_defaultSenderId", appId.split(":")[1])
+}
 
 android {
     namespace = "com.vyra.app"
@@ -33,6 +45,7 @@ android {
             resValue("string", "app_name", "VYRA Dev")
             buildConfigField("String", "BASE_URL", "\"${setting("vyra.devUrl", "http://localhost:8000/")}\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.devGoogleClientId", "")}\"")
+            firebase("dev")
         }
         create("staging") {
             dimension = "environment"
@@ -41,12 +54,14 @@ android {
             resValue("string", "app_name", "VYRA Staging")
             buildConfigField("String", "BASE_URL", "\"${setting("vyra.stagingUrl", "https://staging.vyra.invalid/")}\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.stagingGoogleClientId", "")}\"")
+            firebase("staging")
         }
         create("prod") {
             dimension = "environment"
             resValue("string", "app_name", "VYRA")
             buildConfigField("String", "BASE_URL", "\"${setting("vyra.prodUrl", "https://api.vyra.invalid/")}\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${setting("vyra.prodGoogleClientId", "")}\"")
+            firebase("prod")
         }
     }
 
@@ -78,12 +93,14 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:network"))
     implementation(project(":core:database"))
+    implementation(project(":core:push"))
     implementation(project(":core:ui"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:chat"))
     implementation(project(":feature:create"))
     implementation(project(":feature:explore"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:notifications"))
     implementation(project(":feature:posts"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:reels"))

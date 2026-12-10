@@ -1,0 +1,5 @@
+<resources>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_activity">Follows, likes and comments</string>
+    <string name="channel_general">Other news</string>
+</resources>

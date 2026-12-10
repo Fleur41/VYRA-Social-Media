@@ -24,6 +24,10 @@ internal interface DataModule {
 
     @Binds fun chats(repository: DefaultChatRepository): ChatRepository
 
+    @Binds fun notifications(repository: DefaultNotificationRepository): NotificationRepository
+
+    @Binds fun push(repository: DefaultPushRepository): PushRepository
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader

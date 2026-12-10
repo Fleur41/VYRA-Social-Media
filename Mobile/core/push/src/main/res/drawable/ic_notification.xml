@@ -1,0 +1,19 @@
+<!-- The logo in one colour: Android shows only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.0392"
+        android:scaleY="0.0392"
+        android:translateX="2"
+        android:translateY="5.7">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M5,5 L103,5 Q141,5 161,38 L255,181 L190,290 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M190,290 L348,38 Q368,5 403,5 L506,5 L333,278 Q310,315 258,315 Q208,315 190,290 Z" />
+    </group>
+</vector>

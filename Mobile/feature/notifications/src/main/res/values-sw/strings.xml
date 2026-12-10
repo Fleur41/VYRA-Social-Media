@@ -1,0 +1,10 @@
+<resources>
+    <string name="notifications">Arifa</string>
+    <string name="no_notifications_title">Bado hakuna kitu hapa</string>
+    <string name="no_notifications_body">Wafuasi wapya, kupendwa na maoni yataonekana hapa.</string>
+    <string name="new_notification">Mpya</string>
+    <string name="prompt_title">Jua mtu anapokuandikia</string>
+    <string name="prompt_body">Washa arifa za ujumbe mpya, wafuasi na maoni. Hazionyeshi kamwe maneno ya ujumbe.</string>
+    <string name="turn_on">Washa</string>
+    <string name="not_now">Si sasa</string>
+</resources>

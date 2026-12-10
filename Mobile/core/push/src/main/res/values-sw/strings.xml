@@ -1,0 +1,5 @@
+<resources>
+    <string name="channel_messages">Ujumbe</string>
+    <string name="channel_activity">Wafuasi, kupendwa na maoni</string>
+    <string name="channel_general">Habari nyingine</string>
+</resources>
