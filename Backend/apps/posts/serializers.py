@@ -77,6 +77,8 @@ class PostSerializer(serializers.ModelSerializer):
     hashtags = serializers.SerializerMethodField()
     viewer_has_liked = serializers.SerializerMethodField()
     viewer_has_saved = serializers.SerializerMethodField()
+    viewer_has_reposted = serializers.SerializerMethodField()
+    can_repost = serializers.SerializerMethodField(help_text="Public posts of public accounts, not your own")
     viewer_follows_author = serializers.SerializerMethodField()
     is_own = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
@@ -112,6 +114,8 @@ class PostSerializer(serializers.ModelSerializer):
             "share_count",
             "viewer_has_liked",
             "viewer_has_saved",
+            "viewer_has_reposted",
+            "can_repost",
             "viewer_follows_author",
             "is_own",
             "edited_at",
@@ -149,6 +153,20 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_viewer_has_saved(self, obj) -> bool:
         return bool(getattr(obj, "viewer_has_saved", False))
+
+    def get_viewer_has_reposted(self, obj) -> bool:
+        return bool(getattr(obj, "viewer_has_reposted", False))
+
+    def get_can_repost(self, obj) -> bool:
+        """The same rule as services.repost: a repost reposts its original."""
+        request = self.context.get("request")
+        original = obj.repost_of or obj
+        return (
+            original.visibility == Post.Visibility.PUBLIC
+            and not original.author.is_private
+            and request is not None
+            and original.author_id != request.user.pk
+        )
 
     def get_viewer_follows_author(self, obj) -> bool:
         return bool(getattr(obj, "viewer_follows_author", False))

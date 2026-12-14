@@ -146,3 +146,12 @@ def repost(*, user, original, caption=""):
     Post.objects.filter(pk=original.pk).update(repost_count=F("repost_count") + 1)
     notify(recipient=original.author, actor=user, verb=Notification.Verb.REPOST, post=original)
     return post
+
+
+def undo_repost(*, user, post):
+    """Removes this person's repost of the post (or of the original, for a repost). The new count."""
+    original = post.repost_of or post
+    mine = Post.objects.filter(author=user, repost_of=original).first()
+    if mine is not None:
+        delete_post(mine)
+    return Post.objects.get(pk=original.pk).repost_count

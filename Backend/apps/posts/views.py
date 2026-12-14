@@ -1,8 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, serializers, status
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
@@ -147,6 +147,12 @@ class RepostView(APIView):
         post = services.repost(user=request.user, original=original, **ser.validated_data)
         post = get_post_for_viewer(request, post.pk)
         return Response(PostSerializer(post, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={200: inline_serializer("RepostState", {"repost_count": serializers.IntegerField()})})
+    def delete(self, request, post_id):
+        """Undo your repost. Also works once the original is hidden from you; no repost is fine too."""
+        post = get_object_or_404(Post, pk=post_id)
+        return Response({"repost_count": services.undo_repost(user=request.user, post=post)})
 
 
 @extend_schema(tags=["feed"])

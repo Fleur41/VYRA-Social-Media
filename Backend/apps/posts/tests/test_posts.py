@@ -166,9 +166,22 @@ def test_repost_attributes_original_and_respects_visibility(make_user, client_fo
     assert client_for(sharer).post(f"/api/v1/posts/{original['id']}/repost/").status_code == 400  # duplicate
     assert Post.objects.get(pk=original["id"]).repost_count == 2
 
+    # The flag shows on the original and on reposts of it; undoing works from either
+    assert client_for(sharer).get(f"/api/v1/posts/{original['id']}/").json()["viewer_has_reposted"] is True
+    assert client_for(sharer).get(f"/api/v1/posts/{rr['id']}/").json()["viewer_has_reposted"] is True
+    assert client_for(creator).get(f"/api/v1/posts/{original['id']}/").json()["viewer_has_reposted"] is False
+    assert client_for(creator).get(f"/api/v1/posts/{original['id']}/").json()["can_repost"] is False
+    assert client_for(viewer).get(f"/api/v1/posts/{repost['id']}/").json()["can_repost"] is True
+    undo = client_for(viewer).delete(f"/api/v1/posts/{repost['id']}/repost/")
+    assert undo.status_code == 200 and undo.json() == {"repost_count": 1}
+    assert not Post.objects.filter(pk=rr["id"]).exists()
+    assert client_for(viewer).delete(f"/api/v1/posts/{original['id']}/repost/").json() == {"repost_count": 1}
+    assert client_for(viewer).get(f"/api/v1/posts/{original['id']}/").json()["viewer_has_reposted"] is False
+
     followers_only = create_post(creator, "followers", visibility="followers")
     client_for(sharer).post("/api/v1/users/creator/follow/")
     assert client_for(sharer).post(f"/api/v1/posts/{followers_only['id']}/repost/").status_code == 400
+    assert client_for(sharer).get(f"/api/v1/posts/{followers_only['id']}/").json()["can_repost"] is False
 
     # if the original becomes invisible (archived), the repost disappears too
     client_for(creator).patch(f"/api/v1/posts/{original['id']}/", {"is_archived": True}, format="json")

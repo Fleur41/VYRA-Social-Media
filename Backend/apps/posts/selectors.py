@@ -76,14 +76,22 @@ def get_visible_post_or_none(viewer, post_id):
 
 def with_viewer_state(qs, viewer):
     """Annotate per-viewer flags in the same query (no N+1)."""
-    from django.db.models import Exists, OuterRef
+    from django.db.models import Exists, OuterRef, Q
 
     from apps.interactions.models import Bookmark, Like
     from apps.social_graph.models import Follow
 
+    from .models import Post
+
     return qs.annotate(
         viewer_has_liked=Exists(Like.objects.filter(post=OuterRef("pk"), user=viewer)),
         viewer_has_saved=Exists(Bookmark.objects.filter(post=OuterRef("pk"), user=viewer)),
+        # A repost in the feed counts as the original: reposting it reposts the original.
+        viewer_has_reposted=Exists(
+            Post.objects.filter(author=viewer).filter(
+                Q(repost_of=OuterRef("pk")) | Q(repost_of=OuterRef("repost_of_id"))
+            )
+        ),
         viewer_follows_author=Exists(
             Follow.objects.filter(follower=viewer, following=OuterRef("author_id"), status=Follow.Status.ACCEPTED)
         ),
