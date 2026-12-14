@@ -11,10 +11,13 @@ import com.vyra.core.data.CallSignal
 import com.vyra.core.data.CallStatus
 import com.vyra.core.data.CallerState
 import com.vyra.core.data.IceConfig
+import com.vyra.core.data.NotificationTray
 import com.vyra.core.data.SignalKind
 import com.vyra.core.data.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -50,9 +53,12 @@ private class FakeCalls(private val me: String) : CallRepository {
     override val updates = MutableSharedFlow<Call>(extraBufferCapacity = 8)
     override val signals = MutableSharedFlow<CallSignal>(extraBufferCapacity = 8)
 
+    override val ongoing = MutableStateFlow<String?>(null)
     override fun setOngoing(callId: String?) {
         inCall = callId
+        ongoing.value = callId
     }
+    override fun history(): Flow<PagingData<Call>> = emptyFlow()
 
     override suspend fun start(chatId: String, video: Boolean) =
         startError?.let { Outcome.Failure(it) } ?: Outcome.Success(current).also { asked += "start" }
@@ -104,8 +110,32 @@ private class FakeMedia : CallMedia {
     @Composable override fun Video(peer: String?, modifier: Modifier) = Unit
 }
 
+private class FakeTray : NotificationTray {
+    val cleared = mutableListOf<String>()
+    override fun clearChat(chatId: String) = Unit
+    override fun clearCall(callId: String) {
+        cleared += callId
+    }
+    override fun clearActivity() = Unit
+    override fun clearAll() = Unit
+}
+
+private class FakeOngoing : OngoingCall {
+    var shown: String? = null
+    override val hangUps = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override fun show(name: String, video: Boolean) {
+        shown = name
+    }
+    override fun hide() {
+        shown = null
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallViewModelTest {
+    private val tray = FakeTray()
+    private val ongoing = FakeOngoing()
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -113,7 +143,7 @@ class CallViewModelTest {
     @Test fun `a new call rings the others, then connects when they answer`() {
         val calls = FakeCalls("a")
         val media = FakeMedia()
-        val viewModel = CallViewModel(CallRoute(chatId = "c1"), calls, { media })
+        val viewModel = CallViewModel(CallRoute(chatId = "c1"), calls, { media }, tray, ongoing)
         assertEquals(CallPhase.STARTING, viewModel.state.value.phase)
 
         viewModel.begin(camera = false)
@@ -136,7 +166,7 @@ class CallViewModelTest {
     @Test fun `answering an incoming call stops the ringing and waits for the offer`() {
         val calls = FakeCalls("b")
         val media = FakeMedia()
-        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media })
+        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media }, tray, ongoing)
         assertEquals(CallPhase.RINGING, viewModel.state.value.phase)
         assertTrue(media.ringing)
         assertEquals("Ada", viewModel.state.value.others.single().user.name)
@@ -152,14 +182,14 @@ class CallViewModelTest {
 
     @Test fun `declining tells the server, and a caller who gives up ends the ringing`() {
         val declined = FakeCalls("b")
-        val viewModel = CallViewModel(CallRoute(callId = "k1"), declined, { FakeMedia() })
+        val viewModel = CallViewModel(CallRoute(callId = "k1"), declined, { FakeMedia() }, tray, ongoing)
         viewModel.decline()
         assertEquals(listOf("decline"), declined.asked)
         assertEquals(CallEnd.HUNG_UP, viewModel.state.value.end)
 
         val media = FakeMedia()
         val calls = FakeCalls("b")
-        val missed = CallViewModel(CallRoute(callId = "k1"), calls, { media })
+        val missed = CallViewModel(CallRoute(callId = "k1"), calls, { media }, tray, ongoing)
         calls.updates.tryEmit(call(ada = CallerState.LEFT, status = CallStatus.MISSED))
         assertEquals(CallEnd.MISSED, missed.state.value.end)
         assertFalse(media.ringing)
@@ -167,13 +197,13 @@ class CallViewModelTest {
 
     @Test fun `the caller hears there was no answer, or that the chat already has a call`() {
         val calls = FakeCalls("a")
-        val viewModel = CallViewModel(CallRoute(chatId = "c1"), calls, { FakeMedia() })
+        val viewModel = CallViewModel(CallRoute(chatId = "c1"), calls, { FakeMedia() }, tray, ongoing)
         viewModel.begin(camera = false)
         calls.updates.tryEmit(call(status = CallStatus.MISSED))
         assertEquals(CallEnd.NO_ANSWER, viewModel.state.value.end)
 
         val busy = FakeCalls("a").apply { startError = AppError.Api(409, "conflict", "A call is already in progress.") }
-        val second = CallViewModel(CallRoute(chatId = "c1"), busy, { FakeMedia() })
+        val second = CallViewModel(CallRoute(chatId = "c1"), busy, { FakeMedia() }, tray, ongoing)
         second.begin(camera = false)
         assertEquals(CallEnd.BUSY, second.state.value.end)
     }
@@ -181,7 +211,7 @@ class CallViewModelTest {
     @Test fun `signals that come before the microphone is on wait for it, and hanging up leaves`() {
         val calls = FakeCalls("b")
         val media = FakeMedia()
-        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media })
+        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media }, tray, ongoing)
         calls.signals.tryEmit(CallSignal("k1", "a", SignalKind.ICE_CANDIDATE, mapOf("candidate" to "c")))
         assertTrue(media.log.none { it.startsWith("receive") })
         viewModel.answer(camera = false)
@@ -196,10 +226,44 @@ class CallViewModelTest {
         val calls = FakeCalls("a")
         calls.current = call(ben = CallerState.JOINED, status = CallStatus.ACTIVE)
         val media = FakeMedia()
-        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media })
+        val viewModel = CallViewModel(CallRoute(callId = "k1"), calls, { media }, tray, ongoing)
         media.links.value = mapOf("b" to PeerLink.FAILED)
         assertEquals(CallEnd.NO_CONNECTION, viewModel.state.value.end)
         assertFalse(viewModel.state.value.hasRelay)
         assertTrue(calls.asked.contains("leave"))
+    }
+
+    @Test fun `answered from the notification, it stops the notification and goes on in the background`() {
+        val calls = FakeCalls("b")
+        calls.current = call().copy(isVideo = true)
+        val viewModel = CallViewModel(CallRoute(callId = "k1", answer = true), calls, { FakeMedia() }, tray, ongoing)
+        assertEquals(listOf("k1"), tray.cleared)
+        assertTrue(viewModel.state.value.answerNow)
+        // The route didn't say; the call does.
+        assertTrue(viewModel.state.value.isVideo)
+
+        viewModel.answer(camera = true)
+        assertFalse(viewModel.state.value.answerNow)
+        assertEquals("Ada", ongoing.shown)
+
+        // "Hang up" in the notification.
+        ongoing.hangUps.tryEmit(Unit)
+        assertEquals(CallEnd.HUNG_UP, viewModel.state.value.end)
+        assertNull(ongoing.shown)
+        assertTrue("leave" in calls.asked)
+    }
+}
+
+class CallOutcomeTest {
+    @Test fun `past calls read from the side of the person looking`() {
+        val answered = call(ben = CallerState.LEFT, status = CallStatus.ENDED)
+        assertEquals(CallOutcome.OUTGOING, answered.outcomeFor("a"))
+        assertEquals(CallOutcome.INCOMING, answered.outcomeFor("b"))
+
+        val unanswered = call(status = CallStatus.MISSED)
+        assertEquals(CallOutcome.NOT_ANSWERED, unanswered.outcomeFor("a"))
+        assertEquals(CallOutcome.MISSED, unanswered.outcomeFor("b"))
+
+        assertEquals(CallOutcome.DECLINED, call(ben = CallerState.DECLINED, status = CallStatus.DECLINED).outcomeFor("b"))
     }
 }

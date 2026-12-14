@@ -5,6 +5,21 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- A call goes on in the background, like a phone call. MANAGE_OWN_CALLS lets an app that places its
+         own calls use the phone-call kind of foreground service; it adds nothing else. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+
     <!-- Voice calls work on phones without a camera. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application>
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall|microphone|camera" />
+    </application>
 </manifest>

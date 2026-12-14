@@ -2,7 +2,9 @@ package com.vyra.feature.calls
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -101,15 +103,26 @@ fun CallScreen(onBack: () -> Unit, viewModel: CallViewModel = hiltViewModel()) {
     }
 
     // A new call starts as soon as the screen opens.
-    LaunchedEffect(Unit) { if (phase == CallPhase.STARTING && state.call == null) withPermissions(answer = false) }
+    LaunchedEffect(Unit) { if (phase == CallPhase.STARTING && state.call == null && !state.answerNow) withPermissions(answer = false) }
+    // "Answer" in the notification.
+    LaunchedEffect(phase, state.answerNow) { if (phase == CallPhase.RINGING && state.answerNow) withPermissions(answer = true) }
     LaunchedEffect(phase) {
         if (phase == CallPhase.ENDED) {
             delay(ENDED_SHOWN_MS)
             onBack()
         }
     }
-    BackHandler(enabled = phase != CallPhase.ENDED) { if (phase == CallPhase.RINGING) viewModel.decline() else viewModel.hangUp() }
+    val activity = LocalActivity.current
+    BackHandler(enabled = phase != CallPhase.ENDED) {
+        when (phase) {
+            CallPhase.RINGING -> viewModel.decline()
+            CallPhase.STARTING -> viewModel.hangUp()
+            // Like a phone call: it goes on, with a notification to come back.
+            else -> activity?.moveTaskToBack(true)
+        }
+    }
     KeepScreenOn()
+    ShowOverLockScreen()
 
     Box(Modifier.fillMaxSize().background(Backdrop)) {
         val joined = state.others.filter { it.state == CallerState.JOINED }
@@ -336,6 +349,24 @@ private fun Refused(onClose: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.call_needs_microphone), color = Color.White, textAlign = TextAlign.Center)
         OutlinedButton(onClick = onClose) { Text(stringResource(R.string.call_close), color = Color.White) }
+    }
+}
+
+/** A call can be answered without unlocking the phone, like a phone call. */
+@Composable
+private fun ShowOverLockScreen() {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            activity.setShowWhenLocked(true)
+            activity.setTurnScreenOn(true)
+        }
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                activity.setShowWhenLocked(false)
+                activity.setTurnScreenOn(false)
+            }
+        }
     }
 }
 

@@ -36,6 +36,9 @@ internal class FakeTray : NotificationTray {
     override fun clearActivity() {
         cleared += "activity"
     }
+    override fun clearCall(callId: String) {
+        cleared += "call-$callId"
+    }
     override fun clearAll() {
         cleared += "all"
     }

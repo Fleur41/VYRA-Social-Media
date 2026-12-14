@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -67,6 +68,7 @@ fun ChatsScreen(
     onChat: (String) -> Unit,
     onNewChat: () -> Unit,
     onRequests: () -> Unit,
+    onCalls: () -> Unit,
     prompt: @Composable () -> Unit,
     viewModel: ChatsViewModel = hiltViewModel(),
 ) {
@@ -80,6 +82,7 @@ fun ChatsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.chats)) },
                 actions = {
+                    IconButton(onClick = onCalls) { Icon(Icons.Outlined.Call, stringResource(R.string.chat_calls)) }
                     IconButton(onClick = onNewChat) { Icon(Icons.Outlined.Edit, stringResource(R.string.new_chat)) }
                 },
             )

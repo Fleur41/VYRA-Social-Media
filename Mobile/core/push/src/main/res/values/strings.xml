@@ -3,4 +3,7 @@
     <string name="channel_activity">Follows, likes and comments</string>
     <string name="channel_general">Other news</string>
     <string name="data_export_ready">Your copy of your data is ready to download.</string>
+    <string name="channel_calls">Calls</string>
+    <string name="push_incoming_voice_call">Incoming voice call</string>
+    <string name="push_incoming_video_call">Incoming video call</string>
 </resources>

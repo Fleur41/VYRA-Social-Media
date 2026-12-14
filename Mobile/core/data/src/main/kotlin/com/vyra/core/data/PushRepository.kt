@@ -34,6 +34,9 @@ interface PushTokens {
 interface NotificationTray {
     fun clearChat(chatId: String)
 
+    /** Stops a call ringing in the background. */
+    fun clearCall(callId: String)
+
     /** Everything that is also in the app's list of notifications. */
     fun clearActivity()
     fun clearAll()

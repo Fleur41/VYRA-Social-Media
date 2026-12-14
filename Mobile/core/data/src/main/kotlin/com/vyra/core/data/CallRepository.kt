@@ -10,14 +10,19 @@ import com.vyra.core.network.CallDto
 import com.vyra.core.network.CallEvent
 import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.NewCallDto
+import androidx.paging.PagingData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -49,6 +54,9 @@ data class Call(
     val caller: User?,
     /** Everyone in it, the caller included. */
     val people: List<CallPerson>,
+    val createdAt: Instant = Instant.EPOCH,
+    /** How long it lasted, once it has ended after being answered. */
+    val durationSeconds: Int? = null,
 )
 
 data class IceServer(val urls: List<String>, val username: String?, val credential: String?)
@@ -79,7 +87,12 @@ interface CallRepository {
     val signals: Flow<CallSignal>
 
     /** The call this phone is in, so another doesn't ring over it. */
+    val ongoing: StateFlow<String?>
+
     fun setOngoing(callId: String?)
+
+    /** This person's calls, newest first. */
+    fun history(): Flow<PagingData<Call>>
 
     suspend fun start(chatId: String, video: Boolean): Outcome<Call>
     suspend fun call(id: String): Outcome<Call>
@@ -109,12 +122,13 @@ internal class DefaultCallRepository @Inject constructor(
     private val accounts: AccountDao,
     @AppScope private val scope: CoroutineScope,
 ) : CallRepository {
-    @Volatile private var ongoing: String? = null
+    private val _ongoing = MutableStateFlow<String?>(null)
+    override val ongoing = _ongoing.asStateFlow()
 
     override val incoming = socket.callEvents.filterIsInstance<CallEvent.Incoming>()
         .map { it.call.toCall() }
         .filter { call ->
-            val busy = ongoing.let { it != null && it != call.id }
+            val busy = _ongoing.value.let { it != null && it != call.id }
             if (busy) scope.launch { decline(call.id) }
             !busy
         }
@@ -126,8 +140,10 @@ internal class DefaultCallRepository @Inject constructor(
     }
 
     override fun setOngoing(callId: String?) {
-        ongoing = callId
+        _ongoing.value = callId
     }
+
+    override fun history() = apiPager(caller, HISTORY, api::history) { it.toCall() }
 
     override suspend fun start(chatId: String, video: Boolean) =
         caller.call { api.start(chatId, NewCallDto(if (video) "video" else "audio")) }.map { it.toCall() }
@@ -164,4 +180,8 @@ internal fun CallDto.toCall() = Call(
     people = participants.map { p ->
         CallPerson(p.user.toUser(), CallerState.entries.find { it.name.equals(p.state, ignoreCase = true) } ?: CallerState.LEFT)
     },
+    createdAt = runCatching { Instant.parse(createdAt) }.getOrDefault(Instant.EPOCH),
+    durationSeconds = durationSeconds,
 )
+
+private const val HISTORY = "api/v1/calls/"

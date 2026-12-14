@@ -15,6 +15,7 @@ import com.vyra.core.data.CallSignal
 import com.vyra.core.data.CallStatus
 import com.vyra.core.data.CallerState
 import com.vyra.core.data.IceConfig
+import com.vyra.core.data.NotificationTray
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,9 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-/** A call to answer or rejoin ([callId]), or a new one to start in [chatId]. */
+/** A call to answer or rejoin ([callId]; with [answer], answered at once), or a new one to start in [chatId]. */
 @Serializable
-data class CallRoute(val callId: String = "", val chatId: String = "", val video: Boolean = false)
+data class CallRoute(val callId: String = "", val chatId: String = "", val video: Boolean = false, val answer: Boolean = false)
 
 enum class CallPhase {
     /** Asking for the microphone, or the server. */
@@ -78,6 +79,8 @@ data class CallState(
     val end: CallEnd? = null,
     val busy: Boolean = false,
     val error: AppError? = null,
+    /** Answered from the notification: the screen answers once it may use the microphone. */
+    val answerNow: Boolean = false,
 ) {
     private val myState get() = call?.people?.find { it.user.id == me }?.state
 
@@ -106,10 +109,17 @@ class CallViewModel(
     route: CallRoute,
     private val calls: CallRepository,
     factory: CallMediaFactory,
+    private val tray: NotificationTray,
+    private val ongoing: OngoingCall,
 ) : ViewModel() {
 
-    @Inject constructor(handle: SavedStateHandle, calls: CallRepository, factory: CallMediaFactory) :
-        this(handle.toRoute<CallRoute>(), calls, factory)
+    @Inject constructor(
+        handle: SavedStateHandle,
+        calls: CallRepository,
+        factory: CallMediaFactory,
+        tray: NotificationTray,
+        ongoing: OngoingCall,
+    ) : this(handle.toRoute<CallRoute>(), calls, factory, tray, ongoing)
 
     private val media = factory.create()
     private val chatId = route.chatId
@@ -120,10 +130,11 @@ class CallViewModel(
     /** Signals that came before the media was ready. */
     private val waiting = mutableListOf<CallSignal>()
 
-    private val _state = MutableStateFlow(CallState(isVideo = route.video))
+    private val _state = MutableStateFlow(CallState(isVideo = route.video, answerNow = route.answer))
     val state: StateFlow<CallState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch { ongoing.hangUps.collect { hangUp() } }
         viewModelScope.launch { calls.updates.collect { if (it.id == callId) changed(it) } }
         viewModelScope.launch { calls.signals.collect { if (it.callId == callId) signal(it) } }
         viewModelScope.launch { media.videos.collect { videos -> _state.update { it.copy(videos = videos) } } }
@@ -146,8 +157,14 @@ class CallViewModel(
 
     private suspend fun load() {
         calls.setOngoing(callId)
+        // This screen rings now, not the notification.
+        tray.clearCall(callId)
         when (val result = calls.call(callId)) {
-            is Outcome.Success -> changed(result.data)
+            is Outcome.Success -> {
+                val video = result.data.isVideo
+                _state.update { it.copy(isVideo = video, cameraOn = video, speakerOn = video) }
+                changed(result.data)
+            }
             is Outcome.Failure -> {
                 _state.update { it.copy(error = result.error) }
                 finish(CallEnd.FAILED)
@@ -179,7 +196,7 @@ class CallViewModel(
     fun answer(camera: Boolean) {
         if (_state.value.phase != CallPhase.RINGING || _state.value.busy) return
         media.ring(false)
-        _state.update { it.copy(busy = true, cameraOn = it.isVideo && camera) }
+        _state.update { it.copy(busy = true, cameraOn = it.isVideo && camera, answerNow = false) }
         viewModelScope.launch {
             val result = calls.accept(callId)
             _state.update { it.copy(busy = false) }
@@ -264,6 +281,7 @@ class CallViewModel(
             media.setMicrophone(s.microphoneOn)
             media.setSpeaker(s.speakerOn)
             mediaOn = true
+            ongoing.show(_state.value.others.joinToString { it.user.name }, s.isVideo && s.cameraOn)
             waiting.forEach(media::receive)
             waiting.clear()
             _state.value.call?.let(::connect)
@@ -296,6 +314,7 @@ class CallViewModel(
         if (_state.value.end != null) return
         media.ring(false)
         media.release()
+        ongoing.hide()
         calls.setOngoing(null)
         _state.update { it.copy(end = end) }
     }
@@ -305,6 +324,7 @@ class CallViewModel(
         if (_state.value.end == null && callId.isNotEmpty()) calls.leaveSoon(callId)
         if (_state.value.end == null) calls.setOngoing(null)
         media.release()
+        ongoing.hide()
     }
 
     private companion object {

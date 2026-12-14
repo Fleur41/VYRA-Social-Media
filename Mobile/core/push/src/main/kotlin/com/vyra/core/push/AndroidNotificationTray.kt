@@ -1,14 +1,18 @@
 package com.vyra.core.push
 
 import android.Manifest
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import com.vyra.core.data.Destination
 import com.vyra.core.data.NotificationKind
@@ -22,6 +26,9 @@ internal enum class Channel(val id: String, val label: Int, val importance: Int)
     MESSAGES("messages", R.string.channel_messages, NotificationManagerCompat.IMPORTANCE_HIGH),
     ACTIVITY("social", R.string.channel_activity, NotificationManagerCompat.IMPORTANCE_DEFAULT),
     GENERAL("general", R.string.channel_general, NotificationManagerCompat.IMPORTANCE_DEFAULT),
+
+    /** Rings like the phone does, with its ringtone. */
+    CALLS("calls", R.string.channel_calls, NotificationManagerCompat.IMPORTANCE_HIGH),
 }
 
 internal class AndroidNotificationTray @Inject constructor(
@@ -92,11 +99,64 @@ internal class AndroidNotificationTray @Inject constructor(
     /** Also gives them their new names when the app's language changes. */
     fun createChannels() = manager.createNotificationChannelsCompat(
         Channel.entries.map {
-            NotificationChannelCompat.Builder(it.id, it.importance).setName(context.getString(it.label)).build()
+            NotificationChannelCompat.Builder(it.id, it.importance).setName(context.getString(it.label)).apply {
+                if (it == Channel.CALLS) {
+                    val ringing = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ringing)
+                    setVibrationEnabled(true)
+                }
+            }.build()
         },
     )
 
     override fun clearChat(chatId: String) = manager.cancel("conv-$chatId", ID)
+
+    /**
+     * Rings for a call while the app is closed: over the lock screen where Android allows it, otherwise as
+     * a banner. It stops by itself when the server would stop ringing.
+     */
+    fun showCall(callId: String, caller: String, isVideo: Boolean) {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        if (needsPermission && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        createChannels()
+        val tag = callTag(callId)
+        val open = open(tag, OpenedNotification(Destination.Call(callId), null))
+        val answer = open("$tag-answer", OpenedNotification(Destination.Call(callId, answer = true), null))
+        val decline = PendingIntent.getBroadcast(
+            context,
+            "$tag-decline".hashCode(),
+            Intent(context, CallDeclineReceiver::class.java).putExtra(CallDeclineReceiver.CALL_ID, callId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val person = Person.Builder().setName(caller).setImportant(true).build()
+        val notification = NotificationCompat.Builder(context, Channel.CALLS.id)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(BRAND)
+            .setContentTitle(caller)
+            .setContentText(context.getString(if (isVideo) R.string.push_incoming_video_call else R.string.push_incoming_voice_call))
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setOngoing(true)
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .setTimeoutAfter(RING_MS)
+            .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(isVideo))
+            .build()
+            // The ringtone goes on until someone answers, not just once.
+            .apply { flags = flags or Notification.FLAG_INSISTENT }
+        manager.notify(tag, ID, notification)
+    }
+
+    override fun clearCall(callId: String) = manager.cancel(callTag(callId), ID)
+
+    private fun callTag(callId: String) = "call-$callId"
 
     override fun clearActivity() = manager.activeNotifications
         .filter { it.tag?.startsWith(ACTIVITY) == true }
@@ -109,5 +169,8 @@ internal class AndroidNotificationTray @Inject constructor(
         const val ACTIVITY = "activity-"
         const val DATA_EXPORT = "data_export"
         const val BRAND = 0xFF6C3AF3.toInt()
+
+        /** As long as the server lets a call ring (`CALL_RING_SECONDS`). */
+        const val RING_MS = 45_000L
     }
 }

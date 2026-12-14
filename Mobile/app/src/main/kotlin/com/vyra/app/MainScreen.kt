@@ -68,6 +68,8 @@ import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.push.OpenedNotification
 import com.vyra.feature.auri.AuriScreen
+import com.vyra.feature.calls.CallHistoryRoute
+import com.vyra.feature.calls.CallHistoryScreen
 import com.vyra.feature.calls.CallRoute
 import com.vyra.feature.calls.CallScreen
 import com.vyra.feature.chat.ChatRequestsScreen
@@ -163,6 +165,7 @@ import com.vyra.feature.stories.ProfileStoryAvatar
 import com.vyra.feature.stories.StoriesRoute
 import com.vyra.feature.stories.StoriesScreen
 import com.vyra.feature.stories.StoryTray
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.Serializable
 
 @Serializable private data object HomeTab
@@ -196,7 +199,16 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     val unread by live.unreadChats.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // New messages arrive on every screen, but only while the app is visible.
-    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { live.stayConnected() } }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                live.setVisible(true)
+                awaitCancellation()
+            } finally {
+                live.setVisible(false)
+            }
+        }
+    }
     // Someone calling opens the call screen over whatever is showing.
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -286,6 +298,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
                 Destination.DataExport -> nav.navigate(DataExportRoute) { launchSingleTop = true }
                 is Destination.Live -> nav.navigate(LiveRoute(destination.id)) { launchSingleTop = true }
+                is Destination.Call ->
+                    nav.navigate(CallRoute(callId = destination.id, answer = destination.answer)) { launchSingleTop = true }
             }
         }
         NavHost(nav, startDestination = HomeTab, modifier = insets) {
@@ -331,6 +345,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onChat = onChat,
                     onNewChat = { nav.navigate(NewChatRoute) { launchSingleTop = true } },
                     onRequests = { nav.navigate(ChatRequestsRoute) { launchSingleTop = true } },
+                    onCalls = { nav.navigate(CallHistoryRoute) { launchSingleTop = true } },
                     prompt = { NotificationPrompt() },
                 )
             }
@@ -347,6 +362,13 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<CallRoute> { CallScreen(onBack = onBack) }
+            composable<CallHistoryRoute> {
+                CallHistoryScreen(
+                    onBack = onBack,
+                    onChat = onChat,
+                    onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
+                )
+            }
             composable<GroupInfoRoute> {
                 GroupInfoScreen(
                     onBack = onBack,

@@ -3,4 +3,7 @@
     <string name="channel_activity">Wafuasi, kupendwa na maoni</string>
     <string name="channel_general">Habari nyingine</string>
     <string name="data_export_ready">Nakala ya data yako iko tayari kupakuliwa.</string>
+    <string name="channel_calls">Simu</string>
+    <string name="push_incoming_voice_call">Simu ya sauti inaingia</string>
+    <string name="push_incoming_video_call">Simu ya video inaingia</string>
 </resources>

@@ -15,6 +15,7 @@ import com.vyra.core.network.IceConfigDto
 import com.vyra.core.network.IceServerDto
 import com.vyra.core.network.LiveEvent
 import com.vyra.core.network.NewCallDto
+import com.vyra.core.network.PageDto
 import com.vyra.core.network.UserDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 private val dan = UserDto("u1", "dan", "Dan", null, false)
 private val me = UserDto("me", "me", "Me", null, false)
@@ -43,6 +45,7 @@ private class FakeCallApi : CallApi {
     val declined = mutableListOf<String>()
 
     override suspend fun start(conversationId: String, body: NewCallDto) = callDto(kind = body.kind).also { started = body }
+    override suspend fun history(path: String) = PageDto(null, listOf(callDto().copy(createdAt = "2026-12-14T09:00:00Z", durationSeconds = 65)))
     override suspend fun call(id: String) = callDto(id)
     override suspend fun accept(id: String) = callDto(id, status = "active")
     override suspend fun decline(id: String) = callDto(id, status = "declined").also { declined += id }
@@ -88,6 +91,9 @@ class CallRepositoryTest {
         assertEquals("dan", started.caller?.username)
         assertEquals(listOf(CallerState.JOINED, CallerState.INVITED), started.people.map { it.state })
         assertEquals(CallStatus.ENDED, callDto(status = "something new").toCall().status)
+        val past = callDto().copy(createdAt = "2026-12-14T09:00:00Z", durationSeconds = 65).toCall()
+        assertEquals(Instant.parse("2026-12-14T09:00:00Z") to 65, past.createdAt to past.durationSeconds)
+        assertEquals(Instant.EPOCH, callDto().toCall().createdAt)
 
         val ice = (repository.iceConfig() as Outcome.Success).data
         assertTrue(ice.hasRelay)
@@ -101,6 +107,7 @@ class CallRepositoryTest {
         backgroundScope.launch { repository.incoming.collect { rang += it } }
         socket.calls.emit(CallEvent.Incoming(callDto("k1")))
         repository.setOngoing("k1")
+        assertEquals("k1", repository.ongoing.value)
         socket.calls.emit(CallEvent.Incoming(callDto("k2")))
         repository.setOngoing(null)
         socket.calls.emit(CallEvent.Incoming(callDto("k3")))

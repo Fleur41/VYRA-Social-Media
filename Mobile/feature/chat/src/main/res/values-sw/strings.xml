@@ -41,7 +41,6 @@
     <string name="leave_group_question">Ungependa kuondoka kwenye kikundi hiki?</string>
     <string name="leave_group_body">Hutapokea tena ujumbe wake.</string>
     <string name="leave">Ondoka</string>
-    <string name="write_message">Ujumbe</string>
     <string name="remove_attachment">Ondoa</string>
     <string name="ready_to_send_photo">Picha ya kutuma</string>
     <string name="ready_to_send_video">Video ya kutuma</string>
@@ -135,4 +134,5 @@
     <string name="chat_menu_file">Faili</string>
     <string name="chat_ask_auri">Muulize AURI</string>
     <string name="chat_camera_needed">VYRA inahitaji kamera ili kupiga picha. Unaweza kuiruhusu katika mipangilio ya simu.</string>
+    <string name="chat_calls">Simu</string>
 </resources>

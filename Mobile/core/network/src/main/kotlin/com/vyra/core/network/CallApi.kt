@@ -6,6 +6,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Url
 
 @JsonClass(generateAdapter = true)
 data class CallParticipantDto(
@@ -25,6 +26,7 @@ data class CallDto(
     val initiator: UserDto?,
     val participants: List<CallParticipantDto>,
     @Json(name = "duration_seconds") val durationSeconds: Int? = null,
+    @Json(name = "created_at") val createdAt: String = "",
 )
 
 @JsonClass(generateAdapter = true)
@@ -48,6 +50,10 @@ interface CallApi {
     /** 409 if the chat already has a call going. */
     @POST("api/v1/conversations/{id}/calls/")
     suspend fun start(@Path("id") conversationId: String, @Body body: NewCallDto): CallDto
+
+    /** This person's calls, newest first. */
+    @GET
+    suspend fun history(@Url path: String): PageDto<CallDto>
 
     @GET("api/v1/calls/{id}/")
     suspend fun call(@Path("id") id: String): CallDto

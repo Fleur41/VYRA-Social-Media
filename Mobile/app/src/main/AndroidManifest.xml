@@ -4,9 +4,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- LiveKit can share the screen, which VYRA never does. Without these, Play needs no
-         declaration of a screen-sharing service. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!-- LiveKit can share the screen, which VYRA never does. Without this, Play needs no
+         declaration of a screen-sharing service. (Calls have their own foreground service.) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
 
     <!-- No backups: the session's key can't leave this device, and the cache is the person's private data. -->

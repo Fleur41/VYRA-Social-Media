@@ -32,4 +32,15 @@
         <item quantity="one">%1$s and %2$d more</item>
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
+    <string name="call_channel_ongoing">Ongoing calls</string>
+    <string name="call_history">Calls</string>
+    <string name="call_history_empty">No calls yet</string>
+    <string name="call_history_empty_body">Voice and video calls from your chats show up here.</string>
+    <string name="call_history_outgoing">Outgoing</string>
+    <string name="call_history_not_answered">Not answered</string>
+    <string name="call_history_incoming">Incoming</string>
+    <string name="call_history_missed">Missed</string>
+    <string name="call_history_declined">Declined</string>
+    <string name="call_back_voice">Call back</string>
+    <string name="call_back_video">Video call back</string>
 </resources>

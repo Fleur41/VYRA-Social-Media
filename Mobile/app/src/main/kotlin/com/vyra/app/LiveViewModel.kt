@@ -9,6 +9,10 @@ import com.vyra.core.data.NotificationRepository
 import com.vyra.core.data.PushRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -19,7 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class LiveViewModel @Inject constructor(
     private val chats: ChatRepository,
-    calls: CallRepository,
+    private val calls: CallRepository,
     private val notifications: NotificationRepository,
     private val push: PushRepository,
 ) : ViewModel() {
@@ -29,7 +33,16 @@ class LiveViewModel @Inject constructor(
     /** Only while the chat connection is open. */
     val incomingCalls: Flow<Call> = calls.incoming
 
+    private val visible = MutableStateFlow(false)
+
     init {
+        // While the app is on screen, and during a call even in the background: the call's setup and its
+        // end arrive over this connection.
+        viewModelScope.launch {
+            combine(visible, calls.ongoing) { shown, call -> shown || call != null }
+                .distinctUntilChanged()
+                .collectLatest { connect -> if (connect) chats.stayConnected() }
+        }
         // At the start, and whenever the phone is online again.
         viewModelScope.launch {
             chats.connections.collect {
@@ -39,7 +52,9 @@ class LiveViewModel @Inject constructor(
         }
     }
 
-    suspend fun stayConnected() = chats.stayConnected()
+    fun setVisible(shown: Boolean) {
+        visible.value = shown
+    }
 
     fun markRead(notificationId: String) {
         viewModelScope.launch { notifications.markRead(notificationId) }

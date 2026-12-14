@@ -25,6 +25,7 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.Opportunity -> "opportunity" to it.id
         Destination.DataExport -> "data_export" to ""
         is Destination.Live -> "live" to it.id
+        is Destination.Call -> (if (it.answer) "call_answer" else "call") to it.id
     }
     return putExtra(SCREEN, screen).putExtra(TARGET, target).putExtra(NOTIFICATION, opened.id)
 }
@@ -47,11 +48,13 @@ fun Intent.openedNotification(): OpenedNotification? {
         "opportunity" -> target.takeIf(ID::matches)?.let(Destination::Opportunity)
         "data_export" -> Destination.DataExport
         "live" -> target.takeIf(ID::matches)?.let(Destination::Live)
+        "call" -> target.takeIf(ID::matches)?.let { Destination.Call(it) }
+        "call_answer" -> target.takeIf(ID::matches)?.let { Destination.Call(it, answer = true) }
         else -> null
     }
     return destination?.let { OpenedNotification(it, getStringExtra(NOTIFICATION)?.takeIf(ID::matches)) }
 }
 
-private val ID = Regex("[0-9a-fA-F-]{36}")
-private val USERNAME = Regex("[A-Za-z0-9._]{1,30}")
+internal val ID = Regex("[0-9a-fA-F-]{36}")
+internal val USERNAME = Regex("[A-Za-z0-9._]{1,30}")
 private val SLUG = Regex("[a-z0-9-]{3,50}")

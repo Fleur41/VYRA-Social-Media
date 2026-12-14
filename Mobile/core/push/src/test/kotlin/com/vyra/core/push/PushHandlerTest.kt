@@ -1,5 +1,19 @@
 package com.vyra.core.push
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
+import kotlinx.coroutines.flow.emptyFlow
+import com.vyra.core.data.User
+import com.vyra.core.data.SignalKind
+import com.vyra.core.data.IceConfig
+import com.vyra.core.data.CallerState
+import com.vyra.core.data.CallStatus
+import com.vyra.core.data.CallSignal
+import com.vyra.core.data.CallRepository
+import com.vyra.core.data.CallPerson
+import com.vyra.core.data.Call
+import com.vyra.core.common.AppError
+import android.app.Notification
 import android.app.Application
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -45,6 +59,37 @@ private class FakeNotifications : NotificationRepository {
     override fun clear() = Unit
 }
 
+private val ada = User("u-ada", "ada", "Ada", null, false)
+
+private class FakeCalls : CallRepository {
+    var status = CallStatus.RINGING
+    var mine = CallerState.INVITED
+    var reachable = true
+    override val incoming = emptyFlow<Call>()
+    override val updates = emptyFlow<Call>()
+    override val signals = emptyFlow<CallSignal>()
+    override val ongoing = MutableStateFlow<String?>(null)
+    override fun setOngoing(callId: String?) {
+        ongoing.value = callId
+    }
+    override fun history(): Flow<PagingData<Call>> = emptyFlow()
+    override suspend fun start(chatId: String, video: Boolean) = call(chatId)
+    override suspend fun call(id: String): Outcome<Call> = if (!reachable) {
+        Outcome.Failure(AppError.Offline)
+    } else {
+        Outcome.Success(
+            Call(id, CHAT, isVideo = true, status, ada, listOf(CallPerson(ada, CallerState.JOINED), CallPerson(User("me", "me", "", null, false), mine))),
+        )
+    }
+    override suspend fun accept(id: String) = call(id)
+    override suspend fun decline(id: String) = call(id)
+    override suspend fun leave(id: String) = call(id)
+    override fun leaveSoon(id: String) = Unit
+    override suspend fun iceConfig() = Outcome.Success(IceConfig(emptyList(), false))
+    override fun signal(callId: String, to: String, kind: SignalKind, payload: Map<String, Any?>) = true
+    override suspend fun me() = "me"
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class PushHandlerTest {
@@ -53,7 +98,12 @@ class PushHandlerTest {
     private val push = FakePush()
     private val notifications = FakeNotifications()
     private val tray = AndroidNotificationTray(context)
-    private val handler = PushHandler(push, notifications, tray)
+    private val calls = FakeCalls()
+    private val handler = PushHandler(push, notifications, tray, calls)
+    private val ringing = mapOf(
+        "type" to "call", "call_id" to OTHER, "kind" to "audio", "actor" to "ada", "channel" to "calls",
+        "title" to "VYRA", "body" to "Incoming voice call from @ada",
+    )
 
     private val message = mapOf(
         "type" to "message", "actor" to "ben", "conversation_id" to CHAT, "channel" to "messages",
@@ -90,8 +140,8 @@ class PushHandlerTest {
         assertEquals(listOf("@cleo amependa chapisho lako"), shown)
     }
 
-    @Test fun `nothing shows after signing out, for calls, or while the app is open`() = runTest {
-        handler.handle(mapOf("type" to "call", "body" to "Incoming call"), isAppVisible = false)
+    @Test fun `nothing shows after signing out, or while the app is open`() = runTest {
+        handler.handle(ringing, isAppVisible = true)
         handler.handle(like, isAppVisible = true)
         assertEquals(1, notifications.refreshed)
         push.ready = false
@@ -135,5 +185,36 @@ class PushHandlerTest {
         )
         val intent = shadowOf(system.activeNotifications.single().notification.contentIntent).savedIntent
         assertEquals(Destination.CommunityPost(CHAT), intent.openedNotification()?.destination)
+    }
+
+    @Test fun `a call rings over the lock screen until it stops ringing`() = runTest {
+        handler.handle(ringing, isAppVisible = false)
+        val call = system.activeNotifications.single().notification
+        assertEquals(Notification.CATEGORY_CALL, call.category)
+        assertEquals("Ada", call.extras.getCharSequence("android.title").toString())
+        assertNotNull(call.fullScreenIntent)
+        assertEquals(2, call.actions.size)
+        assertTrue(call.flags and Notification.FLAG_INSISTENT != 0)
+
+        handler.handle(mapOf("type" to "call_ringing_stopped", "call_id" to OTHER, "title" to "VYRA", "body" to ""), isAppVisible = false)
+        assertEquals(emptyList<String>(), shown)
+    }
+
+    @Test fun `a late push, or one during another call, doesn't ring`() = runTest {
+        calls.status = CallStatus.MISSED
+        handler.handle(ringing, isAppVisible = false)
+        calls.status = CallStatus.RINGING
+        calls.mine = CallerState.DECLINED
+        handler.handle(ringing, isAppVisible = false)
+        calls.mine = CallerState.INVITED
+        calls.setOngoing("another")
+        handler.handle(ringing, isAppVisible = false)
+        assertEquals(emptyList<String>(), shown)
+
+        // Offline, the push itself is trusted: it expires with the ringing.
+        calls.setOngoing(null)
+        calls.reachable = false
+        handler.handle(ringing, isAppVisible = false)
+        assertEquals(listOf("ada"), shown)
     }
 }

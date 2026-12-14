@@ -32,4 +32,15 @@
         <item quantity="one">%1$s na mwingine %2$d</item>
         <item quantity="other">%1$s na wengine %2$d</item>
     </plurals>
+    <string name="call_channel_ongoing">Simu zinazoendelea</string>
+    <string name="call_history">Simu</string>
+    <string name="call_history_empty">Bado hakuna simu</string>
+    <string name="call_history_empty_body">Simu za sauti na video kutoka mazungumzo yako zitaonekana hapa.</string>
+    <string name="call_history_outgoing">Uliyopiga</string>
+    <string name="call_history_not_answered">Haikupokelewa</string>
+    <string name="call_history_incoming">Uliyopokea</string>
+    <string name="call_history_missed">Hukupokea</string>
+    <string name="call_history_declined">Ulikataa</string>
+    <string name="call_back_voice">Piga tena</string>
+    <string name="call_back_video">Piga video tena</string>
 </resources>
