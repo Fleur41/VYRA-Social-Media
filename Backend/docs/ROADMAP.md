@@ -32,7 +32,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
 1. ✅ Core: design system, networking with token refresh, Room cache, DataStore, navigation. Auth too.
 2. ✅ Follow graph, home feed with paging, create post, comments, people search (2026-12-08).
    ✅ Profile editing, reporting and blocking (2026-12-08). ✅ Onboarding (2026-12-10).
-3. ✅ Stories and reels with playback (2026-12-08). Still to do: highlights, sounds, long-press sheet,
+3. ✅ Stories and reels with playback (2026-12-08). Story rings on profiles and highlights (watch, create, edit and
+   delete them, add from the viewer or the story archive) done 2026-12-14. Still to do: sounds, long-press sheet,
    sharing outside VYRA, downloads, translation, visual search.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
    screen (2026-12-10); voice notes, files and managing groups (2026-12-14). Still to do: calls.
