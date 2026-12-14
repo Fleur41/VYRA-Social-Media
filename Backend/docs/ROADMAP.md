@@ -34,7 +34,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    ✅ Profile editing, reporting and blocking (2026-12-08). ✅ Onboarding (2026-12-10).
 3. ✅ Stories and reels with playback (2026-12-08). Story rings on profiles and highlights (watch, create, edit and
    delete them, add from the viewer or the story archive) done 2026-12-14. Reels long-press sheet with downloads, caption translation,
-   find similar and sharing outside VYRA done 2026-12-14. Still to do: sound pages and reusing a sound.
+   find similar and sharing outside VYRA done 2026-12-14. Sound pages and reusing a sound (the worker now puts
+   the sound into the video) done 2026-12-14.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
    screen (2026-12-10); voice notes, files and managing groups (2026-12-14). Still to do: calls.
 5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
