@@ -156,6 +156,41 @@ def test_password_reset_flow(anon, make_user):
     assert anon.post("/api/v1/auth/login/", {"login": "diana", "password": "N3w-pass-789"}).status_code == 200
 
 
+def test_password_reset_from_a_browser(anon, make_user, settings):
+    from django.test import Client
+
+    settings.PASSWORD_RESET_URL = "https://api.vyra.example/account/reset-password/"
+    make_user("diana")
+    login = anon.post("/api/v1/auth/login/", {"login": "diana", "password": "Str0ng-pass-123"}).json()["tokens"]
+    anon.post("/api/v1/auth/password/reset/", {"email": "diana@example.com"})
+    link = re.search(r"https://\S+", mail.outbox[0].body).group(0)
+    assert link.startswith("https://api.vyra.example/account/reset-password/?uid=")
+    query = link.split("?", 1)[1]
+    uid, token = re.search(r"uid=([^&\s]+)&token=(\S+)", query).groups()
+    browser = Client(enforce_csrf_checks=False)
+
+    # Opening the link changes nothing; a mail scanner can't use it up.
+    page = browser.get(f"/account/reset-password/?{query}")
+    assert page.status_code == 200 and b"Choose a new password" in page.content
+    assert b'name="token"' in page.content and b"script" not in page.content.lower()
+
+    form = {"uid": uid, "token": token, "new_password": "N3w-pass-789", "again": "N3w-pass-788"}
+    assert b"don&#x27;t match" in browser.post("/account/reset-password/", form).content
+    weak = browser.post("/account/reset-password/", {**form, "new_password": "diana", "again": "diana"})
+    assert weak.status_code == 400
+
+    done = browser.post("/account/reset-password/", {**form, "again": "N3w-pass-789"})
+    assert done.status_code == 200 and b"Your password is changed" in done.content
+    assert SecurityEvent.objects.filter(event_type=SecurityEvent.Type.PASSWORD_RESET).count() == 1
+    # Every device is signed out, the new password works, and the link can't be used again.
+    old = APIClient()
+    old.credentials(HTTP_AUTHORIZATION=f"Bearer {login['access']}")
+    assert old.get("/api/v1/me/").status_code == 401
+    assert anon.post("/api/v1/auth/login/", {"login": "diana", "password": "N3w-pass-789"}).status_code == 200
+    assert browser.get(f"/account/reset-password/?{query}").status_code == 400
+    assert browser.get("/account/reset-password/?uid=x&token=y").status_code == 400
+
+
 def test_protected_endpoints_require_auth(anon):
     res = anon.get("/api/v1/me/")
     assert res.status_code == 401

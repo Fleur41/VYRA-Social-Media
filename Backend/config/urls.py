@@ -95,6 +95,7 @@ urlpatterns = [
     path("metrics", metrics_view, name="metrics"),
     path("account/delete/", account_web.delete_account_page, name="web-account-delete"),
     path("account/verify-email/", account_web.verify_email_page, name="web-verify-email"),
+    path("account/reset-password/", account_web.reset_password_page, name="web-reset-password"),
     path(f"{settings.ADMIN_URL}2fa/", twofactor_web.admin_two_factor, name="admin-two-factor"),
     path(settings.ADMIN_URL, admin.site.urls),
     path("api/v1/", include(api_v1)),

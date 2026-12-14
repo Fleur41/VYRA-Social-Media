@@ -1,7 +1,9 @@
 """
-Public web page for deleting a VYRA account without the app (Google Play requires one).
-Same rule as in the app: the right login and password delete the account immediately.
-Suspended accounts can delete themselves too.
+Public web pages behind links people open outside the app:
+- deleting a VYRA account without the app (Google Play requires one). Same rule as in the app: the right
+  login and password delete the account immediately. Suspended accounts can delete themselves too;
+- confirming an email address, and choosing a new password from a reset email. Many mail apps don't open
+  vyra:// links, so the emails can point here instead.
 """
 
 import hashlib
@@ -17,8 +19,9 @@ from django.views.decorators.csp import csp_override
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
-from .forms import WebAccountDeleteForm
-from .services import client_ip, delete_account
+from .forms import WebAccountDeleteForm, WebPasswordResetForm
+from .serializers import user_for_reset
+from .services import client_ip, delete_account, reset_password
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -112,3 +115,25 @@ def verify_email_page(request):
     user = confirm(token, request) if token else None
     status = 200 if user else 400
     return render(request, "accounts/web/verify_email.html", {"done": bool(user), "failed": not user}, status=status)
+
+
+@never_cache
+@csp_override(PAGE_CSP)
+@sensitive_post_parameters("new_password", "again", "token")
+@require_http_methods(["GET", "POST"])
+def reset_password_page(request):
+    """A new password from the reset email, for links opened outside the app."""
+    template = "accounts/web/reset_password.html"
+    source = request.GET if request.method == "GET" else request.POST
+    uid, token = source.get("uid", ""), source.get("token", "")
+    user = user_for_reset(uid, token) if uid and token else None
+    if user is None:
+        return render(request, template, {"failed": True}, status=400)
+    if request.method == "GET":
+        return render(request, template, {"form": WebPasswordResetForm(initial={"uid": uid, "token": token})})
+    form = WebPasswordResetForm(request.POST, user=user)
+    if not form.is_valid():
+        return render(request, template, {"form": form}, status=400)
+    reset_password(user, form.cleaned_data["new_password"], request)
+    logger.info("password_reset_via_web")
+    return render(request, template, {"done": True})

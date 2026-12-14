@@ -249,11 +249,7 @@ class PasswordResetConfirmView(APIView):
     def post(self, request):
         ser = PasswordResetConfirmSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        user = ser.validated_data["user"]
-        user.set_password(ser.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        services.revoke_all_sessions(user)
-        services.record_event(user, SecurityEvent.Type.PASSWORD_RESET, request)
+        services.reset_password(ser.validated_data["user"], ser.validated_data["new_password"], request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

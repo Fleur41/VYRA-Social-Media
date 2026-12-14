@@ -304,18 +304,24 @@ class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
 
+def user_for_reset(uid, token):
+    """The account a password-reset link is for, or None if it's wrong, used or expired."""
+    try:
+        user_id = force_str(urlsafe_base64_decode(uid))
+        user = User.objects.get(pk=user_id, is_active=True)
+    except (ValueError, TypeError, OverflowError, User.DoesNotExist, DjangoValidationError):
+        return None
+    return user if default_token_generator.check_token(user, token) else None
+
+
 class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
     token = serializers.CharField()
     new_password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
-        try:
-            user_id = force_str(urlsafe_base64_decode(attrs["uid"]))
-            user = User.objects.get(pk=user_id, is_active=True)
-        except (ValueError, TypeError, OverflowError, User.DoesNotExist, DjangoValidationError):
-            user = None
-        if user is None or not default_token_generator.check_token(user, attrs["token"]):
+        user = user_for_reset(attrs["uid"], attrs["token"])
+        if user is None:
             raise serializers.ValidationError({"token": ["This reset link is invalid or has expired."]})
         password_validation.validate_password(attrs["new_password"], user=user)
         attrs["user"] = user

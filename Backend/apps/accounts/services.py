@@ -136,3 +136,11 @@ def delete_account(user):
     transaction.on_commit(lambda: count("account_deletions"))
     for cleanup in cleanups:
         cleanup()
+
+
+def reset_password(user, new_password, request):
+    """A reset from an email link: the new password, every device signed out, and a security event."""
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    revoke_all_sessions(user)
+    record_event(user, SecurityEvent.Type.PASSWORD_RESET, request)

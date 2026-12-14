@@ -58,6 +58,16 @@ def check_vyra_deploy(app_configs, **kwargs):
                 id="vyra.W003",
             )
         )
+    for name in ("PASSWORD_RESET_URL", "EMAIL_VERIFY_URL"):
+        if not getattr(settings, name).startswith("https://"):
+            issues.append(
+                Warning(
+                    f"{name} isn't a web address.",
+                    hint="Many mail apps don't open vyra:// links. Use an App Link or this server's "
+                    "/account/reset-password/ or /account/verify-email/ page (docs/DEPLOYMENT.md).",
+                    id="vyra.W004",
+                )
+            )
     for alias, cache in settings.CACHES.items():
         if "locmem" in cache["BACKEND"] or "dummy" in cache["BACKEND"]:
             issues.append(Error(f"Cache '{alias}' is per-process; throttles and quotas need Redis.", id="vyra.E004"))

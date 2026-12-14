@@ -29,6 +29,8 @@ def prod_env(**overrides):
         "USE_S3": "true",
         "AWS_STORAGE_BUCKET_NAME": "vyra-media",
         "TWO_FACTOR_ENCRYPTION_KEY": secrets.token_urlsafe(50),
+        "PASSWORD_RESET_URL": "https://api.vyra.example/account/reset-password/",
+        "EMAIL_VERIFY_URL": "https://api.vyra.example/account/verify-email/",
     }
     env.update(overrides)
     return env
@@ -102,8 +104,11 @@ def test_vyra_checks():
         "CHANNEL_LAYERS": {"default": {"BACKEND": "channels_redis.core.RedisChannelLayer"}},
         "STAFF_REQUIRE_2FA": True,
         "TWO_FACTOR_ENCRYPTION_KEY": "c" * 50,
+        "PASSWORD_RESET_URL": "https://api.vyra.example/account/reset-password/",
+        "EMAIL_VERIFY_URL": "https://api.vyra.example/account/verify-email/",
     }
     assert _ids(**ok) == set()
+    assert _ids(**{**ok, "PASSWORD_RESET_URL": "vyra://auth/reset-password"}) == {"vyra.W004"}
     assert _ids(**{**ok, "LIVE_PROVIDER": "fake"}) == {"vyra.E001"}
     assert _ids(**{**ok, "METRICS_ENABLED": True, "METRICS_TOKEN": "short"}) == {"vyra.E002"}
     assert _ids(**{**ok, "DEFAULT_FROM_EMAIL": "VYRA <no-reply@vyra.local>"}) == {"vyra.E003"}
