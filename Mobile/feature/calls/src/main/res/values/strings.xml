@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_starting">Starting call…</string>
+    <string name="call_calling">Calling…</string>
+    <string name="call_incoming_voice">Incoming voice call</string>
+    <string name="call_incoming_video">Incoming video call</string>
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_ended">Call ended</string>
+    <string name="call_no_answer">No answer</string>
+    <string name="call_missed">Missed call</string>
+    <string name="call_declined">Call declined</string>
+    <string name="call_busy">There\'s already a call in this chat</string>
+    <string name="call_failed">Couldn\'t start the call</string>
+    <string name="call_no_connection">Couldn\'t connect the call</string>
+    <string name="call_no_connection_relay">Couldn\'t connect. This network may block calls.</string>
+    <string name="call_peer_failed">Couldn\'t connect</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_hang_up">Hang up</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_unmute">Unmute</string>
+    <string name="call_camera_off">Turn camera off</string>
+    <string name="call_camera_on">Turn camera on</string>
+    <string name="call_switch_camera">Switch camera</string>
+    <string name="call_speaker_on">Speaker on</string>
+    <string name="call_speaker_off">Speaker off</string>
+    <string name="call_needs_microphone">VYRA needs the microphone for calls. You can allow it in the phone\'s settings.</string>
+    <string name="call_close">Close</string>
+    <string name="call_voice">Voice call</string>
+    <string name="call_video">Video call</string>
+    <plurals name="call_and_others">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+</resources>

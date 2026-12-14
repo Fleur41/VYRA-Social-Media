@@ -35,6 +35,7 @@ include(":core:ui")
 
 include(":feature:auri")
 include(":feature:auth")
+include(":feature:calls")
 include(":feature:chat")
 include(":feature:communities")
 include(":feature:create")

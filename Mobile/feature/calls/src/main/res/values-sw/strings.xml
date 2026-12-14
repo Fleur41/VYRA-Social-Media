@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_starting">Inaanzisha simu…</string>
+    <string name="call_calling">Inapiga…</string>
+    <string name="call_incoming_voice">Simu ya sauti inaingia</string>
+    <string name="call_incoming_video">Simu ya video inaingia</string>
+    <string name="call_connecting">Inaunganisha…</string>
+    <string name="call_ended">Simu imeisha</string>
+    <string name="call_no_answer">Hakuna aliyepokea</string>
+    <string name="call_missed">Simu ambayo hukupokea</string>
+    <string name="call_declined">Simu imekataliwa</string>
+    <string name="call_busy">Tayari kuna simu inayoendelea katika mazungumzo haya</string>
+    <string name="call_failed">Imeshindwa kuanzisha simu</string>
+    <string name="call_no_connection">Imeshindwa kuunganisha simu</string>
+    <string name="call_no_connection_relay">Imeshindwa kuunganisha. Mtandao huu unaweza kuwa unazuia simu.</string>
+    <string name="call_peer_failed">Imeshindwa kuunganisha</string>
+    <string name="call_answer">Pokea</string>
+    <string name="call_decline">Kataa</string>
+    <string name="call_hang_up">Kata simu</string>
+    <string name="call_mute">Zima sauti</string>
+    <string name="call_unmute">Washa sauti</string>
+    <string name="call_camera_off">Zima kamera</string>
+    <string name="call_camera_on">Washa kamera</string>
+    <string name="call_switch_camera">Badilisha kamera</string>
+    <string name="call_speaker_on">Spika imewashwa</string>
+    <string name="call_speaker_off">Spika imezimwa</string>
+    <string name="call_needs_microphone">VYRA inahitaji maikrofoni kwa simu. Unaweza kuiruhusu katika mipangilio ya simu.</string>
+    <string name="call_close">Funga</string>
+    <string name="call_voice">Simu ya sauti</string>
+    <string name="call_video">Simu ya video</string>
+    <plurals name="call_and_others">
+        <item quantity="one">%1$s na mwingine %2$d</item>
+        <item quantity="other">%1$s na wengine %2$d</item>
+    </plurals>
+</resources>
