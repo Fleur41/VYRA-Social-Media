@@ -35,7 +35,7 @@ Started 2026-12-07. Order, following the build prompt's module plan:
 3. ✅ Stories and reels with playback (2026-12-08). Still to do: highlights, sounds, long-press sheet,
    sharing outside VYRA, downloads, translation, visual search.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
-   screen (2026-12-10). Still to do: voice notes, files, managing groups, calls.
+   screen (2026-12-10); voice notes, files and managing groups (2026-12-14). Still to do: calls.
 5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
    alt-text tools in the create screens.
 6. ✅ Communities, opportunities, live, settings (including devices, legal, report a problem). Communities,
