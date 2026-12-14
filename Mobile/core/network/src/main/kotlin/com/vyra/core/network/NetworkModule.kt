@@ -112,6 +112,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun callApi(@SignedIn retrofit: Retrofit): CallApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun onboardingApi(@SignedIn retrofit: Retrofit): OnboardingApi = retrofit.create()
 
     @Provides

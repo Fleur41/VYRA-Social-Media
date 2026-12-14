@@ -81,6 +81,25 @@ sealed interface LiveEvent {
     data class Removed(@Json(name = "session_id") override val sessionId: String) : LiveEvent
 }
 
+/** Calls in this person's chats. */
+sealed interface CallEvent {
+    /** Someone is calling. */
+    data class Incoming(val call: CallDto) : CallEvent
+
+    /** Someone answered, declined, joined or left, or the call ended. */
+    data class Updated(val call: CallDto) : CallEvent
+
+    /** WebRTC setup from another person in the call: an offer, an answer or an ICE candidate. */
+    @JsonClass(generateAdapter = true)
+    data class Signal(
+        @Json(name = "call_id") val callId: String,
+        val from: String,
+        /** offer, answer or ice_candidate. */
+        val signal: String,
+        val payload: Map<String, Any?>,
+    ) : CallEvent
+}
+
 /** The connection ended. With [refused], the server didn't accept the token, which has usually expired. */
 class ConnectionLost(val refused: Boolean, cause: Throwable? = null) : IOException(cause)
 
@@ -94,8 +113,14 @@ interface ChatSocket {
      */
     val liveEvents: Flow<LiveEvent>
 
+    /** Call events from the same connection, while [events] is being collected. Nothing is replayed. */
+    val callEvents: Flow<CallEvent>
+
     /** Only told to the others if connected: nobody needs to know it later. */
     fun sendTyping(conversationId: String, isTyping: Boolean)
+
+    /** To one person in the call. `false` if not connected. */
+    fun sendCallSignal(callId: String, to: String, signal: String, payload: Map<String, Any?>): Boolean
 }
 
 /** What the server tells us while the app is open. Everything else goes through [ChatApi]. */
@@ -135,6 +160,15 @@ internal class OkHttpChatSocket(
 
     override val liveEvents: Flow<LiveEvent> = live.asSharedFlow()
 
+    private val calls = moshi.adapter(CallDto::class.java)
+    private val callSignals = moshi.adapter(CallEvent.Signal::class.java)
+    private val signalsOut = moshi.adapter(CallSignalDto::class.java)
+
+    // ICE candidates come in bursts.
+    private val callFlow = MutableSharedFlow<CallEvent>(extraBufferCapacity = 256)
+
+    override val callEvents: Flow<CallEvent> = callFlow.asSharedFlow()
+
     @Volatile private var open: WebSocket? = null
 
     override fun events(): Flow<ChatEvent> = callbackFlow {
@@ -147,7 +181,9 @@ internal class OkHttpChatSocket(
             request,
             object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
-                    parse(text)?.let(::trySend) ?: parseLive(text)?.let(live::tryEmit)
+                    parse(text)?.let(::trySend)
+                        ?: parseLive(text)?.let(live::tryEmit)
+                        ?: parseCall(text)?.let(callFlow::tryEmit)
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -170,6 +206,9 @@ internal class OkHttpChatSocket(
     override fun sendTyping(conversationId: String, isTyping: Boolean) {
         open?.send(typing.toJson(TypingDto("typing", conversationId, isTyping)))
     }
+
+    override fun sendCallSignal(callId: String, to: String, signal: String, payload: Map<String, Any?>): Boolean =
+        open?.send(signalsOut.toJson(CallSignalDto("call.signal", callId, to, signal, payload))) ?: false
 
     /** `null` for events this version doesn't know. */
     internal fun parse(text: String): ChatEvent? = try {
@@ -206,6 +245,21 @@ internal class OkHttpChatSocket(
         null
     }
 
+    /** `null` unless it's a call event this version knows. */
+    internal fun parseCall(text: String): CallEvent? = try {
+        val event = envelopes.fromJson(text)
+        when (event?.type) {
+            "call.incoming" -> calls.fromJsonValue(event.data)?.let(CallEvent::Incoming)
+            "call.updated" -> calls.fromJsonValue(event.data)?.let(CallEvent::Updated)
+            "call.signal" -> callSignals.fromJsonValue(event.data)
+            else -> null
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: JsonDataException) {
+        null
+    }
+
     private companion object {
         const val NORMAL = 1000
         val REFUSED = setOf(4401, 4403)
@@ -220,4 +274,13 @@ internal data class TypingDto(
     val action: String,
     @Json(name = "conversation_id") val conversationId: String,
     @Json(name = "is_typing") val isTyping: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+internal data class CallSignalDto(
+    val action: String,
+    @Json(name = "call_id") val callId: String,
+    val to: String,
+    val signal: String,
+    val payload: Map<String, Any?>,
 )

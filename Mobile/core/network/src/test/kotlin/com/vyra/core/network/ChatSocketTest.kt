@@ -115,6 +115,35 @@ class ChatSocketTest {
         assertNull(socket.parseLive("""{"type":"live.updated","data":{"id":"s1"}}"""))
     }
 
+    @Test fun `call events are told apart, and signals go to one person`() = runBlocking {
+        val call = """{"id":"k1","conversation_id":"c1","kind":"video","status":"ringing","initiator":null,""" +
+            """"participants":[{"user":{"id":"u1","username":"dan","display_name":"Dan","avatar_url":null,""" +
+            """"is_verified":false},"state":"joined","joined_at":null,"left_at":null}],"created_at":"x"}"""
+        val incoming = socket.parseCall("""{"type":"call.incoming","data":$call}""") as CallEvent.Incoming
+        assertEquals("video", incoming.call.kind)
+        assertEquals("joined", incoming.call.participants.single().state)
+        assertTrue(socket.parseCall("""{"type":"call.updated","data":$call}""") is CallEvent.Updated)
+        val signal = socket.parseCall(
+            """{"type":"call.signal","data":{"call_id":"k1","from":"u1","signal":"offer","payload":{"type":"offer","sdp":"v=0"}}}""",
+        )
+        assertEquals(CallEvent.Signal("k1", "u1", "offer", mapOf("type" to "offer", "sdp" to "v=0")), signal)
+        assertNull(socket.parseCall("""{"type":"typing","data":{"conversation_id":"c1","user_id":"u1","is_typing":true}}"""))
+        assertNull(socket.parse("""{"type":"call.updated","data":$call}"""))
+
+        assertFalse(socket.sendCallSignal("k1", "u2", "answer", mapOf("type" to "answer")))
+        accept { it.send("""{"type":"connected","data":{"user_id":"1"}}""") }
+        socket.events().test {
+            awaitItem()
+            assertTrue(socket.sendCallSignal("k1", "u2", "ice_candidate", mapOf("candidate" to "c", "sdpMLineIndex" to 0)))
+            assertEquals(
+                """{"action":"call.signal","call_id":"k1","to":"u2","signal":"ice_candidate",""" +
+                    """"payload":{"candidate":"c","sdpMLineIndex":0}}""",
+                received.poll(5, TimeUnit.SECONDS),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test fun `media elsewhere never gets the token`() {
         val client = OkHttpClient().forMedia(server.url("/").toString(), bearer, refresh)
         fun get(url: String) = client.newCall(Request.Builder().url(url).build()).execute().use { it.code }

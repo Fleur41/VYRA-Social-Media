@@ -9,6 +9,7 @@ import com.vyra.core.database.AccountEntity
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.AttachmentDto
 import com.vyra.core.network.ChatApi
+import com.vyra.core.network.CallEvent
 import com.vyra.core.network.ChatEvent
 import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.LiveEvent
@@ -134,6 +135,8 @@ private class FakeSocket : ChatSocket {
     }
     override val liveEvents: Flow<LiveEvent> = emptyFlow()
     override fun sendTyping(conversationId: String, isTyping: Boolean) = Unit
+    override val callEvents: Flow<CallEvent> = emptyFlow()
+    override fun sendCallSignal(callId: String, to: String, signal: String, payload: Map<String, Any?>) = false
 }
 
 private object Online : NetworkMonitor {

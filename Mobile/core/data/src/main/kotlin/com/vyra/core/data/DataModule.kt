@@ -46,6 +46,8 @@ internal interface DataModule {
 
     @Binds fun sounds(repository: DefaultSoundRepository): SoundRepository
 
+    @Binds fun calls(repository: DefaultCallRepository): CallRepository
+
     @Binds fun downloads(downloader: SystemFileDownloader): FileDownloader
 
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
