@@ -126,4 +126,6 @@
     <string name="remove_question">Ungependa kumwondoa %1$s?</string>
     <string name="remove_member_body">Hatapokea tena ujumbe wa kikundi. Kila mtu kwenye kikundi ataona kuwa umemwondoa.</string>
     <string name="remove">Ondoa</string>
+    <string name="start_voice_call">Simu ya sauti</string>
+    <string name="start_video_call">Simu ya video</string>
 </resources>

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Videocam
@@ -103,6 +104,7 @@ fun ChatScreen(
     onPost: (String) -> Unit,
     onReport: (ChatMessage) -> Unit,
     onGroupInfo: (String) -> Unit,
+    onCall: (chatId: String, video: Boolean) -> Unit,
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val thread by viewModel.thread.collectAsStateWithLifecycle()
@@ -140,7 +142,7 @@ fun ChatScreen(
     val isGone = (error as? AppError.Api)?.status == 404
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { ChatBar(thread, state.changing, viewModel, onBack, onUser, onGroupInfo) },
+        topBar = { ChatBar(thread, state.changing, viewModel, onBack, onUser, onGroupInfo, onCall) },
         bottomBar = {
             when {
                 chat == null || isGone -> Unit
@@ -294,6 +296,7 @@ private fun ChatBar(
     onBack: () -> Unit,
     onUser: (String) -> Unit,
     onGroupInfo: (String) -> Unit,
+    onCall: (chatId: String, video: Boolean) -> Unit,
 ) {
     val chat = thread.chat
     TopAppBar(
@@ -341,7 +344,20 @@ private fun ChatBar(
                 }
             }
         },
-        actions = { if (chat?.status == ChatStatus.ACTIVE) ChatMenu(chat, changing, viewModel) { onGroupInfo(chat.id) } },
+        actions = {
+            if (chat?.status == ChatStatus.ACTIVE) {
+                // Nobody to call once the other person's account is gone.
+                if (chat.isGroup || chat.person != null) {
+                    IconButton(onClick = { onCall(chat.id, false) }) {
+                        Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.start_voice_call))
+                    }
+                    IconButton(onClick = { onCall(chat.id, true) }) {
+                        Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.start_video_call))
+                    }
+                }
+                ChatMenu(chat, changing, viewModel) { onGroupInfo(chat.id) }
+            }
+        },
     )
 }
 

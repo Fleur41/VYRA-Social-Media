@@ -68,6 +68,8 @@ import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.push.OpenedNotification
 import com.vyra.feature.auri.AuriScreen
+import com.vyra.feature.calls.CallRoute
+import com.vyra.feature.calls.CallScreen
 import com.vyra.feature.chat.ChatRequestsScreen
 import com.vyra.feature.chat.AddPeopleRoute
 import com.vyra.feature.chat.AddPeopleScreen
@@ -195,6 +197,12 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // New messages arrive on every screen, but only while the app is visible.
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { live.stayConnected() } }
+    // Someone calling opens the call screen over whatever is showing.
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            live.incomingCalls.collect { nav.navigate(CallRoute(callId = it.id, video = it.isVideo)) { launchSingleTop = true } }
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     // Screens with their own bar at the bottom, or a form to finish, use the whole height.
     val showTabs = entry?.destination?.let { screen ->
@@ -208,7 +216,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
             !screen.hasRoute<DataExportRoute>() &&
-            !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>()
+            !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>() &&
+            !screen.hasRoute<CallRoute>()
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -333,8 +342,10 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onPost = onPost,
                     onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
                     onGroupInfo = { nav.navigate(GroupInfoRoute(it)) { launchSingleTop = true } },
+                    onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
                 )
             }
+            composable<CallRoute> { CallScreen(onBack = onBack) }
             composable<GroupInfoRoute> {
                 GroupInfoScreen(
                     onBack = onBack,

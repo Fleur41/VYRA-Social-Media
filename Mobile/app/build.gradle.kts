@@ -112,6 +112,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":feature:auri"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:calls"))
     implementation(project(":feature:chat"))
     implementation(project(":feature:communities"))
     implementation(project(":feature:create"))
