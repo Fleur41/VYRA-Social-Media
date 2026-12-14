@@ -27,6 +27,8 @@ data class PostEntity(
     val commentCount: Int,
     /** Empty for posts cached before this column existed, until they load again. */
     @ColumnInfo(defaultValue = "") val authorId: String,
+    @ColumnInfo(defaultValue = "0") val reposted: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val repostCount: Int = 0,
 )
 
 /** A post's place in a list, such as Home or one person's posts. */
@@ -109,6 +111,13 @@ abstract class PostDao {
     /** The server's count, unless the person has tapped again since. */
     @Query("UPDATE posts SET likeCount = :count WHERE id = :id AND liked = :liked")
     abstract suspend fun setLikeCount(id: String, liked: Boolean, count: Int)
+
+    /** Changes the repost only if it isn't already that way, so a repeated tap can't count twice. */
+    @Query(
+        """UPDATE posts SET reposted = :reposted, repostCount = MAX(0, repostCount + CASE WHEN :reposted THEN 1 ELSE -1 END)
+           WHERE id = :id AND reposted != :reposted""",
+    )
+    abstract suspend fun setReposted(id: String, reposted: Boolean)
 
     @Query("UPDATE posts SET saved = :saved WHERE id = :id")
     abstract suspend fun setSaved(id: String, saved: Boolean)

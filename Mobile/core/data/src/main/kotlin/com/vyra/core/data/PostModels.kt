@@ -58,6 +58,11 @@ data class Post(
     val commentCount: Int,
     val isLiked: Boolean,
     val isSaved: Boolean,
+    val repostCount: Int = 0,
+    /** How often it was sent or shared; only known for this person's own posts. */
+    val shareCount: Int? = null,
+    val isReposted: Boolean = false,
+    val canRepost: Boolean = false,
     val followsAuthor: Boolean,
     val isOwn: Boolean,
     val isEdited: Boolean,

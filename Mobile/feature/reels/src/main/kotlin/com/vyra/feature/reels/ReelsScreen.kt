@@ -1,5 +1,6 @@
 package com.vyra.feature.reels
 
+import com.vyra.core.designsystem.VyraIcons
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -25,14 +26,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -89,6 +86,7 @@ import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LightStatusIcons
 import com.vyra.core.ui.LikeRed
+import com.vyra.core.ui.RepostGreen
 import com.vyra.core.ui.PlayIcon
 import com.vyra.core.ui.R as UiR
 import com.vyra.core.ui.ShowErrors
@@ -442,14 +440,22 @@ private fun Buttons(
         ) { viewModel.actions.toggleLike(reel) }
         if (reel.commentsEnabled || reel.commentCount > 0) {
             ReelButton(
-                icon = Icons.Outlined.ChatBubbleOutline,
+                icon = VyraIcons.Comment,
                 label = stringResource(UiR.string.comments),
                 count = reel.commentCount,
             ) { onComments(reel.id) }
         }
-        ReelButton(icon = Icons.AutoMirrored.Outlined.Send, label = stringResource(UiR.string.send_post)) { onSend(reel) }
+        if (reel.canRepost || reel.isReposted) {
+            ReelButton(
+                icon = VyraIcons.Repost,
+                label = stringResource(if (reel.isReposted) UiR.string.undo_repost else UiR.string.repost),
+                tint = if (reel.isReposted) RepostGreen else Color.White,
+                count = reel.repostCount,
+            ) { viewModel.actions.toggleRepost(reel) }
+        }
+        ReelButton(icon = VyraIcons.Send, label = stringResource(UiR.string.send_post), count = reel.shareCount) { onSend(reel) }
         ReelButton(
-            icon = if (reel.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+            icon = if (reel.isSaved) VyraIcons.Saved else VyraIcons.Save,
             label = stringResource(if (reel.isSaved) UiR.string.unsave else UiR.string.save),
         ) { viewModel.actions.toggleSave(reel) }
         ReelButton(
@@ -472,8 +478,9 @@ private fun ReelButton(
     onClick: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 4.dp)) {
-        IconButton(onClick = onClick) { Icon(icon, label, tint = tint) }
-        if (count != null) Text(compactNumber(count), style = MaterialTheme.typography.labelMedium)
+        IconButton(onClick = onClick) { Icon(icon, label, tint = tint, modifier = Modifier.size(28.dp)) }
+        // Like Instagram, a count shows once there is one.
+        if (count != null && count > 0) Text(compactNumber(count), style = MaterialTheme.typography.labelMedium)
     }
 }
 

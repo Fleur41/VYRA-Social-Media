@@ -55,4 +55,6 @@
     <string name="notify_live_started">@%1$s is live now</string>
     <string name="notify_opportunity_response">@%1$s is interested in your listing</string>
     <string name="notify_mission_completed">Mission complete: %1$s</string>
+    <string name="repost">Repost</string>
+    <string name="undo_repost">Undo repost</string>
 </resources>

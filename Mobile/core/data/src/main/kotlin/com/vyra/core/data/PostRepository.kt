@@ -58,6 +58,9 @@ interface PostRepository {
     suspend fun setLiked(id: String, liked: Boolean): Outcome<Unit>
     suspend fun setSaved(id: String, saved: Boolean): Outcome<Unit>
 
+    /** Reposts the post (a repost's original), or undoes it. */
+    suspend fun setReposted(id: String, reposted: Boolean): Outcome<Unit>
+
     /** "Not interested": removes it here and shows less like it. */
     suspend fun hide(id: String): Outcome<Unit>
     suspend fun delete(id: String): Outcome<Unit>
@@ -126,6 +129,15 @@ internal class DefaultPostRepository @Inject constructor(
                     result
                 }
             }
+        }
+    }
+
+    override suspend fun setReposted(id: String, reposted: Boolean) = finishing {
+        dao.setReposted(id, reposted)
+        taps.withLock {
+            val result = caller.call { if (reposted) api.repost(id) else api.unrepost(id) }
+            if (result is Outcome.Failure && dao.get(id)?.reposted == reposted) dao.setReposted(id, !reposted)
+            result.map { }
         }
     }
 
@@ -216,6 +228,8 @@ internal class DefaultPostRepository @Inject constructor(
         saved = dto.viewerHasSaved,
         commentCount = dto.commentCount,
         authorId = dto.author.id,
+        reposted = dto.viewerHasReposted,
+        repostCount = dto.repostCount,
     )
 
     private fun toPost(entity: PostEntity): Post = checkNotNull(json.fromJson(entity.payload)).toPost().copy(
@@ -223,6 +237,8 @@ internal class DefaultPostRepository @Inject constructor(
         likeCount = entity.likeCount,
         isSaved = entity.saved,
         commentCount = entity.commentCount,
+        isReposted = entity.reposted,
+        repostCount = entity.repostCount,
     )
 
     private companion object {

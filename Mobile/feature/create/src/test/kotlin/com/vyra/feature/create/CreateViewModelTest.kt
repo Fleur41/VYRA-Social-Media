@@ -77,6 +77,7 @@ internal class FakePosts : PostRepository {
     override suspend fun refresh(id: String) = Outcome.Success(Unit)
     override suspend fun setLiked(id: String, liked: Boolean) = Outcome.Success(Unit)
     override suspend fun setSaved(id: String, saved: Boolean) = Outcome.Success(Unit)
+    override suspend fun setReposted(id: String, reposted: Boolean) = Outcome.Success(Unit)
     override suspend fun hide(id: String) = Outcome.Success(Unit)
     override suspend fun delete(id: String) = Outcome.Success(Unit)
 }

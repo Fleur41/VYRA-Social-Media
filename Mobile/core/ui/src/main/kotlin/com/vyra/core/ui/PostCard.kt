@@ -1,5 +1,8 @@
 package com.vyra.core.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import com.vyra.core.designsystem.VyraIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +21,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Repeat
@@ -63,6 +62,9 @@ import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.VerifiedBadge
 
 val LikeRed = Color(0xFFF61936)
+
+/** A post or reel you reposted. */
+val RepostGreen = Color(0xFF2EBD59)
 
 /** A post in a list or, with every line of its caption, on its own screen ([onOpen] is null there). */
 @Composable
@@ -284,39 +286,59 @@ private fun Buttons(post: Post, actions: PostActions, onComments: () -> Unit, on
             onClick = { actions.toggleLike(post) },
         )
         if (post.commentsEnabled || post.commentCount > 0) {
+            CountButton(VyraIcons.Comment, stringResource(R.string.comments), post.commentCount, onClick = onComments)
+        }
+        if (post.canRepost || post.isReposted) {
             CountButton(
-                icon = Icons.Outlined.ChatBubbleOutline,
-                label = stringResource(R.string.comments),
-                count = post.commentCount,
-                tint = LocalContentColor.current,
-                onClick = onComments,
+                icon = VyraIcons.Repost,
+                label = stringResource(if (post.isReposted) R.string.undo_repost else R.string.repost),
+                count = post.repostCount,
+                tint = if (post.isReposted) RepostGreen else LocalContentColor.current,
+                onClick = { actions.toggleRepost(post) },
             )
         }
-        IconButton(onClick = { onSend(post) }) {
-            Icon(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.send_post))
-        }
+        CountButton(VyraIcons.Send, stringResource(R.string.send_post), post.shareCount ?: 0, onClick = { onSend(post) })
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { actions.toggleSave(post) }) {
             Icon(
-                if (post.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                if (post.isSaved) VyraIcons.Saved else VyraIcons.Save,
                 stringResource(if (post.isSaved) R.string.unsave else R.string.save),
+                Modifier.size(ActionIconSize),
             )
         }
     }
 }
 
+/** An action with its count beside it, like Instagram: nothing is shown while the count is 0. */
 @Composable
-private fun CountButton(icon: ImageVector, label: String, count: Int, tint: Color, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
-        Icon(icon, label, tint = tint)
-        Text(
-            compactNumber(count),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 6.dp),
-        )
+private fun CountButton(
+    icon: ImageVector,
+    label: String,
+    count: Int,
+    tint: Color = LocalContentColor.current,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick, role = Role.Button, onClickLabel = label)
+            .padding(horizontal = 8.dp),
+    ) {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(ActionIconSize))
+        if (count > 0) {
+            Text(
+                compactNumber(count),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
     }
 }
+
+private val ActionIconSize = 26.dp
 
 @Composable
 private fun LikedBy(post: Post) {

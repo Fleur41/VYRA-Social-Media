@@ -82,6 +82,11 @@ data class PostDto(
     @Json(name = "like_count") val likeCount: Int,
     @Json(name = "liked_by") val likedBy: List<UserDto>,
     @Json(name = "comment_count") val commentCount: Int,
+    @Json(name = "repost_count") val repostCount: Int = 0,
+    /** Only for the author's own posts. */
+    @Json(name = "share_count") val shareCount: Int? = null,
+    @Json(name = "viewer_has_reposted") val viewerHasReposted: Boolean = false,
+    @Json(name = "can_repost") val canRepost: Boolean = false,
     @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean,
     @Json(name = "viewer_has_saved") val viewerHasSaved: Boolean,
     @Json(name = "viewer_follows_author") val viewerFollowsAuthor: Boolean = false,
@@ -135,6 +140,9 @@ data class NewReelDto(
 data class ViewsDto(@Json(name = "post_ids") val postIds: List<String>, val source: String)
 
 @JsonClass(generateAdapter = true)
+data class RepostStateDto(@Json(name = "repost_count") val repostCount: Int)
+
+@JsonClass(generateAdapter = true)
 data class LikeStateDto(val liked: Boolean, @Json(name = "like_count") val likeCount: Int)
 
 @JsonClass(generateAdapter = true)
@@ -185,6 +193,12 @@ interface PostApi {
 
     @POST("api/v1/posts/{id}/like/")
     suspend fun like(@Path("id") id: String): LikeStateDto
+
+    @POST("api/v1/posts/{id}/repost/")
+    suspend fun repost(@Path("id") id: String): PostDto
+
+    @DELETE("api/v1/posts/{id}/repost/")
+    suspend fun unrepost(@Path("id") id: String): RepostStateDto
 
     @DELETE("api/v1/posts/{id}/like/")
     suspend fun unlike(@Path("id") id: String): LikeStateDto

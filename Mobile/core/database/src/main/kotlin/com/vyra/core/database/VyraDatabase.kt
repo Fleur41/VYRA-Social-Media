@@ -15,8 +15,8 @@ import javax.inject.Singleton
 /** A cache of what the server sent. Each schema version is exported to `schemas/` for migration tests. */
 @Database(
     entities = [AccountEntity::class, PostEntity::class, PostListEntry::class, PostListState::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class VyraDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao

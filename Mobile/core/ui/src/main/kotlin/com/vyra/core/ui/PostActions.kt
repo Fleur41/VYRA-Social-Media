@@ -23,6 +23,7 @@ class PostActions(private val posts: PostRepository, private val scope: Coroutin
 
     fun toggleLike(post: Post) = run { posts.setLiked(post.id, !post.isLiked) }
     fun toggleSave(post: Post) = run { posts.setSaved(post.id, !post.isSaved) }
+    fun toggleRepost(post: Post) = run { posts.setReposted(post.id, !post.isReposted) }
     fun hide(post: Post) = run { posts.hide(post.id) }
     fun delete(post: Post) = run { posts.delete(post.id) }
     fun errorShown() {

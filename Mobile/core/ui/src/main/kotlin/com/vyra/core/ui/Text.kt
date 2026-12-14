@@ -71,13 +71,17 @@ fun timeAgo(time: Instant): String {
     }
 }
 
-/** 12400 as "12.4K", in the app's language. */
+/** 1414 as "1,414" and 68500 as "68.5K", in the app's language: exact below 10,000, like Instagram. */
 @Composable
 fun compactNumber(value: Int): String {
     val locale = LocalLocale.current.platformLocale
-    return remember(value, locale) {
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-            .apply { maximumSignificantDigits = 3 }
-            .format(value)
-    }
+    return remember(value, locale) { compactNumber(value, locale) }
+}
+
+fun compactNumber(value: Int, locale: java.util.Locale): String = if (value < 10_000) {
+    java.text.NumberFormat.getIntegerInstance(locale).format(value)
+} else {
+    CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+        .apply { maximumSignificantDigits = 3 }
+        .format(value)
 }
