@@ -10,4 +10,10 @@
     <string name="browse_opportunities_hint">Ushirikiano, matukio, mafunzo na kujitolea</string>
     <string name="browse_lives">Mubashara</string>
     <string name="browse_lives_hint">Tazama watu walio mubashara sasa, au nenda mubashara mwenyewe</string>
+    <string name="similar_title">Machapisho yanayofanana</string>
+    <string name="similar_failed">Machapisho yanayofanana hayawezi kupatikana</string>
+    <string name="similar_none_title">Bado hakuna yanayofanana</string>
+    <string name="similar_none_body">Hakuna chapisho la umma linalofanana na hili.</string>
+    <string name="similar_notice">Yanayolingana yanatoka kwenye machapisho ya umma unayoruhusiwa kuona.</string>
+    <string name="similar_post_by">Chapisho la %1$s</string>
 </resources>

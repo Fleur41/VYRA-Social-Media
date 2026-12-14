@@ -10,4 +10,10 @@
     <string name="browse_opportunities_hint">Collaborations, events, learning and volunteering</string>
     <string name="browse_lives">Live</string>
     <string name="browse_lives_hint">Watch people live now, or go live yourself</string>
+    <string name="similar_title">Similar posts</string>
+    <string name="similar_failed">Similar posts can\'t be found</string>
+    <string name="similar_none_title">Nothing similar yet</string>
+    <string name="similar_none_body">No public post looks like this one.</string>
+    <string name="similar_notice">Matches come from public posts you\'re allowed to see.</string>
+    <string name="similar_post_by">Post by %1$s</string>
 </resources>
