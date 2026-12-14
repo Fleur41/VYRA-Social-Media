@@ -8,6 +8,8 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.Highlight
+import com.vyra.core.data.HighlightStories
 import com.vyra.core.data.Story
 import com.vyra.core.data.StoryRepository
 import com.vyra.core.data.StoryViewer
@@ -22,9 +24,12 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-/** Opens on [username]'s stories and goes on with the people after them on Home. */
+/**
+ * Opens on [username]'s stories and goes on with the people after them on Home, unless [alone] (from a
+ * profile). With [highlightId], plays that highlight instead.
+ */
 @Serializable
-data class StoriesRoute(val username: String)
+data class StoriesRoute(val username: String, val alone: Boolean = false, val highlightId: String = "")
 
 data class StoriesState(
     /** One person's stories, oldest first. Empty while loading. */
@@ -40,19 +45,28 @@ data class StoriesState(
     val replies: Int = 0,
     val replying: Boolean = false,
     val finished: Boolean = false,
+    /** Playing a highlight: its stories may be past their day, so there's no reacting or replying. */
+    val highlight: HighlightStories? = null,
+    /** Your highlights, for adding a story to one. `null` until asked for. */
+    val myHighlights: List<Highlight>? = null,
+    /** The title of the highlight a story was just added to. */
+    val addedTo: String? = null,
 ) {
     val story get() = stories.getOrNull(index)
 }
 
 @HiltViewModel
-class StoriesViewModel(username: String, private val repository: StoryRepository) : ViewModel() {
+class StoriesViewModel(private val route: StoriesRoute, private val repository: StoryRepository) : ViewModel() {
 
     @Inject constructor(handle: SavedStateHandle, repository: StoryRepository) :
-        this(handle.toRoute<StoriesRoute>().username, repository)
+        this(handle.toRoute<StoriesRoute>(), repository)
+
+    private val username = route.username
+    private val highlightId = route.highlightId.ifEmpty { null }
 
     /** As it was on opening: watching changes the order on Home. */
     private val people: List<String> = repository.people.value.map { it.user.username }
-        .let { if (username in it) it else listOf(username) }
+        .let { if (username in it && !route.alone && highlightId == null) it else listOf(username) }
     private var person = people.indexOf(username)
     private var loading: Job? = null
     private val seen = mutableSetOf<String>()
@@ -84,6 +98,7 @@ class StoriesViewModel(username: String, private val repository: StoryRepository
 
     /** Called once the photo or video is really on screen. */
     fun shown(story: Story) {
+        if (highlightId != null) return
         if (story.isOwn || story.isSeen || !seen.add(story.id)) return
         viewModelScope.launch {
             // Seen again, or not counted: both are harmless, so nobody hears about a failure.
@@ -136,6 +151,45 @@ class StoriesViewModel(username: String, private val repository: StoryRepository
         }
     }
 
+    /** Takes a story out of the highlight being watched. */
+    fun removeFromHighlight(story: Story) {
+        val highlight = _state.value.highlight ?: return
+        viewModelScope.launch {
+            when (val result = repository.removeFromHighlight(highlight.id, story.id)) {
+                is Outcome.Success -> {
+                    val left = _state.value.stories.filter { it.id != story.id }
+                    if (left.isEmpty()) {
+                        _state.update { it.copy(finished = true) }
+                    } else {
+                        _state.update { it.copy(stories = left, index = it.index.coerceAtMost(left.lastIndex)) }
+                    }
+                }
+                is Outcome.Failure -> _state.update { it.copy(actionError = result.error) }
+            }
+        }
+    }
+
+    /** Loads your highlights to choose from. */
+    fun loadMyHighlights() {
+        viewModelScope.launch {
+            when (val result = repository.highlights(username)) {
+                is Outcome.Success -> _state.update { it.copy(myHighlights = result.data) }
+                is Outcome.Failure -> _state.update { it.copy(actionError = result.error) }
+            }
+        }
+    }
+
+    fun addToHighlight(story: Story, highlight: Highlight) {
+        viewModelScope.launch {
+            when (val result = repository.addToHighlight(highlight.id, story.id)) {
+                is Outcome.Success -> _state.update { it.copy(addedTo = highlight.title) }
+                is Outcome.Failure -> _state.update { it.copy(actionError = result.error) }
+            }
+        }
+    }
+
+    fun addedShown() = _state.update { it.copy(addedTo = null) }
+
     fun viewers(story: Story): Flow<PagingData<StoryViewer>> = repository.viewers(story.id).cachedIn(viewModelScope)
 
     fun errorShown() = _state.update { it.copy(actionError = null) }
@@ -155,6 +209,19 @@ class StoriesViewModel(username: String, private val repository: StoryRepository
     private fun load(step: Int) {
         loading?.cancel()
         _state.value = StoriesState()
+        if (highlightId != null) {
+            loading = viewModelScope.launch {
+                when (val result = repository.highlight(highlightId)) {
+                    is Outcome.Success -> if (result.data.stories.isEmpty()) {
+                        _state.update { it.copy(finished = true) }
+                    } else {
+                        _state.value = StoriesState(stories = result.data.stories, highlight = result.data)
+                    }
+                    is Outcome.Failure -> _state.update { it.copy(loadError = result.error) }
+                }
+            }
+            return
+        }
         loading = viewModelScope.launch {
             when (val result = repository.stories(people[person])) {
                 is Outcome.Success -> if (result.data.isEmpty()) {

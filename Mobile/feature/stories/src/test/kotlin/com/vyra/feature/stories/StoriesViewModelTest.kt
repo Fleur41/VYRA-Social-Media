@@ -3,11 +3,16 @@ package com.vyra.feature.stories
 import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.Account
+import com.vyra.core.data.AccountRepository
+import com.vyra.core.data.Highlight
+import com.vyra.core.data.HighlightStories
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.Story
 import com.vyra.core.data.StoryDetails
 import com.vyra.core.data.StoryPerson
 import com.vyra.core.data.StoryRepository
+import com.vyra.core.data.StoryRing
 import com.vyra.core.data.StoryViewer
 import com.vyra.core.data.User
 import com.vyra.core.data.VideoStatus
@@ -60,7 +65,36 @@ private class FakeStories(names: List<String>) : StoryRepository {
     override suspend fun sharePhoto(jpeg: ByteArray, details: StoryDetails) = result
     override suspend fun shareVideo(video: LocalVideo, details: StoryDetails, onProgress: (Float) -> Unit) = result
     override fun clear() = Unit
+
+    val highlightCalls = mutableListOf<String>()
+    var highlight = HighlightStories("h1", "Trip", listOf(story("old1", own = true), story("old2", own = true)))
+    var archiveOn = false
+    override suspend fun ring(username: String) = Outcome.Success(StoryRing.NONE)
+    override val highlightChanges = MutableStateFlow(0)
+    override suspend fun highlights(username: String) = Outcome.Success(listOf(Highlight("h1", "Trip", null, 2)))
+    override suspend fun highlight(id: String) = if (offline) Outcome.Failure(AppError.Offline) else Outcome.Success(highlight)
+    override suspend fun createHighlight(title: String, storyIds: List<String>) =
+        Outcome.Success("new").also { highlightCalls += "create $title $storyIds" }
+    override suspend fun changeHighlight(id: String, title: String, storyIds: List<String>) =
+        result.also { highlightCalls += "change $id $title $storyIds" }
+    override suspend fun deleteHighlight(id: String) = result.also { highlightCalls += "delete $id" }
+    override suspend fun addToHighlight(id: String, storyId: String) = result.also { highlightCalls += "add $id $storyId" }
+    override suspend fun removeFromHighlight(id: String, storyId: String) = result.also { highlightCalls += "remove $id $storyId" }
+    override fun archive(): Flow<PagingData<Story>> = flowOf(PagingData.empty())
+    override suspend fun isArchiveOn() = Outcome.Success(archiveOn)
+    override suspend fun setArchive(on: Boolean) = result.also { if (it is Outcome.Success) archiveOn = on }
 }
+
+private fun account(name: String) = Account(name, name, "", true, "", null, false, "", "", "", false, 0, 0, 0)
+
+private class FakeAccounts : AccountRepository by stubAccounts() {
+    override val account = MutableStateFlow<Account?>(account("ben"))
+}
+
+private fun stubAccounts(): AccountRepository = java.lang.reflect.Proxy.newProxyInstance(
+    AccountRepository::class.java.classLoader,
+    arrayOf(AccountRepository::class.java),
+) { _, method, _ -> error(method.name) } as AccountRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoriesViewModelTest {
@@ -70,7 +104,7 @@ class StoriesViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun open(username: String) = StoriesViewModel(username, stories)
+    private fun open(username: String) = StoriesViewModel(StoriesRoute(username), stories)
     private val StoriesViewModel.current get() = state.value.story?.id
 
     @Test fun `starts at the first unseen story and goes on to the next person, past empty ones`() {
@@ -150,5 +184,65 @@ class StoriesViewModelTest {
         assertEquals(1, model.state.value.replies)
         assertEquals(listOf("id-1", "id-1"), stories.replies)
         assertEquals(story.id, model.current)
+    }
+
+    @Test fun `from a profile only that person's stories play`() {
+        val model = StoriesViewModel(StoriesRoute("ben", alone = true), stories)
+        model.next()
+        model.next()
+        assertTrue(model.state.value.finished)
+    }
+
+    @Test fun `a highlight plays from its start, isn't marked seen, and your own can lose a story`() {
+        val model = StoriesViewModel(StoriesRoute("ben", highlightId = "h1"), stories)
+        assertEquals("old1", model.current)
+        model.shown(model.state.value.story!!)
+        assertEquals(emptyList<String>(), stories.seen)
+        model.removeFromHighlight(model.state.value.story!!)
+        assertEquals("old2", model.current)
+        model.removeFromHighlight(model.state.value.story!!)
+        assertTrue(model.state.value.finished)
+        assertEquals(listOf("remove h1 old1", "remove h1 old2"), stories.highlightCalls)
+    }
+
+    @Test fun `adding a story to a highlight says where it went`() {
+        val model = open("ben")
+        model.loadMyHighlights()
+        val trip = model.state.value.myHighlights!!.single()
+        model.addToHighlight(model.state.value.story!!, trip)
+        assertEquals("Trip", model.state.value.addedTo)
+        assertEquals(listOf("add h1 b2"), stories.highlightCalls)
+    }
+
+    @Test fun `a new highlight starts with the chosen story and keeps the order stories are picked in`() {
+        val editor = HighlightEditorViewModel(HighlightEditorRoute(storyId = "b3"), stories, FakeAccounts())
+        assertEquals(listOf("b3"), editor.state.value.chosen)
+        assertEquals(listOf("b3", "b2", "b1"), editor.state.value.current.map { it.id })
+        editor.save()
+        assertEquals(emptyList<String>(), stories.highlightCalls)
+        editor.onTitle("Weekend")
+        editor.toggle(story("b1"))
+        editor.toggle(story("b3"))
+        editor.toggle(story("b3"))
+        editor.save()
+        assertEquals(listOf("create Weekend [b1, b3]"), stories.highlightCalls)
+        assertTrue(editor.state.value.done)
+    }
+
+    @Test fun `editing loads the highlight, and a failed save stays on screen`() {
+        val editor = HighlightEditorViewModel(HighlightEditorRoute(id = "h1"), stories, FakeAccounts())
+        assertEquals("Trip", editor.state.value.title)
+        assertEquals(listOf("old1", "old2"), editor.state.value.chosen)
+        stories.result = Outcome.Failure(AppError.Offline)
+        editor.save()
+        assertEquals(AppError.Offline, editor.state.value.error)
+        assertFalse(editor.state.value.done)
+        editor.setArchive(true)
+        assertEquals(false, editor.state.value.archiveOn)
+        stories.result = Outcome.Success(Unit)
+        editor.setArchive(true)
+        assertEquals(true, editor.state.value.archiveOn)
+        editor.delete()
+        assertTrue(editor.state.value.done)
     }
 }

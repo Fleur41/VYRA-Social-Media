@@ -70,6 +70,7 @@ import com.vyra.core.data.FollowStatus
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
 import com.vyra.core.data.Profile
+import com.vyra.core.data.User
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
@@ -89,6 +90,7 @@ fun OwnProfileScreen(
     onEdit: () -> Unit,
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
+    stories: ProfileStorySlots = ProfileStorySlots(),
     viewModel: OwnProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,6 +101,7 @@ fun OwnProfileScreen(
         onRefresh = viewModel::refresh,
         onPost = onPost,
         onPeople = onPeople,
+        stories = stories,
         navigationIcon = {},
         topActions = {
             state.profile?.let { profile ->
@@ -124,6 +127,7 @@ fun UserProfileScreen(
     onPeople: (PeopleList, String) -> Unit,
     onReport: (String) -> Unit,
     onMessage: (String) -> Unit,
+    stories: ProfileStorySlots = ProfileStorySlots(),
     viewModel: UserProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,6 +138,7 @@ fun UserProfileScreen(
         onRefresh = viewModel::refresh,
         onPost = onPost,
         onPeople = onPeople,
+        stories = stories,
         navigationIcon = { BackButton(onBack) },
         topActions = {
             // Not on your own profile, which search can also open.
@@ -169,6 +174,7 @@ private fun ProfileContent(
     onRefresh: () -> Unit,
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
+    stories: ProfileStorySlots,
     navigationIcon: @Composable () -> Unit,
     topActions: @Composable RowScope.() -> Unit = {},
     button: @Composable (Profile) -> Unit,
@@ -217,7 +223,7 @@ private fun ProfileContent(
                         // Offline, the cached profile stays on screen under the message.
                         state.error?.let { ErrorMessage(it.text()) }
                         when {
-                            profile != null -> Header(profile, onPeople, button)
+                            profile != null -> Header(profile, onPeople, stories, button)
                             state.error == null -> LoadingRow()
                         }
                     }
@@ -297,11 +303,18 @@ private fun Tile(post: Post, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Header(profile: Profile, onPeople: (PeopleList, String) -> Unit, button: @Composable (Profile) -> Unit) {
+private fun Header(
+    profile: Profile,
+    onPeople: (PeopleList, String) -> Unit,
+    stories: ProfileStorySlots,
+    button: @Composable (Profile) -> Unit,
+) {
     val uris = LocalUriHandler.current
     val user = profile.user
+    // Stories and highlights follow the same privacy as posts.
+    val canSee = profile.canViewContent && !profile.isBlocked
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Avatar(user.avatarUrl, user.name, 88.dp)
+        if (canSee) stories.avatar(user) else Avatar(user.avatarUrl, user.name, 88.dp)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Count(profile.postsCount, stringResource(R.string.posts), Modifier.weight(1f))
             // Who follows a private account is private too.
@@ -345,7 +358,14 @@ private fun Header(profile: Profile, onPeople: (PeopleList, String) -> Unit, but
         }
     }
     button(profile)
+    if (canSee) stories.highlights(user)
 }
+
+/** What `:feature:stories` adds to a profile: the photo with its story ring, and the highlights. */
+class ProfileStorySlots(
+    val avatar: @Composable (User) -> Unit = { Avatar(it.avatarUrl, it.name, 88.dp) },
+    val highlights: @Composable (User) -> Unit = {},
+)
 
 @Composable
 private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -> Unit, onBlock: (Boolean) -> Unit) {

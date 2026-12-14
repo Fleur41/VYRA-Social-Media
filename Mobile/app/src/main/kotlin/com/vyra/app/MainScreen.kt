@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -124,6 +125,7 @@ import com.vyra.feature.posts.PostRoute
 import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
 import com.vyra.feature.profile.OwnProfileScreen
+import com.vyra.feature.profile.ProfileStorySlots
 import com.vyra.feature.profile.PeopleRoute
 import com.vyra.feature.profile.PeopleScreen
 import com.vyra.feature.profile.UserProfileScreen
@@ -147,6 +149,10 @@ import com.vyra.feature.settings.ProblemsScreen
 import com.vyra.feature.settings.ReportProblemRoute
 import com.vyra.feature.settings.ReportProblemScreen
 import com.vyra.feature.settings.SettingsScreen
+import com.vyra.feature.stories.HighlightEditorRoute
+import com.vyra.feature.stories.HighlightEditorScreen
+import com.vyra.feature.stories.ProfileHighlights
+import com.vyra.feature.stories.ProfileStoryAvatar
 import com.vyra.feature.stories.StoriesRoute
 import com.vyra.feature.stories.StoriesScreen
 import com.vyra.feature.stories.StoryTray
@@ -190,6 +196,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     val showTabs = entry?.destination?.let { screen ->
         !screen.hasRoute<PostRoute>() && !screen.hasRoute<CreateRoute>() &&
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
+            !screen.hasRoute<HighlightEditorRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
             !screen.hasRoute<GroupInfoRoute>() && !screen.hasRoute<AddPeopleRoute>() &&
@@ -231,6 +238,24 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             else -> Modifier.padding(padding).consumeWindowInsets(padding)
         }
         val onNewStory = { nav.navigate(NewStoryRoute) { launchSingleTop = true } }
+        val onHighlightEditor = { route: HighlightEditorRoute -> nav.navigate(route) { launchSingleTop = true } }
+        // A profile's story ring and highlights; only your own profile tab can add or change highlights.
+        val storySlots = { isOwn: Boolean ->
+            ProfileStorySlots(
+                avatar = { user ->
+                    ProfileStoryAvatar(user, 88.dp) { nav.navigate(StoriesRoute(it, alone = true)) { launchSingleTop = true } }
+                },
+                highlights = { user ->
+                    ProfileHighlights(
+                        username = user.username,
+                        isOwn = isOwn,
+                        onOpen = { nav.navigate(StoriesRoute(user.username, highlightId = it.id)) { launchSingleTop = true } },
+                        onNew = { onHighlightEditor(HighlightEditorRoute()) },
+                        onEdit = { onHighlightEditor(HighlightEditorRoute(id = it.id)) },
+                    )
+                },
+            )
+        }
         val onNewReel = { nav.navigate(NewReelRoute) { launchSingleTop = true } }
         val context = LocalContext.current
         val onDestination = { destination: Destination ->
@@ -427,6 +452,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onEdit = { nav.navigate(EditProfileRoute) { launchSingleTop = true } },
                     onPost = onPost,
                     onPeople = onPeople,
+                    stories = storySlots(true),
                 )
             }
             composable<NotificationsRoute> { NotificationsScreen(onBack, onDestination) }
@@ -471,8 +497,10 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onClose = onBack,
                     onUser = onUser,
                     onReport = { onReport(ReportTarget.STORY, it.id, it.author.username) },
+                    onNewHighlight = { onHighlightEditor(HighlightEditorRoute(storyId = it)) },
                 )
             }
+            composable<HighlightEditorRoute> { HighlightEditorScreen(onClose = onBack) }
             composable<EditProfileRoute> { EditProfileScreen(onClose = onBack) }
             composable<PostRoute> {
                 PostScreen(
@@ -491,6 +519,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onPeople = onPeople,
                     onReport = { onReport(ReportTarget.USER, it, it) },
                     onMessage = { nav.navigate(ChatRoute(username = it)) { launchSingleTop = true } },
+                    stories = storySlots(false),
                 )
             }
             composable<ReportRoute> { ReportScreen(onBack) }

@@ -22,4 +22,27 @@
     <string name="send">Tuma</string>
     <string name="viewers">Watazamaji</string>
     <string name="no_viewers">Bado hakuna aliyeiona hadithi hii.</string>
+    <string name="add_to_highlight">Ongeza kwenye kivutio</string>
+    <string name="added_to_highlight">Imeongezwa kwenye %1$s</string>
+    <string name="remove_from_highlight">Ondoa kwenye kivutio</string>
+    <string name="new_highlight_short">Mpya</string>
+    <string name="new_highlight">Kivutio kipya</string>
+    <string name="edit_highlight">Hariri kivutio</string>
+    <string name="open_highlight">Kivutio: %1$s</string>
+    <string name="delete_highlight">Futa kivutio</string>
+    <string name="delete_highlight_question">Ungependa kufuta kivutio hiki?</string>
+    <string name="delete_highlight_body">Hadithi zake zilizopita siku yao zitafutwa pia, isipokuwa ziko kwenye kivutio kingine au hifadhi ya hadithi zako imewashwa.</string>
+    <string name="highlight_name">Jina la kivutio</string>
+    <plurals name="save_highlight">
+        <item quantity="one">Hifadhi na hadithi %1$d</item>
+        <item quantity="other">Hifadhi na hadithi %1$d</item>
+    </plurals>
+    <string name="stories_last_day">Za siku iliyopita</string>
+    <string name="no_current_stories">Huna hadithi za siku iliyopita.</string>
+    <string name="story_archive">Hifadhi</string>
+    <string name="archive_empty">Bado hakuna kitu kwenye hifadhi yako.</string>
+    <string name="keep_stories">Hifadhi hadithi zangu</string>
+    <string name="keep_stories_body">Huhifadhi hadithi zako baada ya siku yao, kwa ajili yako pekee, ili uweze kuziongeza kwenye vivutio baadaye. Kikiwa kimezimwa, zinafutwa isipokuwa ziko kwenye kivutio.</string>
+    <string name="story_photo_from">Hadithi ya picha, %1$s</string>
+    <string name="story_video_from">Hadithi ya video, %1$s</string>
 </resources>

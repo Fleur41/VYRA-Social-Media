@@ -3,6 +3,7 @@ package com.vyra.feature.stories
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,10 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
@@ -92,6 +95,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
+import com.vyra.core.data.Highlight
 import com.vyra.core.data.Story
 import com.vyra.core.data.StoryRepository
 import com.vyra.core.data.StoryViewer
@@ -123,6 +127,7 @@ fun StoriesScreen(
     onClose: () -> Unit,
     onUser: (String) -> Unit,
     onReport: (Story) -> Unit,
+    onNewHighlight: (String) -> Unit,
     viewModel: StoriesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,6 +139,13 @@ fun StoriesScreen(
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             val replied = stringResource(R.string.reply_sent)
             LaunchedEffect(state.replies) { if (state.replies > 0) snackbar.showSnackbar(replied) }
+            val added = state.addedTo?.let { stringResource(R.string.added_to_highlight, it) }
+            LaunchedEffect(added) {
+                if (added != null) {
+                    snackbar.showSnackbar(added)
+                    viewModel.addedShown()
+                }
+            }
             val message = state.actionError?.text()
             LaunchedEffect(message) {
                 if (message != null) {
@@ -146,7 +158,7 @@ fun StoriesScreen(
                 val error = state.loadError
                 when {
                     story != null -> key(story.id, state.restarts) {
-                        StoryPage(story, state, viewModel, onClose, onUser, onReport)
+                        StoryPage(story, state, viewModel, onClose, onUser, onReport, onNewHighlight)
                     }
                     error != null -> RetryRow(error, viewModel::retry, Modifier.align(Alignment.Center))
                     else -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -168,14 +180,17 @@ private fun StoryPage(
     onClose: () -> Unit,
     onUser: (String) -> Unit,
     onReport: (Story) -> Unit,
+    onNewHighlight: (String) -> Unit,
 ) {
     var held by remember { mutableStateOf(false) }
+    var choosingHighlight by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     var viewers by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var writing by remember { mutableStateOf(false) }
-    val paused = held || menu || confirming || viewers || writing || state.replying
+    val paused = held || menu || confirming || viewers || writing || state.replying || choosingHighlight
+    val inHighlight = state.highlight != null
 
     Box(Modifier.fillMaxSize().keepScreenOn()) {
         val onProgress = { value: Float -> progress = value }
@@ -205,11 +220,35 @@ private fun StoryPage(
                         Icon(Icons.Filled.MoreVert, stringResource(UiR.string.more_options))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (story.isOwn && !inHighlight) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.add_to_highlight)) },
+                                onClick = {
+                                    menu = false
+                                    choosingHighlight = true
+                                    viewModel.loadMyHighlights()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
-                            text = { Text(stringResource(if (story.isOwn) R.string.delete_story else UiR.string.report)) },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        when {
+                                            !story.isOwn -> UiR.string.report
+                                            inHighlight -> R.string.remove_from_highlight
+                                            else -> R.string.delete_story
+                                        },
+                                    ),
+                                )
+                            },
                             onClick = {
                                 menu = false
-                                if (story.isOwn) confirming = true else onReport(story)
+                                when {
+                                    !story.isOwn -> onReport(story)
+                                    inHighlight -> viewModel.removeFromHighlight(story)
+                                    else -> confirming = true
+                                }
                             },
                         )
                     }
@@ -231,6 +270,7 @@ private fun StoryPage(
                 Text(story.caption, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
             }
             when {
+                inHighlight -> Unit
                 story.isOwn -> TextButton(onClick = { viewers = true }) {
                     Icon(Icons.Outlined.Visibility, contentDescription = null, tint = Color.White)
                     Text(
@@ -241,8 +281,16 @@ private fun StoryPage(
                 }
                 story.allowReactions -> Reactions(story) { viewModel.react(story, it) }
             }
-            if (!story.isOwn && story.allowReplies) Reply(story, state, viewModel) { writing = it }
+            if (!story.isOwn && story.allowReplies && !inHighlight) Reply(story, state, viewModel) { writing = it }
         }
+    }
+    if (choosingHighlight) {
+        HighlightChooser(
+            highlights = state.myHighlights,
+            onChoose = { viewModel.addToHighlight(story, it) },
+            onNew = { onNewHighlight(story.id) },
+            onDismiss = { choosingHighlight = false },
+        )
     }
     if (viewers) {
         val list = remember(story.id) { viewModel.viewers(story) }
@@ -568,5 +616,62 @@ private fun Viewers(list: Flow<PagingData<StoryViewer>>, onUser: (String) -> Uni
             }
             pagingFooter(people)
         }
+    }
+}
+
+/** Your highlights, to add the story to one, or a new one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HighlightChooser(
+    highlights: List<Highlight>?,
+    onChoose: (Highlight) -> Unit,
+    onNew: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(min = 200.dp).navigationBarsPadding()) {
+            item(key = "title") {
+                Text(
+                    stringResource(R.string.add_to_highlight),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            item(key = "new") {
+                HighlightRow(null, stringResource(R.string.new_highlight)) {
+                    onDismiss()
+                    onNew()
+                }
+            }
+            if (highlights == null) {
+                item(key = "loading") { CircularProgressIndicator(Modifier.padding(16.dp)) }
+            } else {
+                items(highlights, key = { it.id }) { highlight ->
+                    HighlightRow(highlight, highlight.title) {
+                        onDismiss()
+                        onChoose(highlight)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HighlightRow(highlight: Highlight?, title: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        if (highlight == null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            ) { Icon(Icons.Filled.Add, contentDescription = null) }
+        } else {
+            Avatar(highlight.coverUrl, highlight.title, 48.dp)
+        }
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

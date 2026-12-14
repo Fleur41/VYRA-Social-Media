@@ -22,4 +22,27 @@
     <string name="send">Send</string>
     <string name="viewers">Viewers</string>
     <string name="no_viewers">Nobody has seen this story yet.</string>
+    <string name="add_to_highlight">Add to highlight</string>
+    <string name="added_to_highlight">Added to %1$s</string>
+    <string name="remove_from_highlight">Remove from highlight</string>
+    <string name="new_highlight_short">New</string>
+    <string name="new_highlight">New highlight</string>
+    <string name="edit_highlight">Edit highlight</string>
+    <string name="open_highlight">Highlight: %1$s</string>
+    <string name="delete_highlight">Delete highlight</string>
+    <string name="delete_highlight_question">Delete this highlight?</string>
+    <string name="delete_highlight_body">Its stories past their day are deleted too, unless they\'re in another highlight or your story archive is on.</string>
+    <string name="highlight_name">Highlight name</string>
+    <plurals name="save_highlight">
+        <item quantity="one">Save with %1$d story</item>
+        <item quantity="other">Save with %1$d stories</item>
+    </plurals>
+    <string name="stories_last_day">From the last day</string>
+    <string name="no_current_stories">You have no stories from the last day.</string>
+    <string name="story_archive">Archive</string>
+    <string name="archive_empty">Nothing in your archive yet.</string>
+    <string name="keep_stories">Keep my stories</string>
+    <string name="keep_stories_body">Keeps your stories after their day, only for you, so you can add them to highlights later. Off, they\'re deleted unless they\'re in a highlight.</string>
+    <string name="story_photo_from">Photo story, %1$s</string>
+    <string name="story_video_from">Video story, %1$s</string>
 </resources>

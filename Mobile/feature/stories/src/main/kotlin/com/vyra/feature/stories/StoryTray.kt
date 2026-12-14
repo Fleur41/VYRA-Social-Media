@@ -127,7 +127,7 @@ fun StoryTray(onOpen: (String) -> Unit, onCreate: () -> Unit, viewModel: StoryTr
     }
 }
 
-private val UnseenRing = Brush.linearGradient(listOf(Color(0xFFC03AF3), VyraColors.Violet, Color(0xFF2F8CFF)))
+internal val UnseenRing = Brush.linearGradient(listOf(Color(0xFFC03AF3), VyraColors.Violet, Color(0xFF2F8CFF)))
 
 @Composable
 private fun Circle(
