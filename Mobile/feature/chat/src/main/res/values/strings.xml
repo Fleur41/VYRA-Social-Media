@@ -42,7 +42,6 @@
     <string name="leave_group_body">You won\'t get its messages any more.</string>
     <string name="leave">Leave</string>
     <string name="write_message">Message</string>
-    <string name="add_photo_or_video">Add a photo or video</string>
     <string name="remove_attachment">Remove</string>
     <string name="ready_to_send_photo">Photo to send</string>
     <string name="ready_to_send_video">Video to send</string>
@@ -92,7 +91,6 @@
     <string name="remove_person">Remove %1$s</string>
     <string name="send_to">Send to</string>
     <string name="sent_to">Sent</string>
-    <string name="add_file">Add a file</string>
     <string name="open_file">open file</string>
     <string name="file_unreadable">This file can\'t be opened.</string>
     <string name="file_wrong_type">Only PDF, text, Word, Excel, PowerPoint and ZIP files can be sent.</string>
@@ -128,4 +126,13 @@
     <string name="remove">Remove</string>
     <string name="start_voice_call">Voice call</string>
     <string name="start_video_call">Video call</string>
+    <string name="chat_message_hint">Message…</string>
+    <string name="chat_take_photo">Take a photo</string>
+    <string name="chat_send_photo">Send a photo</string>
+    <string name="chat_send_video">Send a video</string>
+    <string name="chat_more">More</string>
+    <string name="chat_close_more">Close</string>
+    <string name="chat_menu_file">File</string>
+    <string name="chat_ask_auri">Ask AURI</string>
+    <string name="chat_camera_needed">VYRA needs the camera to take a photo. You can allow it in the phone\'s settings.</string>
 </resources>

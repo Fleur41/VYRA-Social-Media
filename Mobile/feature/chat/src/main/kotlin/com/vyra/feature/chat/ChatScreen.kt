@@ -1,5 +1,28 @@
 package com.vyra.feature.chat
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.DpOffset
+import com.vyra.core.designsystem.VyraColors
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +52,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Delete
@@ -43,7 +65,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -105,6 +126,7 @@ fun ChatScreen(
     onReport: (ChatMessage) -> Unit,
     onGroupInfo: (String) -> Unit,
     onCall: (chatId: String, video: Boolean) -> Unit,
+    onAuri: () -> Unit,
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val thread by viewModel.thread.collectAsStateWithLifecycle()
@@ -147,7 +169,7 @@ fun ChatScreen(
             when {
                 chat == null || isGone -> Unit
                 chat.status == ChatStatus.REQUEST -> RequestBar(chat, state.changing, viewModel)
-                else -> Composer(draft, viewModel, input, recorder, snackbar)
+                else -> Composer(draft, viewModel, input, recorder, snackbar, onAuri)
             }
         },
     ) { padding ->
@@ -484,6 +506,7 @@ private fun Composer(
     focus: FocusRequester,
     recorder: VoiceRecorder,
     snackbar: SnackbarHostState,
+    onAuri: () -> Unit,
 ) {
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
@@ -502,7 +525,8 @@ private fun Composer(
     }
     val record = { if (!recorder.start(viewModel.newRecording())) micRefused = true }
     val askMic = rememberLauncherForActivityResult(RequestPermission()) { granted -> if (granted) record() else micRefused = true }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val takePhoto = rememberCameraPhoto(snackbar) { viewModel.onPicked(it) }
+    Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.navigationBarsPadding().imePadding().padding(8.dp)) {
             draft.quoted?.let { quoted ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -534,38 +558,158 @@ private fun Composer(
                 return@Column
             }
             draft.file?.let { FileToSend(it, viewModel::removeFile) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo)) }) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_photo_or_video))
-                }
-                IconButton(onClick = { documents.launch(CHAT_FILE_TYPES.toTypedArray()) }) {
-                    Icon(Icons.Outlined.AttachFile, stringResource(R.string.add_file))
-                }
-                OutlinedTextField(
-                    value = draft.text,
-                    onValueChange = viewModel::onText,
-                    placeholder = { Text(stringResource(R.string.write_message)) },
-                    maxLines = 5,
-                    shape = MaterialTheme.shapes.large,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.weight(1f).focusRequester(focus),
-                )
-                if (draft.canSend) {
-                    IconButton(onClick = viewModel::send) {
-                        Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+            MessageBar(
+                text = draft.text,
+                canSend = draft.canSend,
+                focus = focus,
+                onText = viewModel::onText,
+                onSend = viewModel::send,
+                onCamera = takePhoto,
+                onPhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                onVideo = { picker.launch(PickVisualMediaRequest(PickVisualMedia.VideoOnly)) },
+                onVoice = {
+                    val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (allowed) record() else askMic.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                onFile = { documents.launch(CHAT_FILE_TYPES.toTypedArray()) },
+                onAuri = onAuri,
+            )
+        }
+    }
+}
+
+/**
+ * One rounded bar: the camera, the message, then a voice note, a photo, a video and more. While there's
+ * something to send, the buttons on the right make way for Send.
+ */
+@Composable
+private fun MessageBar(
+    text: String,
+    canSend: Boolean,
+    focus: FocusRequester,
+    onText: (String) -> Unit,
+    onSend: () -> Unit,
+    onCamera: () -> Unit,
+    onPhoto: () -> Unit,
+    onVideo: () -> Unit,
+    onVoice: () -> Unit,
+    onFile: () -> Unit,
+    onAuri: () -> Unit,
+) {
+    var more by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(colors.surfaceContainerHighest)
+            .padding(6.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(VyraColors.Action)
+                .clickable(onClickLabel = stringResource(R.string.chat_take_photo), role = Role.Button, onClick = onCamera),
+        ) {
+            Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(R.string.chat_take_photo), tint = Color.White)
+        }
+        BasicTextField(
+            value = text,
+            onValueChange = onText,
+            maxLines = 5,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (text.isEmpty()) {
+                        Text(stringResource(R.string.chat_message_hint), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                     }
-                } else {
-                    IconButton(
-                        onClick = {
-                            val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                                PackageManager.PERMISSION_GRANTED
-                            if (allowed) record() else askMic.launch(Manifest.permission.RECORD_AUDIO)
-                        },
-                    ) { Icon(Icons.Outlined.Mic, stringResource(R.string.record_voice)) }
+                    field()
+                }
+            },
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp).focusRequester(focus),
+        )
+        AnimatedContent(
+            targetState = canSend,
+            transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.8f)) },
+            label = "message bar actions",
+        ) { sending ->
+            if (sending) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(end = 2.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(VyraColors.Action)
+                        .clickable(onClickLabel = stringResource(R.string.send), role = Role.Button, onClick = onSend),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send), tint = Color.White)
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onVoice) { Icon(Icons.Outlined.Mic, stringResource(R.string.record_voice)) }
+                    IconButton(onClick = onPhoto) { Icon(Icons.Outlined.Image, stringResource(R.string.chat_send_photo)) }
+                    IconButton(onClick = onVideo) { Icon(Icons.Outlined.VideoLibrary, stringResource(R.string.chat_send_video)) }
+                    Box {
+                        // The plus turns into a cross while the menu is open.
+                        val turn by animateFloatAsState(if (more) 45f else 0f, label = "more turn")
+                        IconButton(onClick = { more = !more }) {
+                            Icon(
+                                Icons.Outlined.AddCircleOutline,
+                                stringResource(if (more) R.string.chat_close_more else R.string.chat_more),
+                                Modifier.rotate(turn),
+                            )
+                        }
+                        MoreMenu(
+                            open = more,
+                            onDismiss = { more = false },
+                            onFile = {
+                                more = false
+                                onFile()
+                            },
+                            onAuri = {
+                                more = false
+                                onAuri()
+                            },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** What else can go into a chat, above the plus. */
+@Composable
+private fun MoreMenu(open: Boolean, onDismiss: () -> Unit, onFile: () -> Unit, onAuri: () -> Unit) {
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        offset = DpOffset(0.dp, (-12).dp),
+    ) {
+        MoreItem(Icons.Outlined.AttachFile, stringResource(R.string.chat_menu_file), onFile)
+        MoreItem(Icons.Outlined.AutoAwesome, stringResource(R.string.chat_ask_auri), onAuri)
+    }
+}
+
+@Composable
+private fun MoreItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label, style = MaterialTheme.typography.titleMedium) },
+        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(28.dp)) },
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+        modifier = Modifier.widthIn(min = 200.dp),
+    )
 }
 
 /** While recording, and once it stopped by itself: throw it away or send it. */

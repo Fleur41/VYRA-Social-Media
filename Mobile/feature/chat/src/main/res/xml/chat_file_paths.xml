@@ -2,4 +2,6 @@
 <paths>
     <!-- Only downloaded chat files; never voice recordings or anything else in the cache. -->
     <cache-path name="chat_files" path="chat-files/" />
+    <!-- A photo the camera app is taking for a message, until it's sent. -->
+    <cache-path name="chat_camera" path="chat-camera/" />
 </paths>

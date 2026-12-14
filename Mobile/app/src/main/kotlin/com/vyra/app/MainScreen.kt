@@ -343,6 +343,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
                     onGroupInfo = { nav.navigate(GroupInfoRoute(it)) { launchSingleTop = true } },
                     onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
+                    onAuri = { nav.openTab(Tab.AURI) },
                 )
             }
             composable<CallRoute> { CallScreen(onBack = onBack) }

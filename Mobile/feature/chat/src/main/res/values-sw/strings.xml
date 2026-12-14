@@ -42,7 +42,6 @@
     <string name="leave_group_body">Hutapokea tena ujumbe wake.</string>
     <string name="leave">Ondoka</string>
     <string name="write_message">Ujumbe</string>
-    <string name="add_photo_or_video">Ongeza picha au video</string>
     <string name="remove_attachment">Ondoa</string>
     <string name="ready_to_send_photo">Picha ya kutuma</string>
     <string name="ready_to_send_video">Video ya kutuma</string>
@@ -92,7 +91,6 @@
     <string name="remove_person">Ondoa %1$s</string>
     <string name="send_to">Tuma kwa</string>
     <string name="sent_to">Imetumwa</string>
-    <string name="add_file">Ongeza faili</string>
     <string name="open_file">fungua faili</string>
     <string name="file_unreadable">Faili hii haiwezi kufunguliwa.</string>
     <string name="file_wrong_type">Faili za PDF, maandishi, Word, Excel, PowerPoint na ZIP pekee ndizo zinaweza kutumwa.</string>
@@ -128,4 +126,13 @@
     <string name="remove">Ondoa</string>
     <string name="start_voice_call">Simu ya sauti</string>
     <string name="start_video_call">Simu ya video</string>
+    <string name="chat_message_hint">Ujumbe…</string>
+    <string name="chat_take_photo">Piga picha</string>
+    <string name="chat_send_photo">Tuma picha</string>
+    <string name="chat_send_video">Tuma video</string>
+    <string name="chat_more">Zaidi</string>
+    <string name="chat_close_more">Funga</string>
+    <string name="chat_menu_file">Faili</string>
+    <string name="chat_ask_auri">Muulize AURI</string>
+    <string name="chat_camera_needed">VYRA inahitaji kamera ili kupiga picha. Unaweza kuiruhusu katika mipangilio ya simu.</string>
 </resources>
