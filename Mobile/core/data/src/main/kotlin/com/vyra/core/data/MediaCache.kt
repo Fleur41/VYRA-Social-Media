@@ -24,7 +24,9 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,7 +62,36 @@ class MediaCache @Inject constructor(
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { client })) }
         .build()
 
+    /**
+     * A file from a chat, downloaded so another app can open it. It stays only briefly: older ones go
+     * with the next download, and all of them when signing out. `null` if it couldn't be downloaded.
+     */
+    suspend fun chatFile(id: String, url: String, name: String): File? = withContext(Dispatchers.IO) {
+        val folder = File(context.cacheDir, CHAT_FILES)
+        val now = System.currentTimeMillis()
+        folder.listFiles()?.filter { now - it.lastModified() > KEEP_FILES_MS }?.forEach { it.deleteRecursively() }
+        // Its own folder, so the file keeps the name the sender gave it.
+        val file = File(File(folder, id.filter(Char::isLetterOrDigit).ifEmpty { "file" }), safeName(name))
+        try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                val body = response.body
+                if (!response.isSuccessful || body == null) return@withContext null
+                file.parentFile?.mkdirs()
+                file.outputStream().use { body.byteStream().copyTo(it) }
+            }
+            file.setLastModified(now)
+            file
+        } catch (_: IOException) {
+            file.delete()
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     suspend fun clear() = withContext(Dispatchers.IO) {
+        File(context.cacheDir, CHAT_FILES).deleteRecursively()
+        File(context.cacheDir, ContentDocumentReader.RECORDINGS).deleteRecursively()
         videos.keys.toList().forEach(videos::removeResource)
         SingletonImageLoader.get(context).run {
             memoryCache?.clear()
@@ -80,6 +111,17 @@ class MediaCache @Inject constructor(
         fun isPrivateMedia(url: String) = "/messages/attachments/" in url
 
         private const val MAX_VIDEO_BYTES = 200L * 1024 * 1024
+        private const val CHAT_FILES = "chat-files"
+        private const val KEEP_FILES_MS = 60 * 60 * 1000L
+
+        /** Names come from other people's phones. */
+        internal fun safeName(name: String): String {
+            val cleaned = name.substringAfterLast('/').substringAfterLast('\\')
+                .replace(Regex("[^\\p{L}\\p{N}._ -]"), "_")
+                .trim('.', ' ')
+                .take(120)
+            return cleaned.ifEmpty { "file" }
+        }
 
         /** For composables, which can't have it injected. */
         fun of(context: Context): MediaCache =

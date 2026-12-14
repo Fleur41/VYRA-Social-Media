@@ -9,6 +9,7 @@ import androidx.paging.cachedIn
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.AccountRepository
+import com.vyra.core.data.AttachmentKind
 import com.vyra.core.data.Chat
 import com.vyra.core.data.ChatBox
 import com.vyra.core.data.ChatFile
@@ -17,6 +18,8 @@ import com.vyra.core.data.ChatMessage
 import com.vyra.core.data.ChatRepository
 import com.vyra.core.data.ChatStatus
 import com.vyra.core.data.ChatThread
+import com.vyra.core.data.DocumentReader
+import com.vyra.core.data.FileProblem
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.User
@@ -44,6 +47,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 
@@ -53,6 +57,12 @@ data class ChatRoute(val id: String = "", val username: String = "")
 
 @Serializable
 data class SendPostRoute(val postId: String)
+
+@Serializable
+data class GroupInfoRoute(val id: String)
+
+@Serializable
+data class AddPeopleRoute(val id: String)
 
 data class ChatListState(val refreshing: Boolean = false, val error: AppError? = null)
 
@@ -95,6 +105,8 @@ data class ChatScreenState(
     /** Accepting, leaving or blocking. */
     val changing: Boolean = false,
     val closed: Boolean = false,
+    /** Why the chosen file can't be sent. */
+    val fileProblem: FileProblem? = null,
 )
 
 @HiltViewModel
@@ -103,6 +115,7 @@ class ChatViewModel(
     private val chats: ChatRepository,
     private val people: PeopleRepository,
     private val videos: VideoReader,
+    private val documents: DocumentReader,
 ) : ViewModel() {
 
     @Inject constructor(
@@ -110,7 +123,8 @@ class ChatViewModel(
         chats: ChatRepository,
         people: PeopleRepository,
         videos: VideoReader,
-    ) : this(handle.toRoute<ChatRoute>(), chats, people, videos)
+        documents: DocumentReader,
+    ) : this(handle.toRoute<ChatRoute>(), chats, people, videos, documents)
 
     private val id = MutableStateFlow(route.id.ifEmpty { null })
 
@@ -176,7 +190,38 @@ class ChatViewModel(
         lastTyping = 0
     }
 
-    fun onPicked(uri: String) = _draft.update { it.copy(file = ChatFile(uri, videos.isVideo(uri))) }
+    fun onPicked(uri: String) = _draft.update {
+        it.copy(file = ChatFile(uri, if (videos.isVideo(uri)) AttachmentKind.VIDEO else AttachmentKind.PHOTO))
+    }
+
+    /** A document: checked at once, so the person needn't wait for the upload to hear it's too big. */
+    fun onPickedFile(uri: String) {
+        viewModelScope.launch {
+            val document = documents.read(uri)
+            val problem = document?.problem(isVoice = false) ?: FileProblem.UNREADABLE.takeIf { document == null }
+            if (problem != null) {
+                _state.update { it.copy(fileProblem = problem) }
+            } else if (document != null) {
+                _draft.update { it.copy(file = ChatFile(uri, AttachmentKind.FILE, name = document.name)) }
+            }
+        }
+    }
+
+    fun fileProblemShown() = _state.update { it.copy(fileProblem = null) }
+
+    /** Where to record a voice note. */
+    fun newRecording(): File = documents.newRecording()
+
+    /** Sent on its own, answering the message being replied to, if any. */
+    fun sendVoice(file: File, seconds: Double) {
+        val chat = id.value ?: run {
+            file.delete()
+            return
+        }
+        val quoted = _draft.value.quoted
+        chats.send(chat, "", quoted, ChatFile(file.toURI().toString(), AttachmentKind.VOICE, seconds = seconds))
+        _draft.update { it.copy(quoted = null) }
+    }
 
     fun removeFile() = _draft.update { it.copy(file = null) }
 
@@ -251,7 +296,7 @@ class ChatViewModel(
 
 /** People matching what's typed, or those you follow before that. */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-private fun StateFlow<String>.people(people: PeopleRepository, accounts: AccountRepository): Flow<PagingData<User>> =
+internal fun StateFlow<String>.people(people: PeopleRepository, accounts: AccountRepository): Flow<PagingData<User>> =
     map { it.trim() }
         .debounce { if (it.isEmpty()) 0L else 350L }
         .distinctUntilChanged()
@@ -401,4 +446,4 @@ class SendPostViewModel(
     }
 }
 
-private const val MAX_QUERY = 50
+internal const val MAX_QUERY = 50

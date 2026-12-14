@@ -6,13 +6,18 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Chat
+import com.vyra.core.data.AttachmentKind
 import com.vyra.core.data.ChatBox
+import com.vyra.core.data.ChatMember
+import com.vyra.core.data.FileProblem
 import com.vyra.core.data.ChatFile
 import com.vyra.core.data.ChatList
 import com.vyra.core.data.ChatMessage
 import com.vyra.core.data.ChatRepository
 import com.vyra.core.data.ChatStatus
 import com.vyra.core.data.ChatThread
+import com.vyra.core.data.DocumentReader
+import com.vyra.core.data.LocalDocument
 import com.vyra.core.data.MessageKind
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.User
@@ -69,8 +74,11 @@ private class FakeChats : ChatRepository {
     override suspend fun loadOlder(chatId: String) = result
     override suspend fun start(username: String) = started.also { calls += "start $username" }
     override suspend fun createGroup(title: String, usernames: List<String>) = started.also { calls += "group $title $usernames" }
+    override suspend fun rename(chatId: String, title: String) = result.also { calls += "rename $title" }
+    override suspend fun addPeople(chatId: String, usernames: List<String>) = result.also { calls += "add $usernames" }
+    override suspend fun removePerson(chatId: String, username: String) = result.also { calls += "remove $username" }
     override fun send(chatId: String, text: String, quoted: ChatMessage?, file: ChatFile?) {
-        calls += "send $text ${quoted?.id} ${file?.isVideo}"
+        calls += "send $text ${quoted?.id} ${file?.kind}"
     }
     override fun retry(message: ChatMessage) = Unit
     override fun discard(message: ChatMessage) = Unit
@@ -109,11 +117,21 @@ class ChatViewModelTest {
         override suspend fun read(uri: String) = null
     }
 
+    private val documents = object : DocumentReader {
+        override suspend fun read(uri: String, mimeType: String?) = when (uri) {
+            "broken" -> null
+            "big.pdf" -> LocalDocument("big.pdf", "application/pdf", 26L * 1024 * 1024) { ByteArray(0).inputStream() }
+            else -> LocalDocument("Plan.pdf", "application/pdf", 10) { ByteArray(0).inputStream() }
+        }
+        override fun newRecording() = java.io.File("voice.m4a")
+        override fun forget(uri: String) = Unit
+    }
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.open(route: ChatRoute = ChatRoute(id = "c1")) = ChatViewModel(route, chats, people, videos).also {
+    private fun TestScope.open(route: ChatRoute = ChatRoute(id = "c1")) = ChatViewModel(route, chats, people, videos, documents).also {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.thread.collect { } }
     }
 
@@ -139,7 +157,57 @@ class ChatViewModelTest {
         model.send()
         assertEquals(ChatDraft(), model.draft.value)
         // Typing is told once, not with every letter.
-        assertEquals(listOf("open c1", "typing true", "send Hello you m1 true", "typing false"), chats.calls)
+        assertEquals(listOf("open c1", "typing true", "send Hello you m1 VIDEO", "typing false"), chats.calls)
+    }
+
+    @Test fun `a document that's too big or unreadable is refused at once`() = runTest {
+        val model = open()
+        model.onPickedFile("big.pdf")
+        assertEquals(FileProblem.TOO_LARGE, model.state.value.fileProblem)
+        assertNull(model.draft.value.file)
+        model.fileProblemShown()
+        model.onPickedFile("broken")
+        assertEquals(FileProblem.UNREADABLE, model.state.value.fileProblem)
+        model.onPickedFile("content://docs/1")
+        assertEquals(ChatFile("content://docs/1", AttachmentKind.FILE, name = "Plan.pdf"), model.draft.value.file)
+    }
+
+    @Test fun `a voice note goes on its own, answering the quoted message`() = runTest {
+        val model = open()
+        model.onText("draft stays")
+        model.quote(message())
+        model.sendVoice(java.io.File("/cache/voice/v.m4a"), 3.0)
+        assertEquals("send  m1 VOICE", chats.calls.last { it.startsWith("send") })
+        assertEquals("draft stays", model.draft.value.text)
+        assertNull(model.draft.value.quoted)
+    }
+
+    @Test fun `group admins rename, remove and leave, and an error is shown`() = runTest {
+        val model = GroupInfoViewModel("c1", chats, accounts)
+        model.rename("  ")
+        model.rename("Trip")
+        chats.result = offline
+        model.remove(user("ben"))
+        assertEquals(AppError.Offline, model.state.value.error)
+        assertFalse(model.state.value.changing)
+        chats.result = ok
+        model.leave()
+        assertTrue(model.state.value.left)
+        assertEquals(listOf("open c1", "rename Trip", "remove ben", "leave"), chats.calls)
+    }
+
+    @Test fun `adding people stops at the group's limit`() = runTest {
+        val members = (1..61).map { ChatMember(user("u$it"), null) }
+        chats.current.value = ChatThread(chat(ChatStatus.ACTIVE).copy(isGroup = true, others = members), isLoaded = true)
+        val model = AddPeopleViewModel("c1", chats, people, accounts)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.thread.collect { } }
+        model.toggle(user("a"))
+        model.toggle(user("b"))
+        model.toggle(user("c"))
+        assertEquals(listOf("a", "b"), model.state.value.chosen.map { it.username })
+        model.add()
+        assertTrue(model.state.value.done)
+        assertEquals("add [a, b]", chats.calls.last())
     }
 
     @Test fun `the same reaction again takes it back`() = runTest {

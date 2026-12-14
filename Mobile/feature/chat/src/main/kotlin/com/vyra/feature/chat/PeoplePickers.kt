@@ -192,7 +192,7 @@ private fun SendButton(delivery: Delivery?, onClick: () -> Unit) {
     }
 }
 
-private fun LazyListScope.peopleRows(
+internal fun LazyListScope.peopleRows(
     people: LazyPagingItems<User>,
     query: String,
     myId: String?,

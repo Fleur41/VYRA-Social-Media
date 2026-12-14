@@ -3,7 +3,13 @@ package com.vyra.core.data
 import com.vyra.core.common.AppError
 import java.time.Instant
 
-data class ChatMember(val user: User, /** `null` if never, or when one of you turned read receipts off. */ val lastRead: Instant?)
+data class ChatMember(
+    val user: User,
+    /** `null` if never, or when one of you turned read receipts off. */
+    val lastRead: Instant?,
+    /** Can rename a group and add or remove people. */
+    val isAdmin: Boolean = false,
+)
 
 enum class ChatStatus {
     ACTIVE,
@@ -23,6 +29,8 @@ data class Chat(
     val unread: Int,
     val lastMessage: ChatMessage?,
     val lastActivity: Instant,
+    /** You can rename the group and add or remove people. */
+    val amAdmin: Boolean = false,
 ) {
     /** The other person in a chat of two, unless their account is gone. */
     val person get() = if (isGroup) null else others.firstOrNull()?.user
@@ -37,6 +45,13 @@ data class ChatAttachment(
     val name: String,
     val aspectRatio: Float,
     val videoStatus: VideoStatus,
+    /** The server's id; empty while it's being sent. */
+    val id: String = "",
+    val mimeType: String = "",
+    /** In bytes; 0 if unknown. */
+    val size: Long = 0,
+    /** How long a voice note is. */
+    val seconds: Double? = null,
 )
 
 data class SharedPost(val id: String, val author: User, val caption: String, val imageUrl: String?)
@@ -89,6 +104,7 @@ sealed interface SendFailure {
     data class Refused(val error: AppError) : SendFailure
     data object UnreadablePhoto : SendFailure
     data class BadVideo(val problem: VideoProblem) : SendFailure
+    data class BadFile(val problem: FileProblem) : SendFailure
 }
 
 /** Chats, newest first. */

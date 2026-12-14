@@ -68,7 +68,11 @@ import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.push.OpenedNotification
 import com.vyra.feature.auri.AuriScreen
 import com.vyra.feature.chat.ChatRequestsScreen
+import com.vyra.feature.chat.AddPeopleRoute
+import com.vyra.feature.chat.AddPeopleScreen
 import com.vyra.feature.chat.ChatRoute
+import com.vyra.feature.chat.GroupInfoRoute
+import com.vyra.feature.chat.GroupInfoScreen
 import com.vyra.feature.chat.ChatScreen
 import com.vyra.feature.chat.ChatsScreen
 import com.vyra.feature.chat.NewChatScreen
@@ -188,6 +192,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
+            !screen.hasRoute<GroupInfoRoute>() && !screen.hasRoute<AddPeopleRoute>() &&
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
@@ -279,8 +284,19 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onUser = onUser,
                     onPost = onPost,
                     onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
+                    onGroupInfo = { nav.navigate(GroupInfoRoute(it)) { launchSingleTop = true } },
                 )
             }
+            composable<GroupInfoRoute> {
+                GroupInfoScreen(
+                    onBack = onBack,
+                    onUser = onUser,
+                    onAddPeople = { nav.navigate(AddPeopleRoute(it)) { launchSingleTop = true } },
+                    // The chat is gone too: back to the list.
+                    onLeft = { nav.popBackStack<ChatRoute>(inclusive = true) },
+                )
+            }
+            composable<AddPeopleRoute> { AddPeopleScreen(onBack) }
             composable<NewChatRoute> {
                 NewChatScreen(
                     onBack = onBack,

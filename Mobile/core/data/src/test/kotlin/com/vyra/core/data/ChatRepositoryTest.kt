@@ -14,12 +14,14 @@ import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.LiveEvent
 import com.vyra.core.network.ConnectionLost
 import com.vyra.core.network.ConversationDto
+import com.vyra.core.network.GroupNameDto
 import com.vyra.core.network.MemberDto
 import com.vyra.core.network.MessageDto
 import com.vyra.core.network.NetworkMonitor
 import com.vyra.core.network.MessageReactionDto
 import com.vyra.core.network.NewChatDto
 import com.vyra.core.network.NewGroupDto
+import com.vyra.core.network.NewMembersDto
 import com.vyra.core.network.NewMessageDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.ReactionDto
@@ -68,12 +70,21 @@ private fun chat(id: String, minute: Int, unread: Int = 0, last: MessageDto? = n
     "active", false, unread, last, time(minute), time(0),
 )
 
+private fun group(id: String, title: String, added: List<String> = emptyList()) = ConversationDto(
+    id, "group", title,
+    listOf(MemberDto(me, "active", null, "admin"), MemberDto(ben, "active", null, "admin")) +
+        added.map { MemberDto(UserDto(it, it, it, null, false), "active", null) },
+    "active", false, 0, null, time(5), time(0), myRole = "admin",
+)
+
 private class FakeChatApi : ChatApi {
     var inbox: suspend () -> PageDto<ConversationDto> = { PageDto(null, listOf(chat("c1", 1), chat("c2", 0))) }
     var messages: suspend (String) -> PageDto<MessageDto> = { PageDto(null, emptyList()) }
     var onSend: suspend (NewMessageDto) -> Unit = {}
     val sent = mutableListOf<NewMessageDto>()
     var uploads = 0
+    val uploaded = mutableListOf<RequestBody>()
+    val removed = mutableListOf<String>()
     var refreshes = 0
 
     override suspend fun conversations(path: String) = if ("requests" in path) {
@@ -85,6 +96,11 @@ private class FakeChatApi : ChatApi {
     override suspend fun conversation(id: String) = inbox().results.firstOrNull { it.id == id } ?: chat(id, 1)
     override suspend fun start(body: NewChatDto) = chat("c1", 1)
     override suspend fun createGroup(body: NewGroupDto) = chat("g", 1)
+    override suspend fun rename(id: String, body: GroupNameDto) = group(id, body.title)
+    override suspend fun addMembers(id: String, body: NewMembersDto) = group(id, "Team", body.usernames)
+    override suspend fun removeMember(id: String, username: String) {
+        removed += username
+    }
     override suspend fun messages(path: String) = messages.invoke(path)
     override suspend fun send(id: String, body: NewMessageDto): MessageDto {
         sent += body
@@ -93,6 +109,7 @@ private class FakeChatApi : ChatApi {
     }
     override suspend fun upload(body: RequestBody): AttachmentDto {
         uploads++
+        uploaded += body
         return AttachmentDto("a$uploads", "image", "/api/v1/messages/attachments/a/", "", 10, 20, "ready")
     }
     override suspend fun markRead(id: String) = Unit
@@ -139,13 +156,28 @@ private object Videos : VideoReader {
     override suspend fun read(uri: String): LocalVideo? = null
 }
 
+private class Documents : DocumentReader {
+    val forgotten = mutableListOf<String>()
+    override suspend fun read(uri: String, mimeType: String?) = when (uri) {
+        "broken" -> null
+        "huge.pdf" -> LocalDocument("huge.pdf", "application/pdf", 30L * 1024 * 1024) { ByteArray(0).inputStream() }
+        "app.apk" -> LocalDocument("app.apk", "application/vnd.android.package-archive", 10) { ByteArray(0).inputStream() }
+        else -> LocalDocument(uri.substringAfterLast('/'), mimeType ?: "application/pdf", 3) { ByteArray(3).inputStream() }
+    }
+    override fun newRecording() = java.io.File("voice.m4a")
+    override fun forget(uri: String) {
+        forgotten += uri
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatRepositoryTest {
     private val api = FakeChatApi()
     private val socket = FakeSocket()
+    private val documents = Documents()
 
     private fun TestScope.repository() = DefaultChatRepository(
-        api, socket, ApiCaller(Moshi.Builder().build()), Me, Photos, Videos, FakeTray(),
+        api, socket, ApiCaller(Moshi.Builder().build()), Me, Photos, Videos, documents, FakeTray(),
         AppConfig("https://vyra.test/", "1", "", false),
         CoroutineScope(backgroundScope.coroutineContext + SupervisorJob()),
         Online,
@@ -201,7 +233,7 @@ class ChatRepositoryTest {
         val chats = repository()
         chats.open("c1")
         api.onSend = { throw IOException() }
-        chats.send("c1", "", file = ChatFile("photo", isVideo = false))
+        chats.send("c1", "", file = ChatFile("photo", AttachmentKind.PHOTO))
         runCurrent()
         val failed = chats.thread("c1").first().messages.single()
         assertEquals(SendFailure.Refused(AppError.Offline), failed.failure)
@@ -216,13 +248,65 @@ class ChatRepositoryTest {
     @Test fun `a photo that can't be read is never sent and can be removed`() = runTest {
         val chats = repository()
         chats.open("c1")
-        chats.send("c1", "", file = ChatFile("broken", isVideo = false))
+        chats.send("c1", "", file = ChatFile("broken", AttachmentKind.PHOTO))
         runCurrent()
         val failed = chats.thread("c1").first().messages.single()
         assertEquals(SendFailure.UnreadablePhoto, failed.failure)
         chats.discard(failed)
         assertEquals(emptyList<String>(), chats.texts())
         assertEquals(0, api.sent.size)
+    }
+
+    @Test fun `a voice note is uploaded as one, and the recording is deleted once the server has it`() = runTest {
+        val chats = repository()
+        chats.open("c1")
+        chats.send("c1", "", file = ChatFile("file:///cache/voice/v.m4a", AttachmentKind.VOICE, seconds = 4.2))
+        runCurrent()
+        assertTrue(chats.thread("c1").first().messages.single().isSent)
+        val form = okio.Buffer().also { api.uploaded.single().writeTo(it) }.readUtf8()
+        assertTrue("name=\"kind\"" in form && "voice" in form)
+        assertTrue("name=\"duration_seconds\"" in form && "4.2" in form)
+        assertTrue("audio/mp4" in form)
+        assertEquals(listOf("file:///cache/voice/v.m4a"), documents.forgotten)
+    }
+
+    @Test fun `files the server would refuse are stopped before uploading`() = runTest {
+        val chats = repository()
+        chats.open("c1")
+        chats.send("c1", "", file = ChatFile("huge.pdf", AttachmentKind.FILE, name = "huge.pdf"))
+        chats.send("c1", "", file = ChatFile("app.apk", AttachmentKind.FILE, name = "app.apk"))
+        runCurrent()
+        val failures = chats.thread("c1").first().messages.map { it.failure }
+        assertEquals(
+            setOf(SendFailure.BadFile(FileProblem.TOO_LARGE), SendFailure.BadFile(FileProblem.FORMAT)),
+            failures.toSet(),
+        )
+        assertEquals(0, api.uploads)
+    }
+
+    @Test fun `a document keeps its name`() = runTest {
+        val chats = repository()
+        chats.open("c1")
+        chats.send("c1", "", file = ChatFile("content://docs/Plan.pdf", AttachmentKind.FILE, name = "Plan.pdf"))
+        runCurrent()
+        val form = okio.Buffer().also { api.uploaded.single().writeTo(it) }.readUtf8()
+        assertTrue("filename=\"Plan.pdf\"" in form)
+    }
+
+    @Test fun `admins rename groups and add and remove people`() = runTest {
+        val chats = repository()
+        api.inbox = { PageDto(null, listOf(group("g", "Old"))) }
+        chats.refresh(ChatBox.INBOX)
+        chats.open("g")
+        assertTrue(chats.thread("g").first().chat!!.amAdmin)
+        assertEquals(Outcome.Success(Unit), chats.rename("g", "  New  "))
+        assertEquals("New", chats.inbox().single().title)
+        assertEquals("New", chats.thread("g").first().chat?.title)
+        chats.addPeople("g", listOf("cleo"))
+        assertEquals(listOf("ben", "cleo"), chats.thread("g").first().chat?.others?.map { it.user.username })
+        assertEquals(listOf(true, false), chats.thread("g").first().chat?.others?.map { it.isAdmin })
+        chats.removePerson("g", "cleo")
+        assertEquals(listOf("cleo"), api.removed)
     }
 
     @Test fun `new messages count as unread once and move their chat up`() = runTest {

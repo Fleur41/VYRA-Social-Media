@@ -92,4 +92,38 @@
     <string name="remove_person">Ondoa %1$s</string>
     <string name="send_to">Tuma kwa</string>
     <string name="sent_to">Imetumwa</string>
+    <string name="add_file">Ongeza faili</string>
+    <string name="open_file">fungua faili</string>
+    <string name="file_unreadable">Faili hii haiwezi kufunguliwa.</string>
+    <string name="file_wrong_type">Faili za PDF, maandishi, Word, Excel, PowerPoint na ZIP pekee ndizo zinaweza kutumwa.</string>
+    <string name="file_too_large">Faili isizidi MB %1$d.</string>
+    <string name="file_download_failed">Faili haikuweza kupakuliwa. Angalia muunganisho wako ujaribu tena.</string>
+    <string name="file_no_app">Hakuna programu kwenye simu hii inayofungua aina hii ya faili.</string>
+    <string name="record_voice">Rekodi ujumbe wa sauti</string>
+    <string name="voice_recording">Inarekodi %1$s</string>
+    <string name="voice_ready">Ujumbe wa sauti, %1$s</string>
+    <string name="voice_send">Tuma ujumbe wa sauti</string>
+    <string name="voice_discard">Futa ujumbe wa sauti</string>
+    <string name="voice_too_short">Ni mfupi mno kutumwa. Gusa kipaza sauti uzungumze kwa angalau sekunde moja.</string>
+    <string name="voice_needs_microphone">VYRA inahitaji kipaza sauti ili kurekodi ujumbe wa sauti. Unaweza kuruhusu kwenye mipangilio ya simu.</string>
+    <string name="voice_play">Cheza ujumbe wa sauti</string>
+    <string name="voice_pause">Sitisha ujumbe wa sauti</string>
+    <string name="voice_failed">Imeshindwa kucheza</string>
+    <string name="group_info">Maelezo ya kikundi</string>
+    <string name="group_admin">Msimamizi</string>
+    <string name="rename_group">Badilisha jina la kikundi</string>
+    <string name="save">Hifadhi</string>
+    <string name="add_people">Ongeza watu</string>
+    <plurals name="add_count">
+        <item quantity="one">Ongeza mtu %1$d</item>
+        <item quantity="other">Ongeza watu %1$d</item>
+    </plurals>
+    <plurals name="group_full">
+        <item quantity="one">Kikundi kinaweza kuwa na mtu %1$d tu.</item>
+        <item quantity="other">Kikundi kinaweza kuwa na watu wasiozidi %1$d.</item>
+    </plurals>
+    <string name="remove_from_group">Mwondoe %1$s kwenye kikundi</string>
+    <string name="remove_question">Ungependa kumwondoa %1$s?</string>
+    <string name="remove_member_body">Hatapokea tena ujumbe wa kikundi. Kila mtu kwenye kikundi ataona kuwa umemwondoa.</string>
+    <string name="remove">Ondoa</string>
 </resources>

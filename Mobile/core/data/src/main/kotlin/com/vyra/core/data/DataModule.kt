@@ -45,4 +45,6 @@ internal interface DataModule {
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader
+
+    @Binds fun documents(reader: ContentDocumentReader): DocumentReader
 }

@@ -11,15 +11,19 @@ import com.vyra.core.network.ChatEvent
 import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.ConnectionLost
 import com.vyra.core.network.ConversationDto
+import com.vyra.core.network.GroupNameDto
 import com.vyra.core.network.MessageDto
 import com.vyra.core.network.NetworkMonitor
 import com.vyra.core.network.NewChatDto
+import com.vyra.core.network.NewMembersDto
 import com.vyra.core.network.NewGroupDto
 import com.vyra.core.network.NewMessageDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.ReactionDto
+import com.vyra.core.network.fileAttachment
 import com.vyra.core.network.photoAttachment
 import com.vyra.core.network.videoAttachment
+import com.vyra.core.network.voiceAttachment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -48,8 +52,17 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A photo or video on this phone, to send. */
-data class ChatFile(val uri: String, val isVideo: Boolean)
+/** Something on this phone to send: a photo or video, a document, or a voice recording. */
+data class ChatFile(
+    val uri: String,
+    val kind: AttachmentKind,
+    /** What a document is called. */
+    val name: String = "",
+    /** How long a voice recording is. */
+    val seconds: Double? = null,
+) {
+    val isVideo get() = kind == AttachmentKind.VIDEO
+}
 
 /**
  * Messages are private, so they stay in memory and never go to the phone's storage. While the app is
@@ -79,6 +92,11 @@ interface ChatRepository {
     /** The chat with someone. They only hear of it once there's a message. */
     suspend fun start(username: String): Outcome<String>
     suspend fun createGroup(title: String, usernames: List<String>): Outcome<String>
+
+    /** These three are for group admins; everyone in the group sees a note about it. */
+    suspend fun rename(chatId: String, title: String): Outcome<Unit>
+    suspend fun addPeople(chatId: String, usernames: List<String>): Outcome<Unit>
+    suspend fun removePerson(chatId: String, username: String): Outcome<Unit>
 
     /** Shows the message at once, and sends it even when the person leaves the screen. */
     fun send(chatId: String, text: String, quoted: ChatMessage? = null, file: ChatFile? = null)
@@ -114,6 +132,8 @@ interface ChatRepository {
         /** What the server accepts. */
         val REACTIONS = listOf("❤️", "😂", "😮", "😢", "🔥", "👍", "🙏", "😍")
         const val MAX_VIDEO_SECONDS = 600
+        const val MAX_VOICE_SECONDS = 300
+        const val MAX_GROUP = 64
         const val MAX_TEXT = 4000
         const val MAX_TITLE = 80
         val UNSEND_WINDOW: Duration = Duration.ofMinutes(15)
@@ -128,6 +148,7 @@ internal class DefaultChatRepository @Inject constructor(
     private val accounts: AccountDao,
     private val photos: PhotoEncoder,
     private val videos: VideoReader,
+    private val documents: DocumentReader,
     private val tray: NotificationTray,
     config: AppConfig,
     @AppScope appScope: CoroutineScope,
@@ -361,6 +382,32 @@ internal class DefaultChatRepository @Inject constructor(
         newChat { api.createGroup(NewGroupDto(title.trim(), usernames)) }
             .also { if (it is Outcome.Success) refresh(ChatBox.INBOX) }
 
+    override suspend fun rename(chatId: String, title: String) =
+        changeGroup(chatId) { api.rename(chatId, GroupNameDto(title.trim())) }
+
+    override suspend fun addPeople(chatId: String, usernames: List<String>) =
+        changeGroup(chatId) { api.addMembers(chatId, NewMembersDto(usernames)) }
+
+    override suspend fun removePerson(chatId: String, username: String): Outcome<Unit> =
+        when (val removed = caller.call { api.removeMember(chatId, username) }) {
+            is Outcome.Success -> refreshChat(chatId)
+            is Outcome.Failure -> removed
+        }
+
+    /** Shows the group as the server now has it. */
+    private suspend fun changeGroup(chatId: String, request: suspend () -> ConversationDto): Outcome<Unit> {
+        val asked = session
+        return caller.call(request).map { dto ->
+            val chat = mapper.chat(dto, me())
+            if (asked == session) {
+                store.update { s ->
+                    s.changeThread(chatId) { it.copy(chat = it.chat ?: chat) }
+                        .changeChat(chatId) { chat.copy(unread = it.unread, lastMessage = it.lastMessage, lastActivity = it.lastActivity) }
+                }
+            }
+        }
+    }
+
     private suspend fun newChat(request: suspend () -> ConversationDto): Outcome<String> {
         val asked = session
         return caller.call(request).map { dto ->
@@ -386,11 +433,12 @@ internal class DefaultChatRepository @Inject constructor(
             text = body,
             attachment = file?.let {
                 ChatAttachment(
-                    kind = if (it.isVideo) AttachmentKind.VIDEO else AttachmentKind.PHOTO,
+                    kind = it.kind,
                     url = it.uri,
-                    name = "",
+                    name = it.name,
                     aspectRatio = 1f,
                     videoStatus = VideoStatus.READY,
+                    seconds = it.seconds,
                 )
             },
             post = null,
@@ -413,7 +461,7 @@ internal class DefaultChatRepository @Inject constructor(
     }
 
     override fun discard(message: ChatMessage) {
-        outgoing.remove(message.key)
+        outgoing.remove(message.key)?.file?.let { documents.forget(it.uri) }
         store.update { s ->
             s.changeThread(message.chatId) { it.copy(pending = it.pending.filter { p -> p.key != message.key }) }
         }
@@ -438,25 +486,35 @@ internal class DefaultChatRepository @Inject constructor(
     private suspend fun upload(message: Outgoing): SendFailure? {
         val file = message.file ?: return null
         if (message.attachmentId != null) return null
-        val body = if (file.isVideo) {
-            val video = videos.read(file.uri) ?: return SendFailure.BadVideo(VideoProblem.UNREADABLE)
-            video.problem(ChatRepository.MAX_VIDEO_SECONDS)?.let { return SendFailure.BadVideo(it) }
-            var shown = -1
-            videoAttachment(
-                video.body { sent ->
-                    val percent = (sent * 100).toInt()
-                    if (percent != shown) {
-                        shown = percent
-                        changePending(message.chatId, message.key) { it.copy(uploaded = sent) }
-                    }
-                },
-            )
-        } else {
-            photoAttachment(photos.encode(file.uri) ?: return SendFailure.UnreadablePhoto)
+        val body = when (file.kind) {
+            AttachmentKind.VOICE, AttachmentKind.FILE -> {
+                val isVoice = file.kind == AttachmentKind.VOICE
+                val document = documents.read(file.uri, VOICE_TYPE.takeIf { isVoice })
+                    ?: return SendFailure.BadFile(FileProblem.UNREADABLE)
+                document.problem(isVoice)?.let { return SendFailure.BadFile(it) }
+                if (isVoice) voiceAttachment(document.body(), file.seconds ?: 0.0) else fileAttachment(document.name, document.body())
+            }
+            AttachmentKind.VIDEO -> {
+                val video = videos.read(file.uri) ?: return SendFailure.BadVideo(VideoProblem.UNREADABLE)
+                video.problem(ChatRepository.MAX_VIDEO_SECONDS)?.let { return SendFailure.BadVideo(it) }
+                var shown = -1
+                videoAttachment(
+                    video.body { sent ->
+                        val percent = (sent * 100).toInt()
+                        if (percent != shown) {
+                            shown = percent
+                            changePending(message.chatId, message.key) { it.copy(uploaded = sent) }
+                        }
+                    },
+                )
+            }
+            AttachmentKind.PHOTO -> photoAttachment(photos.encode(file.uri) ?: return SendFailure.UnreadablePhoto)
         }
         return when (val result = caller.call { api.upload(body) }) {
             is Outcome.Success -> {
                 message.attachmentId = result.data.id
+                // The server has it now.
+                documents.forget(file.uri)
                 null
             }
             is Outcome.Failure -> SendFailure.Refused(result.error)
@@ -551,5 +609,6 @@ internal class DefaultChatRepository @Inject constructor(
         const val FIRST_WAIT = 1_000L
         const val LONGEST_WAIT = 30_000L
         const val TYPING_ENDS = 6_000L
+        const val VOICE_TYPE = "audio/mp4"
     }
 }

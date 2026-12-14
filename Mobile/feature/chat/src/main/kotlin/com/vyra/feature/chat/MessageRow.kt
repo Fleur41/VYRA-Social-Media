@@ -31,9 +31,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -103,6 +106,8 @@ internal fun MessageRow(
     onPost: (String) -> Unit,
     onRetry: () -> Unit,
     onDiscard: () -> Unit,
+    voices: VoicePlayer,
+    files: FileOpener,
 ) {
     if (message.kind == MessageKind.SYSTEM) {
         Text(
@@ -132,7 +137,7 @@ internal fun MessageRow(
                 Text(name, style = MaterialTheme.typography.labelLarge)
             }
         }
-        Bubble(message, onSelect, onOpen, onPost)
+        Bubble(message, onSelect, onOpen, onPost, voices, files)
         if (message.reactions.isNotEmpty()) Reactions(message, onSelect)
         when (val failure = message.failure) {
             null -> if (!message.isSent) {
@@ -148,7 +153,14 @@ internal fun MessageRow(
 }
 
 @Composable
-private fun Bubble(message: ChatMessage, onSelect: () -> Unit, onOpen: (ChatAttachment) -> Unit, onPost: (String) -> Unit) {
+private fun Bubble(
+    message: ChatMessage,
+    onSelect: () -> Unit,
+    onOpen: (ChatAttachment) -> Unit,
+    onPost: (String) -> Unit,
+    voices: VoicePlayer,
+    files: FileOpener,
+) {
     val colors = MaterialTheme.colorScheme
     val brush = if (message.isOwn) VyraColors.Action else SolidColor(colors.surfaceContainerHigh)
     val shape = MaterialTheme.shapes.medium
@@ -171,8 +183,13 @@ private fun Bubble(message: ChatMessage, onSelect: () -> Unit, onOpen: (ChatAtta
     // What a tap does. Holding always shows the options.
     val canOpen = attachment != null && attachment.videoStatus == VideoStatus.READY &&
         (attachment.kind == AttachmentKind.PHOTO || attachment.kind == AttachmentKind.VIDEO)
+    val isFile = attachment?.kind == AttachmentKind.FILE
     val click: () -> Unit = {
-        if (post != null) onPost(post.id) else if (canOpen) onOpen(attachment)
+        when {
+            post != null -> onPost(post.id)
+            canOpen -> onOpen(attachment)
+            isFile -> files.open(attachment)
+        }
     }
     CompositionLocalProvider(LocalContentColor provides if (message.isOwn) Color.White else colors.onSurface) {
         Column(
@@ -183,7 +200,11 @@ private fun Bubble(message: ChatMessage, onSelect: () -> Unit, onOpen: (ChatAtta
                 .background(brush)
                 .combinedClickable(
                     enabled = message.isSent,
-                    onClickLabel = if (canOpen) stringResource(R.string.open_photo) else null,
+                    onClickLabel = when {
+                        canOpen -> stringResource(R.string.open_photo)
+                        isFile -> stringResource(R.string.open_file)
+                        else -> null
+                    },
                     onLongClickLabel = options,
                     onLongClick = onSelect,
                     onClick = click,
@@ -193,7 +214,7 @@ private fun Bubble(message: ChatMessage, onSelect: () -> Unit, onOpen: (ChatAtta
             message.quoted?.let { Quoted(it) }
             if (message.kind == MessageKind.STORY_REPLY) Story(message.story, message.isOwn)
             if (message.kind == MessageKind.POST) Post(post)
-            if (attachment != null) Attachment(attachment, message.uploaded)
+            if (attachment != null) Attachment(message, attachment, voices, files)
             if (message.text.isNotBlank()) {
                 Text(linked(message.text), Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             }
@@ -300,7 +321,8 @@ private fun Post(post: SharedPost?) {
 }
 
 @Composable
-private fun Attachment(attachment: ChatAttachment, uploaded: Float?) {
+private fun Attachment(message: ChatMessage, attachment: ChatAttachment, voices: VoicePlayer, files: FileOpener) {
+    val uploaded = message.uploaded
     val label = stringResource(attachment.kind.label)
     when (attachment.kind) {
         AttachmentKind.PHOTO -> RemoteImage(
@@ -336,14 +358,63 @@ private fun Attachment(attachment: ChatAttachment, uploaded: Float?) {
                 )
             }
         }
-        AttachmentKind.VOICE, AttachmentKind.FILE -> Row(
+        AttachmentKind.VOICE -> Voice(message, attachment, voices)
+        AttachmentKind.FILE -> Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.widthIn(min = 180.dp).padding(8.dp),
         ) {
-            val isVoice = attachment.kind == AttachmentKind.VOICE
-            Icon(if (isVoice) Icons.Outlined.Mic else Icons.AutoMirrored.Outlined.InsertDriveFile, contentDescription = null)
-            Text(if (isVoice) label else attachment.name.ifBlank { label }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (files.opening == attachment.id && attachment.id.isNotEmpty()) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+            } else {
+                Icon(Icons.AutoMirrored.Outlined.InsertDriveFile, contentDescription = null)
+            }
+            Column {
+                Text(attachment.name.ifBlank { label }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (attachment.size > 0) {
+                    Text(
+                        android.text.format.Formatter.formatShortFileSize(LocalContext.current, attachment.size),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Play and pause, how far it's got, and how long it is. Only sent ones can be played. */
+@Composable
+private fun Voice(message: ChatMessage, attachment: ChatAttachment, voices: VoicePlayer) {
+    val isCurrent = voices.current == message.key
+    val playing = isCurrent && voices.isPlaying
+    val total = attachment.seconds?.toLong() ?: 0L
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.width(220.dp),
+    ) {
+        IconButton(onClick = { voices.toggle(message.key, attachment.url) }, enabled = message.isSent) {
+            Icon(
+                if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                stringResource(if (playing) R.string.voice_pause else R.string.voice_play),
+            )
+        }
+        Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LinearProgressIndicator(
+                progress = { if (isCurrent) voices.progress else 0f },
+                color = LocalContentColor.current,
+                trackColor = LocalContentColor.current.copy(alpha = 0.3f),
+                drawStopIndicator = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                when {
+                    isCurrent && voices.hasFailed -> stringResource(R.string.voice_failed)
+                    isCurrent && voices.position > 0 -> duration(voices.position)
+                    else -> duration(total)
+                },
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
     }
 }
@@ -377,6 +448,7 @@ private fun Failed(failure: SendFailure, onRetry: () -> Unit, onDiscard: () -> U
         is SendFailure.Refused -> failure.error.text()
         SendFailure.UnreadablePhoto -> stringResource(R.string.chat_photo_unreadable)
         is SendFailure.BadVideo -> failure.problem.text(ChatRepository.MAX_VIDEO_SECONDS)
+        is SendFailure.BadFile -> failure.problem.text()
     }
     Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 300.dp)) {
         Text(

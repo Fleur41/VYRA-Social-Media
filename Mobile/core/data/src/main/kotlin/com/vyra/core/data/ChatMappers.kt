@@ -26,6 +26,10 @@ internal class ChatMapper(baseUrl: String) {
         name = originalName,
         aspectRatio = aspectRatio(width, height),
         videoStatus = VideoStatus.of(processingStatus),
+        id = id,
+        mimeType = contentType,
+        size = size,
+        seconds = durationSeconds,
     )
 
     fun message(dto: MessageDto, me: String): ChatMessage {
@@ -59,8 +63,9 @@ internal class ChatMapper(baseUrl: String) {
         isGroup = dto.kind == "group",
         title = dto.title,
         others = dto.members.filter { it.user.id != me }
-            .map { ChatMember(it.user.mapped(), it.lastReadAt?.let(::instant)) },
+            .map { ChatMember(it.user.mapped(), it.lastReadAt?.let(::instant), isAdmin = it.role == "admin") },
         status = if (dto.myStatus == "request") ChatStatus.REQUEST else ChatStatus.ACTIVE,
+        amAdmin = dto.myRole == "admin" && dto.myStatus == "active",
         isMuted = dto.isMuted,
         unread = dto.unreadCount,
         lastMessage = dto.lastMessage?.let { message(it, me) },
