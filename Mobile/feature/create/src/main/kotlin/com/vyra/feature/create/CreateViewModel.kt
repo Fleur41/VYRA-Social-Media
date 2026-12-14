@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.AuriTools
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.PostRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +21,10 @@ data class Photo(
     val altText: String = "",
     /** Set once uploaded, so trying again doesn't upload it twice. */
     val mediaId: String? = null,
+    /** The description the server has for the upload. */
+    val savedAltText: String = "",
+    /** AURI wrote the description and it hasn't been changed since. */
+    val byAuri: Boolean = false,
 )
 
 data class CreateState(
@@ -30,18 +35,21 @@ data class CreateState(
     val sharing: Boolean = false,
     /** The photo being uploaded, counted from 1. */
     val uploading: Int? = null,
+    /** The photo AURI is describing. */
+    val describing: String? = null,
     val unreadablePhoto: Boolean = false,
     val error: AppError? = null,
     val shared: Boolean = false,
 ) {
     val isEmpty get() = caption.isBlank() && photos.isEmpty()
-    val canShare get() = !isEmpty && !sharing
+    val canShare get() = !isEmpty && !sharing && describing == null
 }
 
 @HiltViewModel
 class CreateViewModel @Inject constructor(
     private val posts: PostRepository,
     private val encoder: PhotoEncoder,
+    private val tools: AuriTools,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CreateState())
     val state: StateFlow<CreateState> = _state.asStateFlow()
@@ -60,13 +68,25 @@ class CreateViewModel @Inject constructor(
     fun removePhoto(uri: String) =
         edit { state -> state.copy(photos = state.photos.filter { it.uri != uri }, unreadablePhoto = false) }
 
-    /** The description is sent with the photo, so changing it later means uploading again. */
     fun onAltText(uri: String, value: String) = edit { state ->
-        state.copy(
-            photos = state.photos.map {
-                if (it.uri == uri) it.copy(altText = value.take(MAX_ALT_TEXT), mediaId = null) else it
-            },
-        )
+        state.copy(photos = state.photos.map { if (it.uri == uri) it.copy(altText = value.take(MAX_ALT_TEXT), byAuri = false) else it })
+    }
+
+    /** AURI looks at the photo, so it's uploaded first; the description is AURI's suggestion to check. */
+    fun describe(uri: String) {
+        val current = _state.value
+        if (current.sharing || current.describing != null || current.photos.none { it.uri == uri }) return
+        _state.update { it.copy(describing = uri, error = null, unreadablePhoto = false) }
+        viewModelScope.launch {
+            val id = current.photos.first { it.uri == uri }.let { photo -> photo.mediaId ?: upload(photo) }
+            if (id != null) {
+                when (val result = tools.altText(id)) {
+                    is Outcome.Success -> setPhoto(uri) { it.copy(altText = result.data.take(MAX_ALT_TEXT), byAuri = true) }
+                    is Outcome.Failure -> _state.update { it.copy(error = result.error) }
+                }
+            }
+            _state.update { it.copy(describing = null) }
+        }
     }
 
     fun share() {
@@ -85,28 +105,46 @@ class CreateViewModel @Inject constructor(
         }
     }
 
-    /** One at a time, in order. `null` when one fails; the ones already uploaded are kept. */
+    /**
+     * One at a time, in order, and descriptions changed after uploading are saved. `null` when one fails;
+     * the ones already uploaded are kept.
+     */
     private suspend fun uploadPhotos(): List<String>? = _state.value.photos.mapIndexed { index, photo ->
-        photo.mediaId ?: run {
+        val id = photo.mediaId ?: run {
             _state.update { it.copy(uploading = index + 1) }
-            val jpeg = encoder.encode(photo.uri)
-            if (jpeg == null) {
-                _state.update { it.copy(unreadablePhoto = true) }
-                return null
-            }
-            when (val result = posts.uploadPhoto(jpeg, photo.altText.trim())) {
-                is Outcome.Success -> result.data.also { id ->
-                    _state.update { state ->
-                        state.copy(photos = state.photos.map { if (it.uri == photo.uri) it.copy(mediaId = id) else it })
-                    }
-                }
+            upload(photo) ?: return null
+        }
+        val altText = photo.altText.trim()
+        if (photo.mediaId != null && altText != photo.savedAltText) {
+            when (val result = posts.describe(id, altText)) {
+                is Outcome.Success -> setPhoto(photo.uri) { it.copy(savedAltText = altText) }
                 is Outcome.Failure -> {
                     _state.update { it.copy(error = result.error) }
                     return null
                 }
             }
         }
+        id
     }
+
+    private suspend fun upload(photo: Photo): String? {
+        val jpeg = encoder.encode(photo.uri)
+        if (jpeg == null) {
+            _state.update { it.copy(unreadablePhoto = true) }
+            return null
+        }
+        val altText = photo.altText.trim()
+        return when (val result = posts.uploadPhoto(jpeg, altText)) {
+            is Outcome.Success -> result.data.also { id -> setPhoto(photo.uri) { it.copy(mediaId = id, savedAltText = altText) } }
+            is Outcome.Failure -> {
+                _state.update { it.copy(error = result.error) }
+                null
+            }
+        }
+    }
+
+    private fun setPhoto(uri: String, change: (Photo) -> Photo) =
+        _state.update { state -> state.copy(photos = state.photos.map { if (it.uri == uri) change(it) else it }) }
 
     /** What's being shared can't change on the way. */
     private fun edit(change: (CreateState) -> CreateState) =

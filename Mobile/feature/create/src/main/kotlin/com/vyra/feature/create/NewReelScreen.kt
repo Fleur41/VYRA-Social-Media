@@ -42,6 +42,7 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
         if (state.uri != null) {
             state.problem?.let { ErrorMessage(it.text(LocalVideo.MAX_REEL_SECONDS)) }
             TextBox(state.caption, viewModel::onCaption, R.string.caption, !state.sharing)
+            AuriCaptionHelp(state.caption, !state.sharing, viewModel::onCaption)
             Text(stringResource(R.string.audience), style = MaterialTheme.typography.titleMedium)
             AudienceChips(state.audience, !state.sharing, viewModel::onAudience)
             SwitchRow(R.string.allow_comments, state.allowComments, !state.sharing, viewModel::onAllowComments)

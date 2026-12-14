@@ -37,4 +37,28 @@
     <string name="sound_failed">Sauti haiwezi kupakiwa</string>
     <string name="sound_loading">Inapakia sauti…</string>
     <string name="remove_sound">Tumia sauti ya video yenyewe</string>
+    <string name="auri_write_caption">Andika maelezo</string>
+    <string name="auri_post_ideas">Mawazo ya machapisho</string>
+    <string name="auri_caption_about">Inahusu nini?</string>
+    <string name="auri_caption_about_hint">Maneno machache yanatosha. AURI inaandika maelezo matatu ya kuchagua.</string>
+    <string name="auri_write_captions">Andika maelezo</string>
+    <string name="auri_write_again">Jaribu tena</string>
+    <string name="auri_tap_to_use">Gusa moja kuyatumia. Yanachukua nafasi ya maelezo yako, pamoja na hashtag ulizobakiza.</string>
+    <string name="auri_ideas_topic">Mada</string>
+    <string name="auri_ideas_topic_hint">Kwa mfano: duka langu la mikate, vidokezo vya programu, mazoezi ya mpira</string>
+    <string name="auri_get_ideas">Pata mawazo</string>
+    <string name="auri_idea_tap">Gusa wazo kuanza maelezo nalo.</string>
+    <string name="auri_day">Siku %1$d</string>
+    <string name="auri_check_note">AURI inaweza kukosea. Hakiki kabla ya kuchapisha.</string>
+    <string name="tone_friendly">Kirafiki</string>
+    <string name="tone_professional">Kitaalamu</string>
+    <string name="tone_funny">Kuchekesha</string>
+    <string name="tone_inspiring">Kuhamasisha</string>
+    <string name="tone_minimal">Fupi</string>
+    <string name="alt_text_ask_auri">Eleza kwa AURI</string>
+    <string name="alt_text_by_auri">Imeandikwa na AURI. Hakiki inalingana na picha.</string>
+    <plurals name="auri_days">
+        <item quantity="one">Siku %d</item>
+        <item quantity="other">Siku %d</item>
+    </plurals>
 </resources>

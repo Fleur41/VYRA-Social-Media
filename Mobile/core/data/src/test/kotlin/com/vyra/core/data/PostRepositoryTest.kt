@@ -9,6 +9,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.database.VyraDatabase
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.CommentDto
+import com.vyra.core.network.AltTextEditDto
 import com.vyra.core.network.LikeStateDto
 import com.vyra.core.network.MediaDto
 import com.vyra.core.network.NewCommentDto
@@ -70,6 +71,7 @@ private class FakePostApi : PostApi {
     override suspend fun post(id: String) = com.vyra.core.data.post(id)
     override suspend fun delete(id: String) = Unit
     override suspend fun upload(body: RequestBody): MediaDto = error("unused")
+    override suspend fun describe(id: String, body: AltTextEditDto): MediaDto = error("unused")
     override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true)
     override suspend fun sound(id: String): SoundDto = error("unused")
     override suspend fun changeSound(id: String, body: SoundChangeDto): SoundDto = error("unused")

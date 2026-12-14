@@ -4,6 +4,10 @@ import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.AuriTools
+import com.vyra.core.data.CaptionSuggestions
+import com.vyra.core.data.CaptionTone
+import com.vyra.core.data.PostIdea
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.Post
@@ -34,6 +38,12 @@ internal class FakePosts : PostRepository {
         if (uri == failUpload) return Outcome.Failure(AppError.Offline)
         uploads += "$uri:$altText"
         return Outcome.Success("id-$uri")
+    }
+
+    val described = mutableListOf<String>()
+    override suspend fun describe(mediaId: String, altText: String): Outcome<Unit> {
+        described += "$mediaId:$altText"
+        return Outcome.Success(Unit)
     }
 
     override suspend fun create(
@@ -71,6 +81,18 @@ internal class FakePosts : PostRepository {
     override suspend fun delete(id: String) = Outcome.Success(Unit)
 }
 
+internal class FakeTools : AuriTools {
+    var result: Outcome<String> = Outcome.Success("A cat on a red sofa")
+    val asked = mutableListOf<String>()
+    override suspend fun captions(description: String, tone: CaptionTone) =
+        Outcome.Success(CaptionSuggestions(listOf("One", "Two", "Three"), listOf("cats")))
+    override suspend fun ideas(topic: String, days: Int) = Outcome.Success(List(days) { PostIdea(it + 1, "Idea ${it + 1}", "", "") })
+    override suspend fun altText(mediaId: String): Outcome<String> {
+        asked += mediaId
+        return result
+    }
+}
+
 private val encoder = object : PhotoEncoder {
     override suspend fun encode(uri: String, maxSide: Int) = if (uri == "broken") null else uri.encodeToByteArray()
 }
@@ -83,7 +105,8 @@ class CreateViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private val model by lazy { CreateViewModel(posts, encoder) }
+    private val tools = FakeTools()
+    private val model by lazy { CreateViewModel(posts, encoder, tools) }
 
     @Test fun `an empty post can't be shared`() {
         model.onCaption("   ")
@@ -111,14 +134,47 @@ class CreateViewModelTest {
         assertEquals(listOf("id-a", "id-b"), posts.created)
     }
 
-    @Test fun `a new description uploads the photo again`() {
+    @Test fun `a description changed after uploading is saved without uploading again`() {
         model.addPhotos(listOf("a", "b"))
         posts.failUpload = "b"
         model.share()
         posts.failUpload = null
-        model.onAltText("a", "A cat")
+        model.onAltText("a", "A cat ")
         model.share()
-        assertEquals(listOf("a:", "a:A cat", "b:"), posts.uploads)
+        assertEquals(listOf("a:", "b:"), posts.uploads)
+        assertEquals(listOf("id-a:A cat"), posts.described)
+        assertEquals(listOf("id-a", "id-b"), posts.created)
+    }
+
+    @Test fun `AURI describes a photo it has uploaded, once`() {
+        model.addPhotos(listOf("a"))
+        model.describe("a")
+        val photo = model.state.value.photos.single()
+        assertEquals("A cat on a red sofa", photo.altText)
+        assertTrue(photo.byAuri)
+        assertNull(model.state.value.describing)
+        assertEquals(listOf("id-a"), tools.asked)
+
+        // Checked and corrected before posting: the upload isn't repeated, the change is saved.
+        model.onAltText("a", "A cat on a sofa")
+        assertFalse(model.state.value.photos.single().byAuri)
+        model.share()
+        assertEquals(listOf("a:"), posts.uploads)
+        assertEquals(listOf("id-a:A cat on a sofa"), posts.described)
+    }
+
+    @Test fun `AURI failing leaves the description to write by hand`() {
+        tools.result = Outcome.Failure(AppError.Offline)
+        model.addPhotos(listOf("a"))
+        model.describe("a")
+        assertEquals(AppError.Offline, model.state.value.error)
+        assertEquals("", model.state.value.photos.single().altText)
+        assertTrue(model.state.value.canShare)
+    }
+
+    @Test fun `hashtags go on their own line`() {
+        assertEquals("Sunday vibes\n\n#cats #home", withTags("Sunday vibes ", listOf("cats", "home")))
+        assertEquals("Sunday vibes", withTags("Sunday vibes", emptyList()))
     }
 
     @Test fun `an unreadable photo stops the post until it's removed`() {

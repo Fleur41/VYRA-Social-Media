@@ -10,6 +10,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
 import com.vyra.core.database.PostDao
 import com.vyra.core.database.PostEntity
+import com.vyra.core.network.AltTextEditDto
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
@@ -63,6 +64,9 @@ interface PostRepository {
 
     /** Returns the id to use in [create]. */
     suspend fun uploadPhoto(jpeg: ByteArray, altText: String): Outcome<String>
+
+    /** Changes the description screen readers read out for an upload. */
+    suspend fun describe(mediaId: String, altText: String): Outcome<Unit>
     suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit): Outcome<String>
     suspend fun create(caption: String, mediaIds: List<String>, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
 
@@ -144,6 +148,9 @@ internal class DefaultPostRepository @Inject constructor(
 
     override suspend fun uploadPhoto(jpeg: ByteArray, altText: String) =
         caller.call { api.upload(jpegUpload(jpeg, altText)) }.map { it.id }
+
+    override suspend fun describe(mediaId: String, altText: String) =
+        caller.call { api.describe(mediaId, AltTextEditDto(altText)) }.map { }
 
     override suspend fun create(
         caption: String,

@@ -92,6 +92,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun auriToolsApi(@SignedIn retrofit: Retrofit): AuriToolsApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun missionApi(@SignedIn retrofit: Retrofit): MissionApi = retrofit.create()
 
     @Provides

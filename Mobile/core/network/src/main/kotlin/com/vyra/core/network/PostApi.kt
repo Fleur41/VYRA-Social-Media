@@ -44,6 +44,9 @@ data class RenditionDto(val label: String, val url: String?)
 
 // Posts cached by older versions of the app don't have the newer fields, so those need defaults.
 @JsonClass(generateAdapter = true)
+data class AltTextEditDto(@Json(name = "alt_text") val altText: String)
+
+@JsonClass(generateAdapter = true)
 data class MediaDto(
     val id: String,
     val url: String?,
@@ -167,6 +170,9 @@ interface PostApi {
 
     @POST("api/v1/media/")
     suspend fun upload(@Body body: RequestBody): MediaDto
+
+    @PATCH("api/v1/media/{id}/")
+    suspend fun describe(@Path("id") id: String, @Body body: AltTextEditDto): MediaDto
 
     @POST("api/v1/posts/")
     suspend fun create(@Body body: NewPostDto): PostDto

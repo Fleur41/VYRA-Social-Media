@@ -37,4 +37,28 @@
     <string name="sound_failed">The sound can\'t be loaded</string>
     <string name="sound_loading">Loading the sound…</string>
     <string name="remove_sound">Use the video\'s own sound</string>
+    <string name="auri_write_caption">Write a caption</string>
+    <string name="auri_post_ideas">Post ideas</string>
+    <string name="auri_caption_about">What\'s it about?</string>
+    <string name="auri_caption_about_hint">A few words are enough. AURI writes three captions to choose from.</string>
+    <string name="auri_write_captions">Write captions</string>
+    <string name="auri_write_again">Try again</string>
+    <string name="auri_tap_to_use">Tap one to use it. It replaces your caption, with the hashtags you kept.</string>
+    <string name="auri_ideas_topic">Topic</string>
+    <string name="auri_ideas_topic_hint">For example: my bakery, coding tips, football training</string>
+    <string name="auri_get_ideas">Get ideas</string>
+    <string name="auri_idea_tap">Tap an idea to start a caption with it.</string>
+    <string name="auri_day">Day %1$d</string>
+    <string name="auri_check_note">AURI can get things wrong. Check before you post.</string>
+    <string name="tone_friendly">Friendly</string>
+    <string name="tone_professional">Professional</string>
+    <string name="tone_funny">Funny</string>
+    <string name="tone_inspiring">Inspiring</string>
+    <string name="tone_minimal">Short</string>
+    <string name="alt_text_ask_auri">Describe with AURI</string>
+    <string name="alt_text_by_auri">Written by AURI. Check it matches the photo.</string>
+    <plurals name="auri_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>

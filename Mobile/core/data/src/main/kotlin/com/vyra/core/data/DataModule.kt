@@ -30,6 +30,8 @@ internal interface DataModule {
 
     @Binds fun auri(repository: DefaultAuriRepository): AuriRepository
 
+    @Binds fun auriTools(tools: DefaultAuriTools): AuriTools
+
     @Binds fun missions(repository: DefaultMissionRepository): MissionRepository
 
     @Binds fun communities(repository: DefaultCommunityRepository): CommunityRepository

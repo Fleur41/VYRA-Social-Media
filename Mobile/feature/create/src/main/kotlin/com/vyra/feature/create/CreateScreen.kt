@@ -14,6 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +38,13 @@ import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
 
 @Composable
-fun CreateScreen(onClose: () -> Unit, viewModel: CreateViewModel = hiltViewModel()) {
+fun CreateScreen(
+    onClose: () -> Unit,
+    viewModel: CreateViewModel = hiltViewModel(),
+    auri: AuriHelpViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val auriOn = auri.state.collectAsStateWithLifecycle().value.available
     // The system's photo picker: the app only sees the photos chosen, so it needs no permission.
     val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(CreateViewModel.MAX_PHOTOS)) { uris ->
         viewModel.addPhotos(uris.map { it.toString() })
@@ -53,7 +60,8 @@ fun CreateScreen(onClose: () -> Unit, viewModel: CreateViewModel = hiltViewModel
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
         )
-        state.photos.forEach { photo -> PhotoRow(photo, !state.sharing, viewModel) }
+        AuriCaptionHelp(state.caption, !state.sharing, viewModel::onCaption, auri)
+        state.photos.forEach { photo -> PhotoRow(photo, state.describing, !state.sharing, auriOn, viewModel) }
         if (state.photos.size < CreateViewModel.MAX_PHOTOS) {
             OutlinedButton(
                 onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
@@ -80,7 +88,7 @@ fun CreateScreen(onClose: () -> Unit, viewModel: CreateViewModel = hiltViewModel
 }
 
 @Composable
-private fun PhotoRow(photo: Photo, enabled: Boolean, viewModel: CreateViewModel) {
+private fun PhotoRow(photo: Photo, describing: String?, enabled: Boolean, auriOn: Boolean, viewModel: CreateViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = photo.uri,
@@ -92,8 +100,21 @@ private fun PhotoRow(photo: Photo, enabled: Boolean, viewModel: CreateViewModel)
             value = photo.altText,
             onValueChange = { viewModel.onAltText(photo.uri, it) },
             label = { Text(stringResource(R.string.alt_text_label)) },
-            supportingText = { Text(stringResource(R.string.alt_text_hint)) },
-            enabled = enabled,
+            supportingText = { Text(stringResource(if (photo.byAuri) R.string.alt_text_by_auri else R.string.alt_text_hint)) },
+            trailingIcon = if (!auriOn) {
+                null
+            } else {
+                {
+                    if (describing == photo.uri) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else {
+                        IconButton(onClick = { viewModel.describe(photo.uri) }, enabled = enabled && describing == null) {
+                            Icon(Icons.Outlined.AutoAwesome, stringResource(R.string.alt_text_ask_auri), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            enabled = enabled && describing != photo.uri,
             maxLines = 3,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.weight(1f),
