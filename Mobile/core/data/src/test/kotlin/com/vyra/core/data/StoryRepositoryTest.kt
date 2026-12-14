@@ -3,10 +3,16 @@ package com.vyra.core.data
 import com.squareup.moshi.Moshi
 import com.vyra.core.common.Outcome
 import com.vyra.core.network.ApiCaller
+import com.vyra.core.network.HighlightChangeDto
+import com.vyra.core.network.HighlightDetailDto
+import com.vyra.core.network.HighlightDto
+import com.vyra.core.network.NewHighlightDto
 import com.vyra.core.network.MessageDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.ReactionDto
 import com.vyra.core.network.StoryApi
+import com.vyra.core.network.StoryArchiveSettingDto
+import com.vyra.core.network.StoryIdsDto
 import com.vyra.core.network.StoryDto
 import com.vyra.core.network.StoryReplyDto
 import com.vyra.core.network.StoryViewerDto
@@ -37,9 +43,11 @@ private class FakeStoryApi : StoryApi {
     var tray: suspend () -> List<TrayEntryDto> = { listOf(TrayEntryDto(amina, true)) }
     val paths = mutableListOf<String>()
     var sent = ""
+    var ringing = false
 
     override suspend fun tray() = tray.invoke()
     override suspend fun stories(path: String): PageDto<StoryDto> {
+        if (ringing) return ringPage
         paths += path
         return if (paths.size == 1) {
             PageDto("https://elsewhere.example/api/v1/users/amina/stories/?cursor=2", listOf(story("a")))
@@ -57,6 +65,23 @@ private class FakeStoryApi : StoryApi {
     override suspend fun unreact(id: String) = Unit
     override suspend fun reply(id: String, body: StoryReplyDto): MessageDto = error("unused")
     override suspend fun viewers(path: String): PageDto<StoryViewerDto> = error("unused")
+
+    var ringPage = PageDto<StoryDto>(null, emptyList())
+    val highlightBodies = mutableListOf<Any>()
+    private fun detail(id: String) = HighlightDetailDto(id, "Trip", null, listOf(story("a")))
+    override suspend fun highlights(username: String) = listOf(
+        HighlightDto("h1", "Trip", "https://x/a.jpg", "image", 1),
+        HighlightDto("h2", "Clips", "https://x/v.mp4", "video", 2),
+    )
+    override suspend fun highlight(id: String) = detail(id)
+    override suspend fun createHighlight(body: NewHighlightDto) = detail("new").also { highlightBodies += body }
+    override suspend fun changeHighlight(id: String, body: HighlightChangeDto) = detail(id).also { highlightBodies += body }
+    override suspend fun deleteHighlight(id: String) = Unit
+    override suspend fun addToHighlight(id: String, body: StoryIdsDto) = detail(id).also { highlightBodies += body }
+    override suspend fun removeFromHighlight(id: String, storyId: String) = Unit
+    override suspend fun archive(path: String): PageDto<StoryDto> = error("unused")
+    override suspend fun archiveSetting() = StoryArchiveSettingDto(true)
+    override suspend fun setArchive(body: StoryArchiveSettingDto) = body.also { highlightBodies += it }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -102,5 +127,32 @@ class StoryRepositoryTest {
         assertEquals(VideoProblem.FORMAT, problem(type = "video/3gpp"))
         assertEquals(VideoProblem.TOO_LONG, problem(seconds = 60.5))
         assertEquals(VideoProblem.TOO_LARGE, problem(size = 201L * 1024 * 1024))
+    }
+
+    @Test fun `the ring shows whether there's anything left to watch`() = runTest {
+        api.ringing = true
+        assertEquals(Outcome.Success(StoryRing.NONE), stories.ring("amina"))
+        api.ringPage = PageDto(null, listOf(story("a").copy(viewerHasSeen = true), story("b")))
+        assertEquals(Outcome.Success(StoryRing.UNSEEN), stories.ring("amina"))
+        api.ringPage = PageDto(null, listOf(story("a").copy(viewerHasSeen = true)))
+        assertEquals(Outcome.Success(StoryRing.SEEN), stories.ring("amina"))
+        // Your own never wait to be watched.
+        api.ringPage = PageDto(null, listOf(story("a").copy(isOwn = true)))
+        assertEquals(Outcome.Success(StoryRing.SEEN), stories.ring("amina"))
+    }
+
+    @Test fun `highlights use the first story as cover, show video covers without a picture, and tell profiles`() = runTest {
+        val list = (stories.highlights("amina") as Outcome.Success).data
+        assertEquals(listOf("https://x/a.jpg", null), list.map { it.coverUrl })
+        assertEquals(0, stories.highlightChanges.value)
+        assertEquals(Outcome.Success("new"), stories.createHighlight(" Trip ", listOf("s2", "s1")))
+        stories.changeHighlight("h1", "Trip", listOf("s1"))
+        stories.addToHighlight("h1", "s3")
+        assertEquals(
+            listOf<Any>(NewHighlightDto("Trip", listOf("s2", "s1"), "s2"), HighlightChangeDto("Trip", listOf("s1"), "s1"), StoryIdsDto(listOf("s3"))),
+            api.highlightBodies,
+        )
+        assertEquals(3, stories.highlightChanges.value)
+        assertEquals(Outcome.Success(true), stories.isArchiveOn())
     }
 }

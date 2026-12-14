@@ -195,6 +195,7 @@ object Paths {
     fun replies(commentId: String) = "api/v1/comments/$commentId/replies/"
     fun stories(username: String) = "api/v1/users/$username/stories/"
     fun storyViewers(storyId: String) = "api/v1/stories/$storyId/viewers/"
+    const val STORY_ARCHIVE = "api/v1/me/stories/archive/"
     fun messages(conversationId: String) = "api/v1/conversations/$conversationId/messages/"
     fun auriMessages(sessionId: String) = "api/v1/auri/sessions/$sessionId/messages/"
     fun communities(query: String = "", mine: Boolean = false) = "api/v1/communities/" +

@@ -4,10 +4,15 @@ import androidx.paging.PagingData
 import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
 import com.vyra.core.network.ApiCaller
+import com.vyra.core.network.HighlightChangeDto
+import com.vyra.core.network.HighlightDto
+import com.vyra.core.network.NewHighlightDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.ReactionDto
 import com.vyra.core.network.StoryApi
+import com.vyra.core.network.StoryArchiveSettingDto
+import com.vyra.core.network.StoryIdsDto
 import com.vyra.core.network.StoryDto
 import com.vyra.core.network.StoryReplyDto
 import com.vyra.core.network.storyUpload
@@ -46,6 +51,21 @@ data class StoryViewer(val user: User, val reaction: String?)
 
 data class StoryDetails(val caption: String, val altText: String, val closeFriendsOnly: Boolean)
 
+/** The ring around someone's photo on their profile. */
+enum class StoryRing {
+    NONE,
+
+    /** At least one you haven't watched. */
+    UNSEEN,
+    SEEN,
+}
+
+/** A circle on a profile that keeps stories past their day. */
+data class Highlight(val id: String, val title: String, val coverUrl: String?, val storyCount: Int)
+
+/** A highlight with the stories you may watch in it, in order. */
+data class HighlightStories(val id: String, val title: String, val stories: List<Story>)
+
 /**
  * Which stories there are is never saved on the phone: they end after a day and can be taken back, so
  * the server is asked every time.
@@ -66,6 +86,28 @@ interface StoryRepository {
     suspend fun reply(id: String, text: String, clientId: String): Outcome<Unit>
     suspend fun delete(id: String): Outcome<Unit>
 
+    /** Whether to show a ring on [username]'s profile. Your own stories count as seen. */
+    suspend fun ring(username: String): Outcome<StoryRing>
+
+    /** Goes up whenever you change a highlight, so profiles show it. */
+    val highlightChanges: StateFlow<Int>
+    suspend fun highlights(username: String): Outcome<List<Highlight>>
+    suspend fun highlight(id: String): Outcome<HighlightStories>
+
+    /** The first story is the cover. Answers with the new highlight's id. */
+    suspend fun createHighlight(title: String, storyIds: List<String>): Outcome<String>
+    suspend fun changeHighlight(id: String, title: String, storyIds: List<String>): Outcome<Unit>
+    suspend fun deleteHighlight(id: String): Outcome<Unit>
+    suspend fun addToHighlight(id: String, storyId: String): Outcome<Unit>
+    suspend fun removeFromHighlight(id: String, storyId: String): Outcome<Unit>
+
+    /** Your stories past their day that are still kept, newest first. */
+    fun archive(): Flow<PagingData<Story>>
+
+    /** On: all your stories are kept after their day, only for you. Off: only those in a highlight. */
+    suspend fun isArchiveOn(): Outcome<Boolean>
+    suspend fun setArchive(on: Boolean): Outcome<Unit>
+
     /** Only for your own stories. */
     fun viewers(id: String): Flow<PagingData<StoryViewer>>
     suspend fun sharePhoto(jpeg: ByteArray, details: StoryDetails): Outcome<Unit>
@@ -77,6 +119,8 @@ interface StoryRepository {
     companion object {
         /** The most used of the reactions the server accepts. */
         val REACTIONS = listOf("❤️", "😂", "😮", "😢", "🔥", "👏")
+        const val MAX_HIGHLIGHT_TITLE = 30
+        const val MAX_HIGHLIGHT_STORIES = 100
     }
 }
 
@@ -118,6 +162,51 @@ internal class DefaultStoryRepository @Inject constructor(
         caller.call { api.reply(id, StoryReplyDto(text.trim(), clientId)) }.map { }
 
     override suspend fun delete(id: String) = caller.call { api.delete(id) }.refreshing()
+
+    override suspend fun ring(username: String): Outcome<StoryRing> = caller.call { api.stories(Paths.stories(username)) }
+        .map { page ->
+            when {
+                page.results.isEmpty() -> StoryRing.NONE
+                // The first page (30, oldest first) is enough for anyone but the busiest.
+                page.results.any { !it.viewerHasSeen && !it.isOwn } -> StoryRing.UNSEEN
+                else -> StoryRing.SEEN
+            }
+        }
+
+    private val _highlightChanges = MutableStateFlow(0)
+    override val highlightChanges: StateFlow<Int> = _highlightChanges.asStateFlow()
+
+    override suspend fun highlights(username: String) = caller.call { api.highlights(username) }.map { list ->
+        list.map(HighlightDto::toHighlight)
+    }
+
+    override suspend fun highlight(id: String) = caller.call { api.highlight(id) }.map { dto ->
+        HighlightStories(dto.id, dto.title, dto.stories.map { it.toStory() })
+    }
+
+    override suspend fun createHighlight(title: String, storyIds: List<String>) =
+        caller.call { api.createHighlight(NewHighlightDto(title.trim(), storyIds, storyIds.firstOrNull())) }
+            .map { it.id }.changed()
+
+    override suspend fun changeHighlight(id: String, title: String, storyIds: List<String>) =
+        caller.call { api.changeHighlight(id, HighlightChangeDto(title.trim(), storyIds, storyIds.firstOrNull())) }
+            .map { }.changed()
+
+    override suspend fun deleteHighlight(id: String) = caller.call { api.deleteHighlight(id) }.changed()
+
+    override suspend fun addToHighlight(id: String, storyId: String) =
+        caller.call { api.addToHighlight(id, StoryIdsDto(listOf(storyId))) }.map { }.changed()
+
+    override suspend fun removeFromHighlight(id: String, storyId: String) =
+        caller.call { api.removeFromHighlight(id, storyId) }.changed()
+
+    private fun <T> Outcome<T>.changed() = also { if (it is Outcome.Success) _highlightChanges.value++ }
+
+    override fun archive() = apiPager(caller, Paths.STORY_ARCHIVE, api::archive) { it.toStory() }
+
+    override suspend fun isArchiveOn() = caller.call { api.archiveSetting() }.map { it.archiveStories == true }
+
+    override suspend fun setArchive(on: Boolean) = caller.call { api.setArchive(StoryArchiveSettingDto(on)) }.map { }
 
     override fun viewers(id: String) =
         apiPager(caller, Paths.storyViewers(id), api::viewers) { StoryViewer(it.user.toUser(), it.reaction) }
@@ -161,3 +250,6 @@ internal class DefaultStoryRepository @Inject constructor(
         const val CLOSE_FRIENDS = "close_friends"
     }
 }
+
+private fun HighlightDto.toHighlight() = Highlight(id, title, coverUrl.takeIf { coverMediaType == "image" }, storyCount)
+

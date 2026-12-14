@@ -7,6 +7,7 @@ import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Url
@@ -43,6 +44,47 @@ data class ReactionDto(val emoji: String)
 @JsonClass(generateAdapter = true)
 data class StoryReplyDto(val body: String, @Json(name = "client_id") val clientId: String)
 
+@JsonClass(generateAdapter = true)
+data class HighlightDto(
+    val id: String,
+    val title: String,
+    @Json(name = "cover_url") val coverUrl: String?,
+    @Json(name = "cover_media_type") val coverMediaType: String?,
+    @Json(name = "story_count") val storyCount: Int,
+)
+
+@JsonClass(generateAdapter = true)
+data class HighlightDetailDto(
+    val id: String,
+    val title: String,
+    @Json(name = "cover_url") val coverUrl: String?,
+    /** In order; only those you may see. */
+    val stories: List<StoryDto>,
+)
+
+@JsonClass(generateAdapter = true)
+data class NewHighlightDto(
+    val title: String,
+    @Json(name = "story_ids") val storyIds: List<String>,
+    @Json(name = "cover_story_id") val coverStoryId: String?,
+)
+
+/** Only what's given changes. */
+@JsonClass(generateAdapter = true)
+data class HighlightChangeDto(
+    val title: String? = null,
+    /** The whole new order. */
+    @Json(name = "story_ids") val storyIds: List<String>? = null,
+    @Json(name = "cover_story_id") val coverStoryId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class StoryIdsDto(@Json(name = "story_ids") val storyIds: List<String>)
+
+/** The one setting stories need from `me/settings/`. */
+@JsonClass(generateAdapter = true)
+data class StoryArchiveSettingDto(@Json(name = "archive_stories") val archiveStories: Boolean? = null)
+
 interface StoryApi {
     @GET("api/v1/stories/tray/")
     suspend fun tray(): List<TrayEntryDto>
@@ -72,6 +114,40 @@ interface StoryApi {
 
     @GET
     suspend fun viewers(@Url path: String): PageDto<StoryViewerDto>
+
+    /** In the order they're shown on the profile. */
+    @GET("api/v1/users/{username}/highlights/")
+    suspend fun highlights(@Path("username") username: String): List<HighlightDto>
+
+    @GET("api/v1/highlights/{id}/")
+    suspend fun highlight(@Path("id") id: String): HighlightDetailDto
+
+    @POST("api/v1/highlights/")
+    suspend fun createHighlight(@Body body: NewHighlightDto): HighlightDetailDto
+
+    @PATCH("api/v1/highlights/{id}/")
+    suspend fun changeHighlight(@Path("id") id: String, @Body body: HighlightChangeDto): HighlightDetailDto
+
+    @DELETE("api/v1/highlights/{id}/")
+    suspend fun deleteHighlight(@Path("id") id: String)
+
+    /** At the end. */
+    @POST("api/v1/highlights/{id}/stories/")
+    suspend fun addToHighlight(@Path("id") id: String, @Body body: StoryIdsDto): HighlightDetailDto
+
+    /** Past its day, in no other highlight and with no archive, the story is deleted for good. */
+    @DELETE("api/v1/highlights/{id}/stories/{storyId}/")
+    suspend fun removeFromHighlight(@Path("id") id: String, @Path("storyId") storyId: String)
+
+    /** Your stories past their day that are kept: `Paths.STORY_ARCHIVE` or a page's [PageDto.nextPath]. */
+    @GET
+    suspend fun archive(@Url path: String): PageDto<StoryDto>
+
+    @GET("api/v1/me/settings/")
+    suspend fun archiveSetting(): StoryArchiveSettingDto
+
+    @PATCH("api/v1/me/settings/")
+    suspend fun setArchive(@Body body: StoryArchiveSettingDto): StoryArchiveSettingDto
 }
 
 fun storyUpload(jpeg: ByteArray, caption: String, altText: String, audience: String): RequestBody =
