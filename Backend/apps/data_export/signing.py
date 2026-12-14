@@ -4,6 +4,8 @@ from django.conf import settings
 from django.core import signing
 from django.urls import reverse
 
+from common.storage import file_url
+
 SALT = "vyra.data-export"
 
 
@@ -21,5 +23,5 @@ def read_token(token):
 
 def download_url(request, export):
     if settings.USE_S3:
-        return export.file.url
+        return file_url(export.file, "vyra-data.zip", expire=link_ttl())
     return request.build_absolute_uri(reverse("data-export-file", kwargs={"token": make_token(export)}))

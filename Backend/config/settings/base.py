@@ -173,11 +173,13 @@ if USE_S3:
     # Private bucket + signed, expiring URLs for all user media.
     STORAGES = {
         "default": {
-            "BACKEND": "storages.backends.s3.S3Storage",
+            "BACKEND": "common.storage.MediaStorage",
             "OPTIONS": {
                 "bucket_name": env("AWS_STORAGE_BUCKET_NAME"),
                 "region_name": env("AWS_S3_REGION_NAME", default=None),
                 "endpoint_url": env("AWS_S3_ENDPOINT_URL", default=None),
+                # Links for phones and browsers, when they reach the storage at another address.
+                "public_endpoint_url": env("AWS_S3_PUBLIC_ENDPOINT_URL", default=None),
                 "custom_domain": env("AWS_S3_CUSTOM_DOMAIN", default=None),
                 "default_acl": "private",
                 "querystring_auth": True,

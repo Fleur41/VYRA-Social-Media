@@ -40,15 +40,13 @@ class MediaDownloadView(APIView):
         decision = can_download_media(request.user, post)
         if not decision.allowed:
             _deny(decision)
-        items = [
-            {
-                "media_id": m.pk,
-                "media_type": m.media_type,
-                "url": signing.signed_url(request, m.file, user_id=request.user.pk, kind="media", object_id=m.pk),
-                "filename": f"vyra_{post.author.username}_{str(post.pk)[:8]}_{m.position + 1}.{_ext(m.file.name)}",
-            }
-            for m in post.media.all()
-        ]
+        items = []
+        for m in post.media.all():
+            filename = f"vyra_{post.author.username}_{str(post.pk)[:8]}_{m.position + 1}.{_ext(m.file.name)}"
+            url = signing.signed_url(
+                request, m.file, user_id=request.user.pk, kind="media", object_id=m.pk, filename=filename
+            )
+            items.append({"media_id": m.pk, "media_type": m.media_type, "url": url, "filename": filename})
         DownloadEvent.objects.create(user=request.user, kind=DownloadEvent.Kind.MEDIA, post=post)
         return Response(
             {"items": items, "expires_in": signing.link_ttl(), "attribution": f"@{post.author.username} on VYRA"}
@@ -68,10 +66,13 @@ class AudioDownloadView(APIView):
             _deny(decision)
         audio = get_audio(post)
         DownloadEvent.objects.create(user=request.user, kind=DownloadEvent.Kind.AUDIO, post=post, audio=audio)
-        url = signing.signed_url(request, audio.file, user_id=request.user.pk, kind="audio", object_id=audio.pk)
+        filename = f"vyra_{audio.pk}.m4a"
+        url = signing.signed_url(
+            request, audio.file, user_id=request.user.pk, kind="audio", object_id=audio.pk, filename=filename
+        )
         return Response(
             {
-                "items": [{"media_id": None, "media_type": "audio", "url": url, "filename": f"vyra_{audio.pk}.m4a"}],
+                "items": [{"media_id": None, "media_type": "audio", "url": url, "filename": filename}],
                 "expires_in": signing.link_ttl(),
                 "attribution": f"{audio.title} — @{audio.creator.username} on VYRA",
             }

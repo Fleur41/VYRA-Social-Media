@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import UserSettings
 from common.exceptions import Conflict
+from common.storage import file_url
 
 from . import services
 from .models import Attachment, Conversation, Membership, Message
@@ -277,7 +278,8 @@ class AttachmentFileView(APIView):
                 else "This video couldn't be processed."
             )
         if settings.USE_S3:
-            return HttpResponseRedirect(attachment.file.url)  # pre-signed, expiring
+            # Pre-signed and expiring; shown or saved under its own name, as below.
+            return HttpResponseRedirect(file_url(attachment.file, attachment.original_name, as_attachment=False))
         content_type = (
             attachment.content_type or mimetypes.guess_type(attachment.file.name)[0] or "application/octet-stream"
         )
