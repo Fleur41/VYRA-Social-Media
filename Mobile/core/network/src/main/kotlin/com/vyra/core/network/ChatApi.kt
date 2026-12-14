@@ -2,10 +2,12 @@ package com.vyra.core.network
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Url
@@ -20,6 +22,11 @@ data class AttachmentDto(
     val width: Int?,
     val height: Int?,
     @Json(name = "processing_status") val processingStatus: String,
+    @Json(name = "content_type") val contentType: String = "",
+    /** In bytes. */
+    val size: Long = 0,
+    /** Voice notes only; told by the phone that recorded it. */
+    @Json(name = "duration_seconds") val durationSeconds: Double? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -75,6 +82,8 @@ data class MemberDto(
     val status: String,
     /** `null` when never, or when either side turned read receipts off. */
     @Json(name = "last_read_at") val lastReadAt: String?,
+    /** "admin" or "member". */
+    val role: String = "member",
 )
 
 @JsonClass(generateAdapter = true)
@@ -90,6 +99,7 @@ data class ConversationDto(
     @Json(name = "last_message") val lastMessage: MessageDto?,
     @Json(name = "last_message_at") val lastMessageAt: String?,
     @Json(name = "created_at") val createdAt: String,
+    @Json(name = "my_role") val myRole: String = "member",
 )
 
 @JsonClass(generateAdapter = true)
@@ -108,6 +118,12 @@ data class NewChatDto(val username: String)
 @JsonClass(generateAdapter = true)
 data class NewGroupDto(val title: String, val usernames: List<String>)
 
+@JsonClass(generateAdapter = true)
+data class GroupNameDto(val title: String)
+
+@JsonClass(generateAdapter = true)
+data class NewMembersDto(val usernames: List<String>)
+
 interface ChatApi {
     @GET
     suspend fun conversations(@Url path: String): PageDto<ConversationDto>
@@ -121,6 +137,18 @@ interface ChatApi {
 
     @POST("api/v1/conversations/group/")
     suspend fun createGroup(@Body body: NewGroupDto): ConversationDto
+
+    /** Group admins only. */
+    @PATCH("api/v1/conversations/{id}/")
+    suspend fun rename(@Path("id") id: String, @Body body: GroupNameDto): ConversationDto
+
+    /** Group admins only. */
+    @POST("api/v1/conversations/{id}/members/")
+    suspend fun addMembers(@Path("id") id: String, @Body body: NewMembersDto): ConversationDto
+
+    /** Group admins only. */
+    @DELETE("api/v1/conversations/{id}/members/{username}/")
+    suspend fun removeMember(@Path("id") id: String, @Path("username") username: String)
 
     /** Newest first. */
     @GET
@@ -166,3 +194,29 @@ interface ChatApi {
 fun photoAttachment(jpeg: ByteArray): RequestBody = form("file", jpeg).build()
 
 fun videoAttachment(video: RequestBody): RequestBody = form("file", video).build()
+
+/** A recording from the phone's microphone; the server trusts the phone for how long it is. */
+fun voiceAttachment(audio: RequestBody, seconds: Double): RequestBody = MultipartBody.Builder()
+    .setType(MultipartBody.FORM)
+    .addFormDataPart("file", "voice.m4a", audio)
+    .addFormDataPart("kind", "voice")
+    .addFormDataPart("duration_seconds", "%.1f".format(java.util.Locale.ROOT, seconds))
+    .build()
+
+/** A document, under the name it has on the phone. */
+fun fileAttachment(name: String, file: RequestBody): RequestBody = MultipartBody.Builder()
+    .setType(MultipartBody.FORM)
+    .addFormDataPart("file", name, file)
+    .build()
+
+/** What the server accepts as a file, besides photos and videos. */
+val CHAT_FILE_TYPES = listOf(
+    "application/pdf",
+    "text/plain",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/zip",
+)
