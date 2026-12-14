@@ -101,6 +101,25 @@ services:
       - "127.0.0.1:3478:3478"
       - "127.0.0.1:3478:3478/udp"
 
+  # Local S3-compatible storage, for trying USE_S3=true without a cloud account (docs/OPERATIONS.md).
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    profiles: [s3]
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
+    volumes:
+      - s3data:/data
+      - ./deploy/dev/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "127.0.0.1:8333:8333"
+
+  # Catches every email the server sends; read them at http://localhost:8125 (docs/OPERATIONS.md).
+  mail:
+    image: axllent/mailpit:v1.35.1
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:8125:8025"
+
 volumes:
   pgdata:
+  s3data:
   ltmodels:
