@@ -42,6 +42,10 @@ internal interface DataModule {
 
     @Binds fun onboarding(repository: DefaultOnboardingRepository): OnboardingRepository
 
+    @Binds fun postTools(repository: DefaultPostToolsRepository): PostToolsRepository
+
+    @Binds fun downloads(downloader: SystemFileDownloader): FileDownloader
+
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder
 
     @Binds fun videos(reader: ContentVideoReader): VideoReader
