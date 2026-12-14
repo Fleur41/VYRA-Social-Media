@@ -39,8 +39,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
    screen (2026-12-10); voice notes, files and managing groups (2026-12-14); voice and video calls (2026-12-14), ringing while the app is closed, calls that
    keep going in the background, and call history (2026-12-14).
-5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
-   alt-text tools in the create screens.
+5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). AURI's caption, ideas and alt-text
+   tools in the create screens (2026-12-14).
 6. ✅ Communities, opportunities, live, settings (including devices, legal, report a problem). Communities,
    opportunities, settings and live done (2026-12-10).
 7. ✅ Hardening: accessibility, offline states, LeakCanary in debug (2026-12-10). Play internal testing is ready to

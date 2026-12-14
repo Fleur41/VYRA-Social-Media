@@ -90,7 +90,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | Method | Path | Notes |
 |---|---|---|
 | POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending`; the worker transcodes them to H.264 MP4 without metadata (shorter side ≤ 1080) and replaces the upload. Media objects carry `renditions: [{label, url, width, height, size}]`, largest first (720p and 480p when the source is bigger), so the app can pick a smaller file on slow or metered connections |
-| GET / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / discard an unattached upload |
+| GET / PATCH / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / PATCH `{alt_text}` to change the description, before or after posting / discard an unattached upload |
 | POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
 | POST | `posts/{id}/repost/` | `caption?`; only public posts of public accounts |
