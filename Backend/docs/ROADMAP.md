@@ -21,6 +21,9 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   ✅ Firebase delivered our pushes to a browser (2026-12-07) and to the Android app on an emulator (2026-12-10); still to do: a real phone.
   ✅ Google sign-in worked with a real Google account on the web (2026-12-07); still to do: on Android,
   and Apple if wanted.
+  ✅ Media on an S3-compatible server (SeaweedFS) and email over SMTP (Mailpit) ran locally (2026-12-14): uploads,
+  signed links, video transcoding, downloads, chat files, data exports, the app's feed, and the reset and
+  confirmation emails; still to do: the real bucket and SMTP provider chosen for launch.
 - ✅ **Product decisions** (2026-12-06, ADR-046): no crossposting at launch (the share sheet covers
   sharing); the AURI crown is the brand mark, not a premium tier; messages from deleted accounts keep
   their text, shown as from a deleted account.

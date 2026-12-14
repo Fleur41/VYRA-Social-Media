@@ -32,6 +32,10 @@ Suggested alerts:
 
 **Calls (TURN relay).** Start it locally with `docker compose --profile turn up -d coturn`. In `.env`, set `TURN_URLS=turn:127.0.0.1:3478?transport=udp,turn:127.0.0.1:3478?transport=tcp` and the `TURN_SECRET` from `docker-compose.yml` (local only). Only apps on this computer can use it, and both callers need it. If calls connect on Wi-Fi but not on mobile data, check TURN first: `calls/ice-servers/` should say `turn_configured: true`, and the server clocks must agree, because credentials carry an expiry time.
 
+**Media on S3, locally.** `docker compose --profile s3 up -d s3` starts SeaweedFS, an S3-compatible server, with the key in `deploy/dev/seaweedfs-s3.json`. Create the bucket once (any S3 client, endpoint `http://localhost:8333`), then in `.env` set `USE_S3=true`, `AWS_STORAGE_BUCKET_NAME=vyra-media`, `AWS_S3_REGION_NAME=us-east-1`, `AWS_S3_ENDPOINT_URL=http://s3:8333`, `AWS_S3_PUBLIC_ENDPOINT_URL=http://localhost:8333`, `AWS_ACCESS_KEY_ID=vyra-dev`, `AWS_SECRET_ACCESS_KEY=local-dev-only-s3-secret`, and recreate `api` and `worker`. For the emulator, also `adb reverse tcp:8333 tcp:8333`. Media uploaded before the switch stays on local disk and won't show. `AWS_S3_PUBLIC_ENDPOINT_URL` is for any setup where the server reaches the storage at a private address: links are signed for the public one. Links use signature version 4, which every AWS region accepts.
+
+**Email, locally.** `docker compose --profile mail up -d mail` starts Mailpit, which catches every email; read them at http://localhost:8125. In `.env`: `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST=mail`, `EMAIL_PORT=1025`, `EMAIL_USE_TLS=false`.
+
 **Push (Firebase).** In `.env`, set `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_FILE` (the service account JSON, kept outside the repo and readable only by the server; in Docker, mount it and use the path inside the container). Use a separate Firebase project per environment. `push_sent` log lines show sent, failed and pruned counts; `fcm_send_failed status=400` means Firebase rejected the message, 401 or 403 the credentials or project.
 
 ## After a deploy

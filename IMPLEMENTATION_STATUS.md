@@ -254,6 +254,19 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - New reels can be made with a chosen sound (shown on the form, and removable to keep the video's own). The form also gained "Let others download it" (off by default, as on the server) and, for the video's own sound, "Let others use its sound"
 - Server: a reel that reuses a sound now gets it. Before, the sound was only credited and the video kept its own. Once the video is processed, the worker swaps the sound in, cut or padded to the video's length, without re-encoding the picture, in the main file and the smaller versions
 - Checked on the emulator against the local server: a silent 5-second video made with Dan's sound came out with that sound in both versions and still 5 seconds long; the sound page showed the new reel when opened again
+### ✅ Post actions like Instagram (2026-12-14)
+- Posts and reels: like, comment, repost and send, each with its count beside it only once it's above 0, and save on the right. New thin, rounded line icons (`VyraIcons`) for comment, repost, send and save
+- Repost from the feed: tap to repost (green, count up), tap again to undo. Shown only where reposting is allowed (public posts of public accounts, not your own); the send count shows on your own posts
+- Numbers read like Instagram's: exact below 10,000 (1,414), short above (68.5K)
+- Server: `DELETE posts/{id}/repost/` undoes a repost; posts carry `viewer_has_reposted` and `can_repost`
+
+### ✅ Media on S3 and email over SMTP, tried for real (2026-12-14)
+- Ran against a local S3-compatible server (SeaweedFS) and a local mail catcher (Mailpit), both optional services in `docker-compose.yml` (`--profile s3`, `--profile mail`; setup in `Backend/docs/OPERATIONS.md`)
+- Checked: photo posts, signed links (a changed or unsigned link is refused), post downloads, video transcoding with thumbnail and smaller version, chat files, data exports, and the Android feed showing a photo from the bucket; password-reset and email-confirmation emails sent over SMTP
+- Fixed what it found: links were signed with AWS's old signature version, which newer regions such as Cape Town (af-south-1) refuse, so version 4 is now used; downloaded files, chat files and data exports got their storage name instead of their own (`vyra-data.zip`, `notes.pdf`); download links lived an hour instead of the time the API reports; the story viewer downloaded a story again on each view
+- New `AWS_S3_PUBLIC_ENDPOINT_URL` for when the server reaches the storage at a private address: links are signed for the public one
+- Password-reset emails can link to a new web page, `/account/reset-password/`, since many mail apps don't open `vyra://` links; `check --deploy` warns while either email link isn't a web address (vyra.W004)
+
 ### ✅ AURI in the create screens (2026-12-14)
 - New post and New reel: "Write a caption" (say what it's about, pick a tone, choose one of three captions; the suggested hashtags are added unless taken off) and "Post ideas" (a topic and 3, 7 or 14 days gives a day-by-day plan; tapping an idea starts the caption with it). Both show only when AURI is on for the person
 - Each photo in a new post has "Describe with AURI": the photo is uploaded, AURI suggests a description, marked as AURI's until it's changed

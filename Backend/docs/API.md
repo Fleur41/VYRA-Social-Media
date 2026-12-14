@@ -22,6 +22,8 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 
 `GET|POST /account/delete/` (outside `/api/v1/`) is a public web page, not JSON: the account-deletion link Google Play requires. Login + password + a confirm box delete the account immediately (suspended accounts too); 5 attempts per IP and per login per 15 minutes; CSRF-protected, no scripts, strict CSP.
 
+`GET|POST /account/reset-password/?uid=…&token=…` and `GET|POST /account/verify-email/?token=…` are web pages too, for email links opened outside the app: opening one changes nothing until the form is sent. Point `PASSWORD_RESET_URL` and `EMAIL_VERIFY_URL` at them (or at App Links).
+
 `GET /metrics` (outside `/api/v1/`) serves Prometheus metrics when `METRICS_ENABLED`, only with `Authorization: Bearer <METRICS_TOKEN>`; 404 otherwise.
 
 ## Auth — `apps/accounts`
@@ -93,7 +95,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | GET / PATCH / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / PATCH `{alt_text}` to change the description, before or after posting / discard an unattached upload |
 | POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
-| POST | `posts/{id}/repost/` | `caption?`; only public posts of public accounts |
+| POST / DELETE | `posts/{id}/repost/` | `caption?`; only public posts of public accounts. DELETE undoes your repost (of the original, when given a repost) → `{repost_count}`. Posts carry `viewer_has_reposted` and `can_repost` |
 | GET | `feed/?order=ranked\|latest` | me + people I follow; muted & hidden excluded. Ranked by default (or the `home_feed_order` setting), each post with a `reason`. Ranked pages use `?page=` and `?refresh=1`; latest uses `?cursor=`. Just follow `next` |
 | GET | `users/{username}/posts/` | profile grid |
 | GET | `me/archive/` | my archived posts |
