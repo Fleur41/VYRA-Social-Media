@@ -132,6 +132,51 @@ def extract_audio(path):
         os.unlink(out)
 
 
+def replace_audio(video_path, audio_path, dest, duration):
+    """
+    Put `audio_path` in place of the video's own sound, cut or padded with silence to `duration`.
+    The picture is copied as it is, so this is quick. Raises VideoProcessingError on failure.
+    """
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        video_path,
+        "-i",
+        audio_path,
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map_metadata",
+        "-1",
+        "-c:v",
+        "copy",
+        "-af",
+        "apad",
+        "-t",
+        f"{duration:.3f}",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-ac",
+        "2",
+        "-movflags",
+        "+faststart",
+        dest,
+    ]
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, check=True)  # nosec B603
+    except subprocess.SubprocessError as exc:
+        raise VideoProcessingError("Could not add the sound.") from exc
+    if not os.path.exists(dest) or os.path.getsize(dest) == 0:
+        raise VideoProcessingError("Could not add the sound.")
+    return dest
+
+
 def _scale_filter(short_side):
     """Fit the shorter side to `short_side` (never upscale), keeping even dimensions for H.264."""
     s = int(short_side)

@@ -145,3 +145,44 @@ def test_reels_say_whether_you_follow_the_author(make_user, client_for, make_ree
     assert client.get("/api/v1/reels/").json()["results"][0]["viewer_follows_author"] is False
     client.post("/api/v1/users/creator/follow/")
     assert client.get("/api/v1/reels/").json()["results"][0]["viewer_follows_author"] is True
+
+
+def test_a_reused_sound_replaces_the_videos_own(make_user, make_reel):
+    from apps.posts import video
+    from apps.posts.models import Post
+
+    creator, fan = make_user("creator"), make_user("fan")
+    audio_id = make_reel(creator)["audio"]["id"]
+    # A silent video takes the sound, keeping its own length.
+    remix = make_reel(fan, audio=False, audio_id=audio_id)
+    media = Post.objects.get(pk=remix["id"]).media.get()
+    assert media.has_audio
+    with video.local_copy(media.file, suffix=".mp4") as path:
+        info = video.probe(path)
+    assert info.has_audio
+    assert abs(info.duration - media.duration_seconds) < 0.2
+    assert Audio.objects.count() == 1  # no new "original audio" for the remix
+
+
+def test_the_original_reel_keeps_its_own_sound(make_user, make_reel):
+    from apps.posts.models import Post
+    from apps.reels.services import apply_reused_audio
+
+    reel = Post.objects.get(pk=make_reel(make_user())["id"])
+    assert apply_reused_audio(reel) is False
+
+
+def test_a_sound_that_cant_be_added_leaves_the_reel_as_it_was(make_user, make_reel, monkeypatch):
+    from apps.posts import video
+    from apps.posts.models import Post
+
+    def fail(*args, **kwargs):
+        raise video.VideoProcessingError("no")
+
+    monkeypatch.setattr(video, "replace_audio", fail)
+    creator, fan = make_user("creator"), make_user("fan")
+    audio_id = make_reel(creator)["audio"]["id"]
+    remix = make_reel(fan, audio=False, audio_id=audio_id)
+    media = Post.objects.get(pk=remix["id"]).media.get()
+    assert not media.has_audio
+    assert remix["audio"]["id"] == audio_id

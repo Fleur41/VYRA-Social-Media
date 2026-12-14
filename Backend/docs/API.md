@@ -157,7 +157,7 @@ A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, rep
 | GET / PATCH | `audio/{id}/` | sound details; PATCH (creator only) `title, allow_reuse, allow_download` |
 | GET | `audio/{id}/reels/` | reels using this sound |
 
-Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" after processing.
+Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" after processing. With it, once the video is processed the worker puts that sound in place of the video's own (cut or padded with silence to the video's length, in every version of the file); if that fails, the reel keeps its own sound and still credits the one chosen.
 
 ## Stories — `apps/stories`
 Stories expire after 24 hours. Expired stories are never returned here, and they're purged every 15 minutes unless they're in a highlight or the author turned on `archive_stories`.
