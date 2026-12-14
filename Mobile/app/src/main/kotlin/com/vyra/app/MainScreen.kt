@@ -91,6 +91,7 @@ import com.vyra.feature.communities.NewCommunityRoute
 import com.vyra.feature.communities.NewCommunityScreen
 import com.vyra.feature.create.CreateScreen
 import com.vyra.feature.create.CreateSheet
+import com.vyra.feature.create.NewReelRoute
 import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.SearchScreen
@@ -133,6 +134,8 @@ import com.vyra.feature.profile.PeopleScreen
 import com.vyra.feature.profile.UserProfileScreen
 import com.vyra.feature.profile.UserRoute
 import com.vyra.feature.reels.ReelsScreen
+import com.vyra.feature.reels.SoundRoute
+import com.vyra.feature.reels.SoundScreen
 import com.vyra.feature.safety.ReportRoute
 import com.vyra.feature.safety.ReportScreen
 import com.vyra.feature.settings.DataExportRoute
@@ -169,7 +172,6 @@ import kotlinx.serialization.Serializable
 @Serializable private data object SettingsRoute
 @Serializable private data object CreateRoute
 @Serializable private data object NewStoryRoute
-@Serializable private data object NewReelRoute
 @Serializable private data object EditProfileRoute
 @Serializable private data object NewChatRoute
 @Serializable private data object ChatRequestsRoute
@@ -258,7 +260,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 },
             )
         }
-        val onNewReel = { nav.navigate(NewReelRoute) { launchSingleTop = true } }
+        val onNewReel = { nav.navigate(NewReelRoute()) { launchSingleTop = true } }
         val context = LocalContext.current
         val onDestination = { destination: Destination ->
             when (destination) {
@@ -303,6 +305,15 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onReport = onReportPost,
                     onSend = onSendPost,
                     onSimilar = { nav.navigate(SimilarRoute(it)) { launchSingleTop = true } },
+                    onSound = { nav.navigate(SoundRoute(it)) { launchSingleTop = true } },
+                )
+            }
+            composable<SoundRoute> {
+                SoundScreen(
+                    onBack = onBack,
+                    onUser = onUser,
+                    onPost = onPost,
+                    onUseSound = { nav.navigate(NewReelRoute(soundId = it)) { launchSingleTop = true } },
                 )
             }
             composable<SimilarRoute> { SimilarScreen(onBack, onPost) }

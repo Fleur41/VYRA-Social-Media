@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.VerticalPager
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,6 +110,7 @@ fun ReelsScreen(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     onSimilar: (String) -> Unit,
+    onSound: (String) -> Unit,
     viewModel: ReelsViewModel = hiltViewModel(),
 ) {
     val reels = viewModel.reels.collectAsLazyPagingItems()
@@ -196,6 +199,7 @@ fun ReelsScreen(
                                     onComments = onComments,
                                     onUser = onUser,
                                     onSend = onSend,
+                                    onSound = onSound,
                                 )
                             }
                         }
@@ -244,6 +248,7 @@ private fun Reel(
     onComments: (String) -> Unit,
     onUser: (String) -> Unit,
     onSend: (Post) -> Unit,
+    onSound: (String) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val moreLabel = stringResource(UiR.string.more_options)
@@ -329,6 +334,7 @@ private fun Reel(
                 { viewModel.follow(reel) },
                 { viewModel.translate(reel) },
                 onUser,
+                onSound,
                 Modifier.weight(1f).padding(bottom = 8.dp),
             )
             Buttons(reel, muted, viewModel, onMute, onComments, onSend)
@@ -344,6 +350,7 @@ private fun About(
     onFollow: () -> Unit,
     onTranslation: () -> Unit,
     onUser: (String) -> Unit,
+    onSound: (String) -> Unit,
     modifier: Modifier,
 ) {
     var open by remember(reel.id) { mutableStateOf(false) }
@@ -394,6 +401,25 @@ private fun About(
                 fontStyle = FontStyle.Italic,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onTranslation).heightIn(min = 32.dp),
             )
+        }
+        reel.sound?.let { sound ->
+            val label = stringResource(R.string.open_sound, sound.title)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClickLabel = label) { onSound(sound.id) }
+                    .heightIn(min = 40.dp)
+                    .semantics(mergeDescendants = true) {},
+            ) {
+                Icon(Icons.Outlined.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(
+                    sound.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

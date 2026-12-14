@@ -3,17 +3,22 @@ package com.vyra.feature.reels
 import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.Account
+import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostTool
 import com.vyra.core.data.PostToolsRepository
 import com.vyra.core.data.ShareChannel
+import com.vyra.core.data.Sound
+import com.vyra.core.data.SoundRepository
 import com.vyra.core.data.ToolAccess
 import com.vyra.core.data.User
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -33,6 +38,8 @@ private fun reel(id: String, own: Boolean = false) = Post(
     original = null, commentsEnabled = true, location = "", likeCount = 0, likedBy = emptyList(), commentCount = 0,
     isLiked = false, isSaved = false, followsAuthor = false, isOwn = own, isEdited = false, createdAt = Instant.EPOCH,
 )
+
+private fun account(id: String) = Account(id, id, "", true, id, null, false, "", "", "", false, 0, 0, 0)
 
 /** Only what the reels screen asks for when it opens; anything else would be a surprise. */
 private inline fun <reified T : Any> stub(): T = Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
@@ -129,5 +136,49 @@ class ReelsViewModelTest {
         model.noticeShown()
         model.share(reel("r1"), ShareChannel.EXTERNAL) {}
         assertNull(model.notice.value)
+    }
+
+    private val trumpet = Sound("s1", "Original audio – ben", User("u", "ben", "Ben", null, false), "r1", true, false, 2)
+
+    private inner class FakeSounds : SoundRepository {
+        var sound: Outcome<Sound> = Outcome.Success(trumpet)
+        var change: Outcome<Sound>? = null
+        var loads = 0
+        override suspend fun sound(id: String) = sound.also { loads++ }
+        override fun reels(id: String) = flowOf(PagingData.empty<Post>())
+        override suspend fun change(id: String, allowReuse: Boolean?, allowDownload: Boolean?) = change
+            ?: Outcome.Success(trumpet.copy(allowReuse = allowReuse ?: trumpet.allowReuse, allowDownload = allowDownload ?: trumpet.allowDownload))
+    }
+
+    private fun accounts(id: String): AccountRepository = Proxy.newProxyInstance(
+        AccountRepository::class.java.classLoader,
+        arrayOf(AccountRepository::class.java),
+    ) { _, method, _ ->
+        if (method.name == "getAccount") MutableStateFlow(account(id)) else error(method.name)
+    } as AccountRepository
+
+    @Test fun `only the creator may change a sound, and a refused change is taken back`() {
+        val sounds = FakeSounds()
+        val other = SoundViewModel(SoundRoute("s1"), sounds, accounts("someone"))
+        assertFalse(other.state.value.isMine)
+        val mine = SoundViewModel(SoundRoute("s1"), sounds, accounts("u"))
+        assertTrue(mine.state.value.isMine)
+        mine.setAllowDownload(true)
+        assertTrue(mine.state.value.sound!!.allowDownload)
+        sounds.change = Outcome.Failure(AppError.Offline)
+        mine.setAllowReuse(false)
+        assertTrue(mine.state.value.sound!!.allowReuse)
+        assertEquals(AppError.Offline, mine.state.value.changeError)
+    }
+
+    @Test fun `the sound reloads when coming back to it, not when first shown`() {
+        val sounds = FakeSounds()
+        val model = SoundViewModel(SoundRoute("s1"), sounds, accounts("u"))
+        var refreshed = 0
+        model.resumed { refreshed++ }
+        assertEquals(1, sounds.loads)
+        model.resumed { refreshed++ }
+        assertEquals(2, sounds.loads)
+        assertEquals(1, refreshed)
     }
 }

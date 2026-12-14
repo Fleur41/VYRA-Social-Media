@@ -34,4 +34,16 @@
     <string name="downloading_sound">Downloading the sound to Downloads/VYRA</string>
     <string name="download_not_allowed">The creator doesn\'t allow this download.</string>
     <string name="translation_unavailable">Translation isn\'t available right now.</string>
+    <string name="sound">Sound</string>
+    <string name="open_sound">Sound: %1$s</string>
+    <string name="sound_unavailable">This sound isn\'t available</string>
+    <string name="sound_reels_failed">Reels with this sound can\'t be loaded</string>
+    <plurals name="sound_reel_count">
+        <item quantity="one">%1$s reel</item>
+        <item quantity="other">%1$s reels</item>
+    </plurals>
+    <string name="use_sound">Use this sound</string>
+    <string name="sound_not_shared">The creator doesn\'t let others use this sound.</string>
+    <string name="sound_allow_reuse">Let others use this sound</string>
+    <string name="sound_allow_download">Let others download this sound</string>
 </resources>
