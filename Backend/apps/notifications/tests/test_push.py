@@ -215,3 +215,16 @@ def test_fcm_payload_for_the_app_has_no_notification():
             "android": {"priority": "HIGH"},
         }
     ]
+
+
+def test_fcm_payload_can_expire():
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content)["message"])
+        return httpx.Response(200, json={})
+
+    provider = FCMProvider("vyra-test", _Creds(), transport=httpx.MockTransport(handler))
+    provider.send(["ok"], PushMessage("VYRA", "Incoming call", {"type": "call"}, data_only=True, ttl_seconds=45))
+    provider.send(["ok"], PushMessage("VYRA", "Incoming call", {"type": "call"}, ttl_seconds=45))
+    assert [m["android"]["ttl"] for m in seen] == ["45s", "45s"]

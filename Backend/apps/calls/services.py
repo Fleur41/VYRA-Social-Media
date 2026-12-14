@@ -102,7 +102,7 @@ def accept(user, call_id):
     me.state, me.joined_at, me.left_at = P.JOINED, timezone.now(), None  # groups: re-join allowed
     me.save(update_fields=["state", "joined_at", "left_at"])
     _reconcile(call)
-    events.call_updated(call)
+    events.call_updated(call, answered_by=user)
     return call
 
 
@@ -115,7 +115,7 @@ def decline(user, call_id):
     me.state = P.DECLINED
     me.save(update_fields=["state"])
     _reconcile(call)
-    events.call_updated(call)
+    events.call_updated(call, answered_by=user)
     return call
 
 

@@ -54,8 +54,13 @@ class FCMProvider(PushProvider):
             data |= {"title": message.title, "body": message.body}
             if message.collapse_key:
                 data["tag"] = message.collapse_key
-            return {"message": {"token": token, "data": data, "android": {"priority": "HIGH"}}}
+            android = {"priority": "HIGH"}
+            if message.ttl_seconds is not None:
+                android["ttl"] = f"{message.ttl_seconds}s"
+            return {"message": {"token": token, "data": data, "android": android}}
         android = {"priority": "HIGH", "notification": {"channel_id": message.data.get("channel", "general")}}
+        if message.ttl_seconds is not None:
+            android["ttl"] = f"{message.ttl_seconds}s"
         if message.collapse_key:
             android["collapse_key"] = message.collapse_key
             android["notification"]["tag"] = message.collapse_key

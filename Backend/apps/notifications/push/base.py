@@ -13,6 +13,8 @@ class PushMessage:
     # The Android app writes the text in its own language and shows nothing after signing out, so the
     # phone must hand the push to the app instead of showing it. Title and body go along as a fallback.
     data_only: bool = False
+    # Dropped by Firebase if the phone can't be reached in time, e.g. a call that has stopped ringing.
+    ttl_seconds: int | None = None
 
 
 @dataclass

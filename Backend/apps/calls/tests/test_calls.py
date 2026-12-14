@@ -97,6 +97,41 @@ def test_incoming_call_push(pair, client_for, django_capture_on_commit_callbacks
     with django_capture_on_commit_callbacks(execute=True):
         start(client_for(a), conv["id"], "audio")
     assert [m.body for _, m in FakePushProvider.outbox] == ["Incoming voice call from @a"]
+    ((_, message),) = FakePushProvider.outbox
+    assert message.data["kind"] == "audio" and message.data["actor"] == "a" and message.data["type"] == "call"
+    assert message.ttl_seconds == 45 and message.data_only
+
+
+def _stopped(outbox):
+    return sorted(token for token, m in outbox if m.data["type"] == "call_ringing_stopped")
+
+
+def test_phones_stop_ringing_when_nobody_answered(pair, client_for, django_capture_on_commit_callbacks):
+    a, b, conv = pair
+    client_for(b).post("/api/v1/devices/", {"token": "tok-b"})
+    client_for(b).post("/api/v1/devices/", {"token": "web-b", "platform": "web"})
+    client_for(a).post("/api/v1/devices/", {"token": "tok-a"})
+    with django_capture_on_commit_callbacks(execute=True):
+        call = start(client_for(a), conv["id"], "audio").json()
+    FakePushProvider.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(a).post(f"/api/v1/calls/{call['id']}/leave/")
+    # Only b's Android phone: the caller isn't ringing, and a browser would show it.
+    assert _stopped(FakePushProvider.outbox) == ["tok-b"]
+    assert all(m.data_only for _, m in FakePushProvider.outbox)
+
+
+def test_answering_a_group_call_stops_only_your_own_phones(make_user, client_for, django_capture_on_commit_callbacks):
+    admin, b, c = make_user("admin"), make_user("b"), make_user("c")
+    for u in (b, c):
+        client_for(u).post("/api/v1/users/admin/follow/")
+        client_for(u).post("/api/v1/devices/", {"token": f"tok-{u.username}"})
+    group = client_for(admin).post("/api/v1/conversations/group/", {"title": "Devs", "usernames": ["b", "c"]}).json()
+    call = start(client_for(admin), group["id"], "audio").json()
+    FakePushProvider.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        client_for(b).post(f"/api/v1/calls/{call['id']}/accept/")
+    assert _stopped(FakePushProvider.outbox) == ["tok-b"]  # c's phone keeps ringing
 
 
 @override_settings(TURN_URLS=["turn:turn.vyra.test:3478"], TURN_SECRET="s3cret", TURN_CREDENTIAL_TTL_SECONDS=600)
