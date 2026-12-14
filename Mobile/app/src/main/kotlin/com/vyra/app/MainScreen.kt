@@ -94,6 +94,8 @@ import com.vyra.feature.create.CreateSheet
 import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.SearchScreen
+import com.vyra.feature.explore.SimilarRoute
+import com.vyra.feature.explore.SimilarScreen
 import com.vyra.feature.home.HomeScreen
 import com.vyra.feature.live.GoLiveRoute
 import com.vyra.feature.live.GoLiveScreen
@@ -293,7 +295,17 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     bell = { Bell(live) { onDestination(Destination.Notifications) } },
                 )
             }
-            composable<ReelsTab> { ReelsScreen(onNewReel, onPost, onUser, onReportPost, onSendPost) }
+            composable<ReelsTab> {
+                ReelsScreen(
+                    onCreate = onNewReel,
+                    onComments = onPost,
+                    onUser = onUser,
+                    onReport = onReportPost,
+                    onSend = onSendPost,
+                    onSimilar = { nav.navigate(SimilarRoute(it)) { launchSingleTop = true } },
+                )
+            }
+            composable<SimilarRoute> { SimilarScreen(onBack, onPost) }
             composable<ChatTab> {
                 ChatsScreen(
                     onChat = onChat,

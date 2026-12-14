@@ -8,4 +8,30 @@
     <string name="no_reels_title">Bado hakuna reels</string>
     <string name="no_reels_body">Shiriki ya kwanza kwa kitufe cha kamera hapo juu.</string>
     <string name="reels_failed">Reels haziwezi kupakiwa</string>
+    <string name="share_outside">Shiriki nje ya VYRA</string>
+    <string name="share_reel">Shiriki reel</string>
+    <string name="share_reel_text">Reel ya @%1$s kwenye VYRA</string>
+    <string name="copy_link">Nakili kiungo</string>
+    <string name="link_copied">Kiungo kimenakiliwa</string>
+    <string name="delete_reel">Futa reel</string>
+    <string name="delete_reel_question">Ungependa kufuta reel hii?</string>
+    <string name="tools_failed">Upakuaji na tafsiri haviwezi kupakiwa.</string>
+    <string name="download_video">Pakua video</string>
+    <string name="download_sound">Pakua sauti</string>
+    <string name="creator_turned_off_downloads">Mtayarishi amezima upakuaji</string>
+    <string name="sound_not_original">Sauti za mtayarishi mwenyewe pekee ndizo zinaweza kupakuliwa</string>
+    <string name="video_not_ready">Bado haiko tayari</string>
+    <string name="translate_caption">Tafsiri maelezo</string>
+    <string name="show_original">Onyesha asili</string>
+    <string name="show_translation">Onyesha tafsiri</string>
+    <string name="translating">Inatafsiri…</string>
+    <string name="machine_translation">Tafsiri ya mashine, huenda si sahihi. Gusa uone asili.</string>
+    <string name="find_similar">Tafuta zinazofanana</string>
+    <plurals name="downloading_files">
+        <item quantity="one">Inapakua kwenye Downloads/VYRA</item>
+        <item quantity="other">Inapakua faili %1$d kwenye Downloads/VYRA</item>
+    </plurals>
+    <string name="downloading_sound">Inapakua sauti kwenye Downloads/VYRA</string>
+    <string name="download_not_allowed">Mtayarishi haruhusu upakuaji huu.</string>
+    <string name="translation_unavailable">Tafsiri haipatikani kwa sasa.</string>
 </resources>

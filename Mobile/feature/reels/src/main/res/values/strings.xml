@@ -8,4 +8,30 @@
     <string name="no_reels_title">No reels yet</string>
     <string name="no_reels_body">Share the first one with the camera button above.</string>
     <string name="reels_failed">Reels can\'t be loaded</string>
+    <string name="share_outside">Share outside VYRA</string>
+    <string name="share_reel">Share reel</string>
+    <string name="share_reel_text">A reel by @%1$s on VYRA</string>
+    <string name="copy_link">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="delete_reel">Delete reel</string>
+    <string name="delete_reel_question">Delete this reel?</string>
+    <string name="tools_failed">Downloads and translation can\'t be loaded.</string>
+    <string name="download_video">Download video</string>
+    <string name="download_sound">Download sound</string>
+    <string name="creator_turned_off_downloads">The creator turned off downloads</string>
+    <string name="sound_not_original">Only a creator\'s own sounds can be downloaded</string>
+    <string name="video_not_ready">Not ready yet</string>
+    <string name="translate_caption">Translate caption</string>
+    <string name="show_original">Show original</string>
+    <string name="show_translation">Show translation</string>
+    <string name="translating">Translating…</string>
+    <string name="machine_translation">Machine translation, may be inaccurate. Tap for the original.</string>
+    <string name="find_similar">Find similar</string>
+    <plurals name="downloading_files">
+        <item quantity="one">Downloading to Downloads/VYRA</item>
+        <item quantity="other">Downloading %1$d files to Downloads/VYRA</item>
+    </plurals>
+    <string name="downloading_sound">Downloading the sound to Downloads/VYRA</string>
+    <string name="download_not_allowed">The creator doesn\'t allow this download.</string>
+    <string name="translation_unavailable">Translation isn\'t available right now.</string>
 </resources>

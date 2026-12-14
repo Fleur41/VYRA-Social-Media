@@ -1,7 +1,13 @@
 package com.vyra.feature.reels
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -50,12 +58,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.vyra.core.common.AppError
 import com.vyra.core.data.Post
 import com.vyra.core.data.VideoStatus
 import com.vyra.core.designsystem.Avatar
@@ -74,7 +88,7 @@ import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LightStatusIcons
 import com.vyra.core.ui.LikeRed
 import com.vyra.core.ui.PlayIcon
-import com.vyra.core.ui.PostMenu
+import com.vyra.core.ui.R as UiR
 import com.vyra.core.ui.ShowErrors
 import com.vyra.core.ui.UserText
 import com.vyra.core.ui.VideoFailed
@@ -83,7 +97,6 @@ import com.vyra.core.ui.appError
 import com.vyra.core.ui.compactNumber
 import com.vyra.core.ui.rememberVideo
 import kotlinx.coroutines.delay
-import com.vyra.core.ui.R as UiR
 
 /** One reel at a time over the whole screen, always dark. Swipe up for the next one. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,9 +107,31 @@ fun ReelsScreen(
     onUser: (String) -> Unit,
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
+    onSimilar: (String) -> Unit,
     viewModel: ReelsViewModel = hiltViewModel(),
 ) {
     val reels = viewModel.reels.collectAsLazyPagingItems()
+    val sheet by viewModel.sheet.collectAsStateWithLifecycle()
+    val translations by viewModel.translations.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Android 8 and 9 need permission to save into Downloads.
+    var waitingDownload by remember { mutableStateOf<Pair<Post, Boolean>?>(null) }
+    val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val (post, audioOnly) = waitingDownload ?: return@rememberLauncherForActivityResult
+        waitingDownload = null
+        if (granted) viewModel.download(post, audioOnly) else viewModel.closeSheet()
+    }
+    val download = { post: Post, audioOnly: Boolean ->
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            waitingDownload = post to audioOnly
+            storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            viewModel.download(post, audioOnly)
+        }
+    }
     val followed by viewModel.followed.collectAsStateWithLifecycle()
     val followError by viewModel.followError.collectAsStateWithLifecycle()
     var muted by rememberSaveable { mutableStateOf(false) }
@@ -106,6 +141,22 @@ fun ReelsScreen(
 
     VyraTheme(dark = true) {
         ShowErrors(viewModel.actions, snackbar)
+        val noticeText = notice?.let { noticeText(it) }
+        LaunchedEffect(notice) {
+            if (noticeText != null) snackbar.showSnackbar(noticeText)
+            if (notice != null) viewModel.noticeShown()
+        }
+        sheet?.let {
+            ReelSheet(
+                sheet = it,
+                translation = translations[it.post.id],
+                viewModel = viewModel,
+                onDownload = download,
+                onSimilar = onSimilar,
+                onReport = onReport,
+                onSend = onSend,
+            )
+        }
         val message = followError?.text()
         LaunchedEffect(message) {
             if (message != null) {
@@ -139,11 +190,11 @@ fun ReelsScreen(
                                     isCurrent = pager.settledPage == index,
                                     muted = muted,
                                     showFollow = !reel.isOwn && !reel.followsAuthor && reel.author.id !in followed,
+                                    translation = translations[reel.id],
                                     viewModel = viewModel,
                                     onMute = { muted = !muted },
                                     onComments = onComments,
                                     onUser = onUser,
-                                    onReport = onReport,
                                     onSend = onSend,
                                 )
                             }
@@ -187,13 +238,15 @@ private fun Reel(
     isCurrent: Boolean,
     muted: Boolean,
     showFollow: Boolean,
+    translation: ReelsViewModel.Translation?,
     viewModel: ReelsViewModel,
     onMute: () -> Unit,
     onComments: (String) -> Unit,
     onUser: (String) -> Unit,
-    onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val moreLabel = stringResource(UiR.string.more_options)
     var paused by remember { mutableStateOf(false) }
     // Coming back to a reel plays it again.
     LaunchedEffect(isCurrent) { if (!isCurrent) paused = false }
@@ -225,11 +278,16 @@ private fun Reel(
                 poster = { RemoteImage(media.imageUrl, null, Modifier.fillMaxSize(), scale) },
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable(
+                    .combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClickLabel = playLabel,
                         role = Role.Button,
+                        onLongClickLabel = moreLabel,
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.openSheet(reel)
+                        },
                     ) { paused = !paused }
                     .semantics { contentDescription = description },
             )
@@ -247,7 +305,14 @@ private fun Reel(
                 VideoStatus.FAILED -> UiR.string.video_preparing_failed
                 else -> UiR.string.video_failed
             }
-            Text(stringResource(text), Modifier.align(Alignment.Center).padding(48.dp))
+            Text(
+                stringResource(text),
+                Modifier
+                    .fillMaxSize()
+                    .combinedClickable(onLongClickLabel = moreLabel, onLongClick = { viewModel.openSheet(reel) }) {}
+                    .padding(48.dp)
+                    .wrapContentSize(),
+            )
         }
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -257,8 +322,16 @@ private fun Reel(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
                 .padding(start = 16.dp, end = 4.dp, top = 48.dp, bottom = 12.dp),
         ) {
-            About(reel, showFollow, { viewModel.follow(reel) }, onUser, Modifier.weight(1f).padding(bottom = 8.dp))
-            Buttons(reel, muted, viewModel, onMute, onComments, onReport, onSend)
+            About(
+                reel,
+                showFollow,
+                translation,
+                { viewModel.follow(reel) },
+                { viewModel.translate(reel) },
+                onUser,
+                Modifier.weight(1f).padding(bottom = 8.dp),
+            )
+            Buttons(reel, muted, viewModel, onMute, onComments, onSend)
         }
     }
 }
@@ -267,7 +340,9 @@ private fun Reel(
 private fun About(
     reel: Post,
     showFollow: Boolean,
+    translation: ReelsViewModel.Translation?,
     onFollow: () -> Unit,
+    onTranslation: () -> Unit,
     onUser: (String) -> Unit,
     modifier: Modifier,
 ) {
@@ -296,13 +371,28 @@ private fun About(
                 OutlinedButton(onClick = onFollow) { Text(stringResource(R.string.reel_follow), color = Color.White) }
             }
         }
+        val translated = translation?.text?.takeIf { translation.shown }
         if (reel.caption.isNotBlank()) {
             UserText(
-                text = reel.caption,
-                mentions = reel.mentions,
+                text = translated ?: reel.caption,
+                mentions = if (translated == null) reel.mentions else emptyList(),
                 onUser = onUser,
                 maxLines = if (open) 12 else 2,
                 modifier = Modifier.fillMaxWidth().clickable { open = !open },
+            )
+        }
+        when {
+            translation?.loading == true -> Text(
+                stringResource(R.string.translating),
+                style = MaterialTheme.typography.labelMedium,
+                fontStyle = FontStyle.Italic,
+            )
+            translation?.text != null -> Text(
+                // Machine translations can be wrong, so the original is always a tap away.
+                stringResource(if (translation.shown) R.string.machine_translation else R.string.show_translation),
+                style = MaterialTheme.typography.labelMedium,
+                fontStyle = FontStyle.Italic,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onTranslation).heightIn(min = 32.dp),
             )
         }
     }
@@ -315,7 +405,6 @@ private fun Buttons(
     viewModel: ReelsViewModel,
     onMute: () -> Unit,
     onComments: (String) -> Unit,
-    onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -342,7 +431,9 @@ private fun Buttons(
             label = stringResource(if (muted) R.string.unmute else R.string.mute),
             onClick = onMute,
         )
-        PostMenu(reel, viewModel.actions, onReport)
+        IconButton(onClick = { viewModel.openSheet(reel) }) {
+            Icon(Icons.Filled.MoreVert, stringResource(UiR.string.more_options))
+        }
     }
 }
 
@@ -357,5 +448,20 @@ private fun ReelButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 4.dp)) {
         IconButton(onClick = onClick) { Icon(icon, label, tint = tint) }
         if (count != null) Text(compactNumber(count), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun noticeText(notice: ReelsViewModel.Notice): String? = when (notice) {
+    is ReelsViewModel.Notice.Downloading -> if (notice.audioOnly) {
+        stringResource(R.string.downloading_sound)
+    } else {
+        pluralStringResource(R.plurals.downloading_files, notice.files, notice.files)
+    }
+    ReelsViewModel.Notice.LinkCopied -> if (systemConfirmsCopy) null else stringResource(R.string.link_copied)
+    is ReelsViewModel.Notice.Failed -> when ((notice.error as? AppError.Api)?.status) {
+        403 -> stringResource(R.string.download_not_allowed)
+        503 -> stringResource(R.string.translation_unavailable)
+        else -> notice.error.text()
     }
 }
