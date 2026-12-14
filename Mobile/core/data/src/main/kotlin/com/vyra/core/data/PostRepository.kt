@@ -32,6 +32,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
+/** How a new reel is shared. */
+data class ReelOptions(
+    val audience: Audience = Audience.PUBLIC,
+    val commentsEnabled: Boolean = true,
+    /** Off by default, as on the server: others may download it only if the creator says so. */
+    val allowDownloads: Boolean = false,
+    /** Another reel's sound to use instead of the video's own. */
+    val soundId: String? = null,
+    /** For the video's own sound: whether others may use it in their reels. */
+    val allowSoundReuse: Boolean = true,
+)
+
 interface PostRepository {
     fun home(): Flow<PagingData<Post>>
     fun reels(): Flow<PagingData<Post>>
@@ -55,7 +67,7 @@ interface PostRepository {
     suspend fun create(caption: String, mediaIds: List<String>, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
 
     /** Others see the reel once the server has prepared its video. */
-    suspend fun createReel(caption: String, mediaId: String, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
+    suspend fun createReel(caption: String, mediaId: String, options: ReelOptions): Outcome<Unit>
 
     /** Counts a reel that has played for a second. Sent a little later, several at once. */
     fun reelViewed(id: String)
@@ -146,13 +158,17 @@ internal class DefaultPostRepository @Inject constructor(
     override suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit) =
         caller.call { api.upload(videoUpload(video.body(onProgress), altText = "")) }.map { it.id }
 
-    override suspend fun createReel(
-        caption: String,
-        mediaId: String,
-        audience: Audience,
-        commentsEnabled: Boolean,
-    ) = finishing {
-        caller.call { api.createReel(NewReelDto(mediaId, caption.trim(), audience.value, commentsEnabled)) }.map {
+    override suspend fun createReel(caption: String, mediaId: String, options: ReelOptions) = finishing {
+        val body = NewReelDto(
+            mediaId = mediaId,
+            caption = caption.trim(),
+            visibility = options.audience.value,
+            commentsEnabled = options.commentsEnabled,
+            allowDownloads = options.allowDownloads,
+            audioId = options.soundId,
+            allowAudioReuse = options.allowSoundReuse,
+        )
+        caller.call { api.createReel(body) }.map {
             dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username)))
             scope.launch { refreshUntilPrepared(it.id) }
             Unit

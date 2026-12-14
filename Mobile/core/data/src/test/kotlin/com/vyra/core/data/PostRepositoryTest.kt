@@ -16,6 +16,8 @@ import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.PostApi
+import com.vyra.core.network.SoundChangeDto
+import com.vyra.core.network.SoundDto
 import com.vyra.core.network.PostDto
 import com.vyra.core.network.RenditionDto
 import com.vyra.core.network.UserDto
@@ -69,8 +71,11 @@ private class FakePostApi : PostApi {
     override suspend fun delete(id: String) = Unit
     override suspend fun upload(body: RequestBody): MediaDto = error("unused")
     override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true)
+    override suspend fun sound(id: String): SoundDto = error("unused")
+    override suspend fun changeSound(id: String, body: SoundChangeDto): SoundDto = error("unused")
+    var reelBody: NewReelDto? = null
     override suspend fun createReel(body: NewReelDto) =
-        post("reel").copy(caption = body.caption, isOwn = true, media = listOf(video("pending")))
+        post("reel").copy(caption = body.caption, isOwn = true, media = listOf(video("pending"))).also { reelBody = body }
     override suspend fun recordViews(body: ViewsDto) {
         views += body.postIds
     }
@@ -189,11 +194,19 @@ class PostRepositoryTest {
     @Test fun `a new reel shows first on Home while its video is prepared`() = runBlocking {
         api.pages = { PageDto(null, listOf(post("a"))) }
         home()
-        assertEquals(Outcome.Success(Unit), posts.createReel(" Hi ", "v", Audience.PUBLIC, commentsEnabled = true))
+        assertEquals(Outcome.Success(Unit), posts.createReel(" Hi ", "v", ReelOptions(allowDownloads = true, soundId = "s1")))
+        assertEquals(NewReelDto("v", "Hi", "public", true, allowDownloads = true, audioId = "s1", allowAudioReuse = true), api.reelBody)
         val reel = posts.post("reel").first()!!
         assertEquals("Hi", reel.caption)
         assertEquals(VideoStatus.PREPARING, reel.media.single().videoStatus)
         assertNull(reel.media.single().videoUrl)
+    }
+
+    @Test fun `a reel's sound comes with it, and a post has none`() {
+        val sound = SoundDto("s1", "Original audio – amina", UserDto("u", "amina", "Amina", null, false), "r1", true, false, 4)
+        assertEquals("Original audio – amina", post("r").copy(audio = sound).toPost().sound?.title)
+        assertEquals("amina", post("r").copy(audio = sound).toPost().sound?.creator?.username)
+        assertNull(post("p").toPost().sound)
     }
 
     @Test fun `a prepared video plays in a size for phones`() {

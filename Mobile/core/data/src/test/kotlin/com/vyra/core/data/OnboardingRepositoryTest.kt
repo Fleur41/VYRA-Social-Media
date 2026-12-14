@@ -17,6 +17,8 @@ import com.vyra.core.network.OnboardingApi
 import com.vyra.core.network.OnboardingSettingsDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.PostApi
+import com.vyra.core.network.SoundChangeDto
+import com.vyra.core.network.SoundDto
 import com.vyra.core.network.PostDto
 import com.vyra.core.network.TrendingHashtagDto
 import com.vyra.core.network.UserDto
@@ -65,6 +67,8 @@ private class TrendingPosts : PostApi {
     override suspend fun delete(id: String) = Unit
     override suspend fun upload(body: RequestBody): MediaDto = error("unused")
     override suspend fun create(body: NewPostDto): PostDto = error("unused")
+    override suspend fun sound(id: String): SoundDto = error("unused")
+    override suspend fun changeSound(id: String, body: SoundChangeDto): SoundDto = error("unused")
     override suspend fun createReel(body: NewReelDto): PostDto = error("unused")
     override suspend fun recordViews(body: ViewsDto) = Unit
     override suspend fun like(id: String): LikeStateDto = error("unused")

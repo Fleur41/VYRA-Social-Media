@@ -62,6 +62,21 @@ data class Post(
     val isOwn: Boolean,
     val isEdited: Boolean,
     val createdAt: Instant,
+    /** A reel's sound; null for posts and silent reels. */
+    val sound: Sound? = null,
+)
+
+/** A reel's soundtrack, which other reels may use. */
+data class Sound(
+    val id: String,
+    val title: String,
+    val creator: User,
+    /** The reel it was first heard in, if that's still there. */
+    val originalReelId: String?,
+    val allowReuse: Boolean,
+    val allowDownload: Boolean,
+    /** How many reels use it, the first one included. */
+    val useCount: Int,
 )
 
 data class Comment(

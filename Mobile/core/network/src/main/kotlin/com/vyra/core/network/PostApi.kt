@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Url
@@ -84,6 +85,26 @@ data class PostDto(
     @Json(name = "is_own") val isOwn: Boolean,
     @Json(name = "edited_at") val editedAt: String?,
     @Json(name = "created_at") val createdAt: String,
+    /** A reel's sound, with who made it. */
+    val audio: SoundDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class SoundDto(
+    val id: String,
+    val title: String,
+    val creator: UserDto,
+    @Json(name = "original_reel_id") val originalReelId: String? = null,
+    @Json(name = "allow_reuse") val allowReuse: Boolean,
+    @Json(name = "allow_download") val allowDownload: Boolean,
+    @Json(name = "use_count") val useCount: Int,
+)
+
+/** Only the creator may change a sound. Missing fields stay as they are. */
+@JsonClass(generateAdapter = true)
+data class SoundChangeDto(
+    @Json(name = "allow_reuse") val allowReuse: Boolean? = null,
+    @Json(name = "allow_download") val allowDownload: Boolean? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -100,6 +121,11 @@ data class NewReelDto(
     val caption: String,
     val visibility: String,
     @Json(name = "comments_enabled") val commentsEnabled: Boolean,
+    @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
+    /** Another reel's sound to use instead of the video's own. */
+    @Json(name = "audio_id") val audioId: String? = null,
+    /** For the video's own sound, whether others may use it. */
+    @Json(name = "allow_audio_reuse") val allowAudioReuse: Boolean = true,
 )
 
 @JsonClass(generateAdapter = true)
@@ -126,6 +152,12 @@ interface PostApi {
     /** Any list of posts: a path from [Paths] or a page's [PageDto.nextPath]. */
     @GET
     suspend fun posts(@Url path: String): PageDto<PostDto>
+
+    @GET("api/v1/audio/{id}/")
+    suspend fun sound(@Path("id") id: String): SoundDto
+
+    @PATCH("api/v1/audio/{id}/")
+    suspend fun changeSound(@Path("id") id: String, @Body body: SoundChangeDto): SoundDto
 
     @GET("api/v1/posts/{id}/")
     suspend fun post(@Path("id") id: String): PostDto
@@ -172,6 +204,7 @@ interface PostApi {
 
 /** First pages of lists. Usernames and ids only contain characters that are safe in a path. */
 object Paths {
+    fun soundReels(id: String) = "api/v1/audio/$id/reels/"
     const val HOME = "api/v1/feed/?refresh=1"
     const val REELS = "api/v1/reels/?refresh=1"
     const val CHATS = "api/v1/conversations/"

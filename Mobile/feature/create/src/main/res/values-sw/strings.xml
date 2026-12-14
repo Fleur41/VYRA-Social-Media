@@ -31,4 +31,10 @@
     <string name="story_lasts">Itatoweka baada ya saa 24.</string>
     <string name="reel_preparing">Tunaandaa video yako ukishaishiriki. Wengine wataiona ikiwa tayari.</string>
     <string name="uploading_video">Video yako inapakiwa. Usifunge ukurasa huu.</string>
+    <string name="allow_downloads">Waruhusu wengine waipakue</string>
+    <string name="allow_sound_reuse">Waruhusu wengine watumie sauti yake</string>
+    <string name="sound_replaces_own">Inachukua nafasi ya sauti ya video yako</string>
+    <string name="sound_failed">Sauti haiwezi kupakiwa</string>
+    <string name="sound_loading">Inapakia sauti…</string>
+    <string name="remove_sound">Tumia sauti ya video yenyewe</string>
 </resources>

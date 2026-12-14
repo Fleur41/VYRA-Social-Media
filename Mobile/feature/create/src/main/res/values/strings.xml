@@ -31,4 +31,10 @@
     <string name="story_lasts">It disappears after 24 hours.</string>
     <string name="reel_preparing">We prepare your video after you share it. Others see it when it\'s ready.</string>
     <string name="uploading_video">Uploading your video. Keep this screen open.</string>
+    <string name="allow_downloads">Let others download it</string>
+    <string name="allow_sound_reuse">Let others use its sound</string>
+    <string name="sound_replaces_own">Replaces your video\'s own sound</string>
+    <string name="sound_failed">The sound can\'t be loaded</string>
+    <string name="sound_loading">Loading the sound…</string>
+    <string name="remove_sound">Use the video\'s own sound</string>
 </resources>

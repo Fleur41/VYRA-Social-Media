@@ -44,6 +44,8 @@ internal interface DataModule {
 
     @Binds fun postTools(repository: DefaultPostToolsRepository): PostToolsRepository
 
+    @Binds fun sounds(repository: DefaultSoundRepository): SoundRepository
+
     @Binds fun downloads(downloader: SystemFileDownloader): FileDownloader
 
     @Binds fun photos(encoder: CoilPhotoEncoder): PhotoEncoder

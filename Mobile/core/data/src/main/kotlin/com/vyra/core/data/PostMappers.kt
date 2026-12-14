@@ -4,6 +4,7 @@ import com.vyra.core.network.CommentDto
 import com.vyra.core.network.MediaDto
 import com.vyra.core.network.PostDto
 import com.vyra.core.network.ProfileDto
+import com.vyra.core.network.SoundDto
 import com.vyra.core.network.UserDto
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -48,6 +49,17 @@ internal fun PostDto.toPost() = Post(
     isOwn = isOwn,
     isEdited = editedAt != null,
     createdAt = instant(createdAt),
+    sound = audio?.toSound(),
+)
+
+internal fun SoundDto.toSound() = Sound(
+    id = id,
+    title = title,
+    creator = creator.toUser(),
+    originalReelId = originalReelId,
+    allowReuse = allowReuse,
+    allowDownload = allowDownload,
+    useCount = useCount,
 )
 
 internal fun CommentDto.toComment() = Comment(

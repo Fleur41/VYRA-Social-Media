@@ -1,12 +1,17 @@
 package com.vyra.feature.create
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.ReelOptions
+import com.vyra.core.data.Sound
+import com.vyra.core.data.SoundRepository
 import com.vyra.core.data.VideoProblem
 import com.vyra.core.data.VideoReader
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,7 +20,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import javax.inject.Inject
+
+/** A new reel; with [soundId], one that uses another reel's sound. */
+@Serializable
+data class NewReelRoute(val soundId: String = "")
 
 data class NewReelState(
     val uri: String? = null,
@@ -24,6 +34,13 @@ data class NewReelState(
     val caption: String = "",
     val audience: Audience = Audience.PUBLIC,
     val allowComments: Boolean = true,
+    val allowDownloads: Boolean = false,
+    val allowSoundReuse: Boolean = true,
+    /** The sound chosen from a sound's page, once loaded. */
+    val sound: Sound? = null,
+    /** Set while the chosen sound is loading, and kept if it can't be loaded. */
+    val soundId: String? = null,
+    val soundError: AppError? = null,
     val sharing: Boolean = false,
     /** From 0 to 1. */
     val uploaded: Float? = null,
@@ -32,16 +49,46 @@ data class NewReelState(
     val shared: Boolean = false,
 ) {
     val isEmpty get() = uri == null && caption.isBlank()
-    val canShare get() = uri != null && problem == null && !sharing
+    val usesSound get() = soundId != null
+    /** A sound that couldn't be loaded isn't sent: the reel shouldn't use something the person never saw. */
+    val canShare get() = uri != null && problem == null && !sharing && (soundId == null || sound != null)
 }
 
 @HiltViewModel
-class NewReelViewModel @Inject constructor(
+class NewReelViewModel(
+    route: NewReelRoute,
     private val posts: PostRepository,
     private val videos: VideoReader,
+    private val sounds: SoundRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(NewReelState())
+
+    @Inject constructor(handle: SavedStateHandle, posts: PostRepository, videos: VideoReader, sounds: SoundRepository) :
+        this(handle.toRoute<NewReelRoute>(), posts, videos, sounds)
+
+    private val _state = MutableStateFlow(NewReelState(soundId = route.soundId.ifEmpty { null }))
     val state: StateFlow<NewReelState> = _state.asStateFlow()
+
+    init {
+        loadSound()
+    }
+
+    fun loadSound() {
+        val id = _state.value.soundId ?: return
+        _state.update { it.copy(soundError = null) }
+        viewModelScope.launch {
+            when (val result = sounds.sound(id)) {
+                is Outcome.Success -> _state.update { if (it.soundId == id) it.copy(sound = result.data) else it }
+                is Outcome.Failure -> _state.update { if (it.soundId == id) it.copy(soundError = result.error) else it }
+            }
+        }
+    }
+
+    /** Back to the video's own sound. */
+    fun removeSound() = edit { it.copy(sound = null, soundId = null, soundError = null) }
+
+    fun onAllowDownloads(value: Boolean) = edit { it.copy(allowDownloads = value) }
+
+    fun onAllowSoundReuse(value: Boolean) = edit { it.copy(allowSoundReuse = value) }
 
     fun onPicked(uri: String) {
         edit { it.copy(uri = uri, mediaId = null, problem = null) }
@@ -65,7 +112,7 @@ class NewReelViewModel @Inject constructor(
         viewModelScope.launch {
             val result = (form.mediaId?.let { Outcome.Success(it) } ?: upload(uri))?.let { upload ->
                 when (upload) {
-                    is Outcome.Success -> posts.createReel(form.caption, upload.data, form.audience, form.allowComments)
+                    is Outcome.Success -> posts.createReel(form.caption, upload.data, form.options())
                     is Outcome.Failure -> upload
                 }
             }
@@ -92,6 +139,14 @@ class NewReelViewModel @Inject constructor(
             if (result is Outcome.Success) _state.update { it.copy(mediaId = result.data) }
         }
     }
+
+    private fun NewReelState.options() = ReelOptions(
+        audience = audience,
+        commentsEnabled = allowComments,
+        allowDownloads = allowDownloads,
+        soundId = sound?.id,
+        allowSoundReuse = allowSoundReuse,
+    )
 
     private fun edit(change: (NewReelState) -> NewReelState) =
         _state.update { if (it.sharing) it else change(it).copy(error = null) }
