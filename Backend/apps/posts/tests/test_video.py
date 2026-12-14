@@ -57,3 +57,21 @@ def test_media_detail_is_owner_only(make_user, client_for, image_file):
     owner, other = make_user("owner"), make_user("other")
     media = client_for(owner).post("/api/v1/media/", {"file": image_file()}, format="multipart").json()
     assert client_for(other).get(f"/api/v1/media/{media['id']}/").status_code == 404
+
+
+def test_owner_can_describe_media_before_and_after_posting(make_user, client_for, image_file):
+    owner, other = make_user("owner"), make_user("other")
+    client = client_for(owner)
+    media = client.post("/api/v1/media/", {"file": image_file()}, format="multipart").json()
+    url = f"/api/v1/media/{media['id']}/"
+
+    res = client.patch(url, {"alt_text": "  A red bus in Nairobi  "}, format="json")
+    assert res.status_code == 200
+    assert res.json()["alt_text"] == "A red bus in Nairobi"
+
+    client.post("/api/v1/posts/", {"caption": "", "media_ids": [media["id"]]}, format="json")
+    assert client.patch(url, {"alt_text": "A red bus"}, format="json").status_code == 200
+    assert PostMedia.objects.get(pk=media["id"]).alt_text == "A red bus"
+
+    assert client_for(other).patch(url, {"alt_text": "mine now"}, format="json").status_code == 404
+    assert client.patch(url, {"alt_text": "x" * 501}, format="json").status_code == 400

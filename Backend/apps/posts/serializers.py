@@ -49,6 +49,10 @@ class MediaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class MediaAltTextSerializer(serializers.Serializer):
+    alt_text = serializers.CharField(max_length=500, allow_blank=True)
+
+
 class MediaUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
     alt_text = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")

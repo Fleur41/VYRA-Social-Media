@@ -14,6 +14,7 @@ from . import services
 from .models import Post, PostMedia
 from .selectors import POST_PREFETCH, feed_for, visible_posts_for, with_viewer_state
 from .serializers import (
+    MediaAltTextSerializer,
     MediaSerializer,
     MediaUploadSerializer,
     PostCreateSerializer,
@@ -73,11 +74,21 @@ class MediaUploadView(APIView):
 
 @extend_schema(tags=["posts"])
 class MediaDetailView(APIView):
-    """Poll an upload's processing status (videos), or discard an unattached upload."""
+    """Poll an upload's processing status (videos), describe it, or discard an unattached upload."""
 
     @extend_schema(responses=MediaSerializer)
     def get(self, request, media_id):
         media = get_object_or_404(PostMedia, pk=media_id, owner=request.user)
+        return Response(MediaSerializer(media, context={"request": request}).data)
+
+    @extend_schema(request=MediaAltTextSerializer, responses=MediaSerializer)
+    def patch(self, request, media_id):
+        """Change the description read out by screen readers, before or after posting."""
+        media = get_object_or_404(PostMedia, pk=media_id, owner=request.user)
+        ser = MediaAltTextSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        media.alt_text = ser.validated_data["alt_text"].strip()
+        media.save(update_fields=["alt_text"])
         return Response(MediaSerializer(media, context={"request": request}).data)
 
     @extend_schema(responses={204: None})
