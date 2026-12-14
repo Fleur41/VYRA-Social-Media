@@ -17,7 +17,7 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   decision. ✅ Translation ran against a real LibreTranslate server (2026-12-07), but its Swahili and
   Hindi aren't good enough for launch (ADR-010); still to do: compare Google Translate. ✅ Live video
   ran on a real local LiveKit server (2026-12-07, ADR-023); still to do: phones over the internet.
-  ✅ Calls ran through a real local TURN relay (2026-12-07); still to do: a public relay and phones.
+  ✅ Calls ran through a real local TURN relay (2026-12-07), and between two Android emulators (2026-12-14); still to do: a public relay and real phones.
   ✅ Firebase delivered our pushes to a browser (2026-12-07) and to the Android app on an emulator (2026-12-10); still to do: a real phone.
   ✅ Google sign-in worked with a real Google account on the web (2026-12-07); still to do: on Android,
   and Apple if wanted.
@@ -37,7 +37,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    find similar and sharing outside VYRA done 2026-12-14. Sound pages and reusing a sound (the worker now puts
    the sound into the video) done 2026-12-14.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
-   screen (2026-12-10); voice notes, files and managing groups (2026-12-14). Still to do: calls.
+   screen (2026-12-10); voice notes, files and managing groups (2026-12-14); voice and video calls while the app is open (2026-12-14). Still to do: calls
+   that ring when the app is closed and keep going in the background, and call history.
 5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
    alt-text tools in the create screens.
 6. ✅ Communities, opportunities, live, settings (including devices, legal, report a problem). Communities,

@@ -312,6 +312,11 @@ Close codes: `4401` bad or revoked token, `4403` token expired (reconnect with a
 
 Every event has the shape `{"type": ..., "data": {...}}`. Attachment URLs in socket events are relative paths; join them to the API host.
 
+The server passes `call.signal` payloads through without reading them. VYRA's clients agree on these, so any two of them can talk:
+- `offer` and `answer`: `{"type": "offer"|"answer", "sdp": "..."}`; `ice_candidate`: `{"candidate", "sdpMid", "sdpMLineIndex"}`, the browser's `RTCIceCandidate` fields.
+- Each pair of people in a call has its own connection (a mesh). Of the two, the one whose user id sorts first sends the offer, as soon as both have joined, so two offers never cross.
+- ICE candidates can arrive before the offer or answer they belong to; clients keep them until then.
+
 ## AURI — `apps/auri`
 | Method | Path | Notes |
 |---|---|---|
