@@ -14,10 +14,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vyra.core.data.Destination
 import com.vyra.core.datastore.ThemeChoice
 import com.vyra.core.designsystem.LocalReconnects
 import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.network.NetworkMonitor
+import com.vyra.core.push.OpenedNotification
 import com.vyra.core.push.openedNotification
 import com.vyra.feature.auth.AuthLink
 import com.vyra.feature.auth.AuthLinkScreen
@@ -86,6 +88,15 @@ class MainActivity : ComponentActivity() {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.openedNotification()?.let(viewModel::open)
         val uri = intent.data?.takeIf { it.isHierarchical } ?: return
+        // A post someone shared from VYRA: vyra://posts/{id}. Whether it can be seen is up to the server.
+        if (uri.scheme == "vyra" && uri.host == "posts") {
+            uri.pathSegments.singleOrNull()?.takeIf { POST_ID.matches(it) }?.let { id ->
+                viewModel.open(OpenedNotification(Destination.Post(id), id = null))
+            }
+            return
+        }
         AuthLink.parse(uri.host, uri.path, uri::getQueryParameter)?.let(viewModel::openLink)
     }
 }
+
+private val POST_ID = Regex("[0-9a-fA-F-]{36}")
