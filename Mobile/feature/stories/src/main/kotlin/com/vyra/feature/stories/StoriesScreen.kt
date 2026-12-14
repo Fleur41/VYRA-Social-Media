@@ -95,6 +95,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.vyra.core.data.Highlight
 import com.vyra.core.data.Story
 import com.vyra.core.data.StoryRepository
@@ -389,7 +390,12 @@ private fun StoryPhoto(
     Box(modifier, contentAlignment = Alignment.Center) {
         key(attempt) {
             AsyncImage(
-                model = url,
+                // Signed links change; the cache ignores the signature, as RemoteImage does.
+                model = ImageRequest.Builder(context)
+                    .data(url)
+                    .memoryCacheKey(url.substringBefore('?'))
+                    .diskCacheKey(url.substringBefore('?'))
+                    .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 onSuccess = {
