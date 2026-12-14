@@ -317,6 +317,10 @@ The server passes `call.signal` payloads through without reading them. VYRA's cl
 - Each pair of people in a call has its own connection (a mesh). Of the two, the one whose user id sorts first sends the offer, as soon as both have joined, so two offers never cross.
 - ICE candidates can arrive before the offer or answer they belong to; clients keep them until then.
 
+Pushes for calls, so a phone can ring while the app is closed. Both expire after `CALL_RING_SECONDS`, so a phone that was offline doesn't ring for a call that's over:
+- `{"type": "call", "call_id", "kind": "audio"|"video", "actor": "<caller's username>", "channel": "calls"}` to everyone invited.
+- `{"type": "call_ringing_stopped", "call_id", "channel": "calls"}`, Android only, data only: stop ringing. Sent to everyone still invited when nobody answered (the caller gave up, or time ran out), and to the person's own other phones when they answer or decline.
+
 ## AURI — `apps/auri`
 | Method | Path | Notes |
 |---|---|---|

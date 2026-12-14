@@ -37,8 +37,8 @@ Started 2026-12-07. Order, following the build prompt's module plan:
    find similar and sharing outside VYRA done 2026-12-14. Sound pages and reusing a sound (the worker now puts
    the sound into the video) done 2026-12-14.
 4. ✅ Chat over WebSockets, sharing posts, story replies (2026-12-08); notifications and pushes that open the right
-   screen (2026-12-10); voice notes, files and managing groups (2026-12-14); voice and video calls while the app is open (2026-12-14). Still to do: calls
-   that ring when the app is closed and keep going in the background, and call history.
+   screen (2026-12-10); voice notes, files and managing groups (2026-12-14); voice and video calls (2026-12-14), ringing while the app is closed, calls that
+   keep going in the background, and call history (2026-12-14).
 5. ✅ AURI chat with streaming and draft confirmation, missions (2026-12-10). Still to do: AURI's caption, ideas and
    alt-text tools in the create screens.
 6. ✅ Communities, opportunities, live, settings (including devices, legal, report a problem). Communities,
