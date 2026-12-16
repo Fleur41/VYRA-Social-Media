@@ -208,3 +208,18 @@ def test_orphan_media_cleanup(make_user, client_for, image_file):
     PostMedia.objects.filter(pk=media["id"]).update(created_at=timezone.now() - timedelta(hours=25))
     assert cleanup_orphan_media() == 1
     assert not PostMedia.objects.exists()
+
+
+def test_user_posts_can_list_only_posts_or_only_reels(make_user, client_for, create_post):
+    author, viewer = make_user("author"), make_user("viewer")
+    photo = create_post(author, "a photo")
+    reel = create_post(author, "a reel")
+    Post.objects.filter(pk=reel["id"]).update(kind=Post.Kind.REEL)
+    client = client_for(viewer)
+
+    def ids(**params):
+        return [p["id"] for p in client.get("/api/v1/users/author/posts/", params).json()["results"]]
+
+    assert ids(kind="reel") == [reel["id"]]
+    assert ids(kind="post") == [photo["id"]]
+    assert set(ids()) == set(ids(kind="nonsense")) == {photo["id"], reel["id"]}

@@ -97,7 +97,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people |
 | POST / DELETE | `posts/{id}/repost/` | `caption?`; only public posts of public accounts. DELETE undoes your repost (of the original, when given a repost) → `{repost_count}`. Posts carry `viewer_has_reposted` and `can_repost` |
 | GET | `feed/?order=ranked\|latest` | me + people I follow; muted & hidden excluded. Ranked by default (or the `home_feed_order` setting), each post with a `reason`. Ranked pages use `?page=` and `?refresh=1`; latest uses `?cursor=`. Just follow `next` |
-| GET | `users/{username}/posts/` | profile grid |
+| GET | `users/{username}/posts/` | profile grid; `?kind=reel` for the Reels tab, `?kind=post` for the rest |
 | GET | `me/archive/` | my archived posts |
 | GET | `hashtags/{name}/posts/` | |
 

@@ -4884,8 +4884,8 @@ paths:
   /api/v1/media/{media_id}/:
     get:
       operationId: media_retrieve
-      description: Poll an upload's processing status (videos), or discard an unattached
-        upload.
+      description: Poll an upload's processing status (videos), describe it, or discard
+        an unattached upload.
       parameters:
       - in: path
         name: media_id
@@ -4904,10 +4904,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/Media'
           description: ''
+    patch:
+      operationId: media_partial_update
+      description: Change the description read out by screen readers, before or after
+        posting.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMediaAltTextRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMediaAltTextRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMediaAltTextRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
     delete:
       operationId: media_destroy
-      description: Poll an upload's processing status (videos), or discard an unattached
-        upload.
+      description: Poll an upload's processing status (videos), describe it, or discard
+        an unattached upload.
       parameters:
       - in: path
         name: media_id
@@ -6319,6 +6352,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Post'
           description: ''
+    delete:
+      operationId: posts_repost_destroy
+      description: Undo your repost. Also works once the original is hidden from you;
+        no repost is fine too.
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepostState'
+          description: ''
   /api/v1/posts/{post_id}/save/:
     post:
       operationId: posts_save_create
@@ -7464,6 +7519,14 @@ paths:
         description: The pagination cursor value.
         schema:
           type: string
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - post
+          - reel
+        description: Only posts or only reels; default all
       - name: page_size
         required: false
         in: query
@@ -12036,6 +12099,12 @@ components:
           format: date
           writeOnly: true
           nullable: true
+    PatchedMediaAltTextRequest:
+      type: object
+      properties:
+        alt_text:
+          type: string
+          maxLength: 500
     PatchedOpportunityWriteRequest:
       type: object
       properties:
@@ -12405,6 +12474,13 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_has_reposted:
+          type: boolean
+          readOnly: true
+        can_repost:
+          type: boolean
+          description: Public posts of public accounts, not your own
+          readOnly: true
         viewer_follows_author:
           type: boolean
           readOnly: true
@@ -12423,6 +12499,7 @@ components:
       required:
       - allow_downloads
       - author
+      - can_repost
       - caption
       - comment_count
       - comments_enabled
@@ -12445,6 +12522,7 @@ components:
       - view_count
       - viewer_follows_author
       - viewer_has_liked
+      - viewer_has_reposted
       - viewer_has_saved
       - visibility
     PostAction:
@@ -13038,6 +13116,13 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_has_reposted:
+          type: boolean
+          readOnly: true
+        can_repost:
+          type: boolean
+          description: Public posts of public accounts, not your own
+          readOnly: true
         viewer_follows_author:
           type: boolean
           readOnly: true
@@ -13060,6 +13145,7 @@ components:
       required:
       - allow_downloads
       - author
+      - can_repost
       - caption
       - comment_count
       - comments_enabled
@@ -13083,6 +13169,7 @@ components:
       - view_count
       - viewer_follows_author
       - viewer_has_liked
+      - viewer_has_reposted
       - viewer_has_saved
       - visibility
     RankedReel:
@@ -13176,6 +13263,13 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_has_reposted:
+          type: boolean
+          readOnly: true
+        can_repost:
+          type: boolean
+          description: Public posts of public accounts, not your own
+          readOnly: true
         viewer_follows_author:
           type: boolean
           readOnly: true
@@ -13204,6 +13298,7 @@ components:
       - allow_downloads
       - audio
       - author
+      - can_repost
       - caption
       - comment_count
       - comments_enabled
@@ -13227,6 +13322,7 @@ components:
       - view_count
       - viewer_follows_author
       - viewer_has_liked
+      - viewer_has_reposted
       - viewer_has_saved
       - visibility
     Reaction:
@@ -13452,6 +13548,13 @@ components:
         viewer_has_saved:
           type: boolean
           readOnly: true
+        viewer_has_reposted:
+          type: boolean
+          readOnly: true
+        can_repost:
+          type: boolean
+          description: Public posts of public accounts, not your own
+          readOnly: true
         viewer_follows_author:
           type: boolean
           readOnly: true
@@ -13476,6 +13579,7 @@ components:
       - allow_downloads
       - audio
       - author
+      - can_repost
       - caption
       - comment_count
       - comments_enabled
@@ -13498,6 +13602,7 @@ components:
       - view_count
       - viewer_follows_author
       - viewer_has_liked
+      - viewer_has_reposted
       - viewer_has_saved
       - visibility
     ReelCreateRequest:
@@ -13850,6 +13955,13 @@ components:
           type: string
           default: ''
           maxLength: 2200
+    RepostState:
+      type: object
+      properties:
+        repost_count:
+          type: integer
+      required:
+      - repost_count
     ResetRequest:
       type: object
       properties:

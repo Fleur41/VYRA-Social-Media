@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import generics, serializers, status
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -189,7 +189,12 @@ class FeedView(_PostList):
         return ranked_response(self, request, ranked_home(request.user, refresh=wants_refresh(request)))
 
 
-@extend_schema(tags=["posts"])
+@extend_schema(
+    tags=["posts"],
+    parameters=[
+        OpenApiParameter("kind", str, enum=["post", "reel"], description="Only posts or only reels; default all")
+    ],
+)
 class UserPostsView(_PostList):
     """A user's posts (grid on the profile). Private accounts: followers only."""
 
@@ -199,7 +204,10 @@ class UserPostsView(_PostList):
             raise NotFound("User not found.")
         if not can_view_profile_content(self.request.user, owner):
             raise PermissionDenied("This account is private.")
-        return visible_posts_for(self.request.user).filter(author=owner)
+        posts = visible_posts_for(self.request.user).filter(author=owner)
+        kind = self.request.query_params.get("kind")
+        # The profile's Reels tab; an unknown kind is ignored rather than refused, like other list filters.
+        return posts.filter(kind=kind) if kind in Post.Kind.values else posts
 
 
 @extend_schema(tags=["posts"])
