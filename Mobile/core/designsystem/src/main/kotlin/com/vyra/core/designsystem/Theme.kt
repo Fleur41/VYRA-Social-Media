@@ -18,6 +18,9 @@ object VyraColors {
     val Verified = Color(0xFF2F8CFF)
     val Action = Brush.horizontalGradient(listOf(Color(0xFF7C35F0), Color(0xFF501CEA)))
     val Night = Brush.verticalGradient(listOf(Color(0xFF151434), Color(0xFF05071A)))
+
+    /** Magenta to violet to blue: unseen story rings and the wordmark on Home. */
+    val Spectrum = listOf(Color(0xFFC03AF3), Violet, Verified)
 }
 
 private val Dark = darkColorScheme(

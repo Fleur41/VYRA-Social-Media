@@ -5,13 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,12 +19,18 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +47,8 @@ import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.StoryRepository
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.VyraColors
+import com.vyra.core.designsystem.VyraIcons
 import com.vyra.core.ui.PostActions
 import com.vyra.core.ui.PostCard
 import com.vyra.core.ui.ShowErrors
@@ -92,16 +99,21 @@ fun HomeScreen(
     val firstId = if (feed.itemCount > 0) feed.peek(0)?.id else null
     LaunchedEffect(firstId) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
 
+    // Like Instagram, the bar slides away while scrolling down the feed and back on the way up.
+    val scrolling = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
+        modifier = Modifier.nestedScroll(scrolling.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(DesignR.string.app_brand), fontWeight = FontWeight.Black) },
+                title = { Wordmark() },
                 actions = {
+                    IconButton(onClick = onCreate) { Icon(VyraIcons.Create, stringResource(R.string.create)) }
                     bell()
-                    IconButton(onClick = onCreate) { Icon(Icons.Filled.Add, stringResource(R.string.create)) }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),
+                scrollBehavior = scrolling,
             )
         },
     ) { padding ->
@@ -127,13 +139,28 @@ fun HomeScreen(
                             onReport = onReport,
                             onSend = onSend,
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
                 pagingFooter(feed)
             }
         }
     }
+}
+
+/** The app's name in the brand's violet-to-blue, standing in for a logo. */
+@Composable
+private fun Wordmark() {
+    val brand = stringResource(DesignR.string.app_brand)
+    Text(
+        brand,
+        style = MaterialTheme.typography.headlineSmall.copy(
+            brush = Brush.linearGradient(VyraColors.Spectrum),
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.5.sp,
+        ),
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 @Composable

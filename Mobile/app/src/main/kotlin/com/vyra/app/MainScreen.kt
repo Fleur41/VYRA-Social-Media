@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -16,7 +17,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -641,11 +641,12 @@ private fun TabBar(nav: NavController, entry: NavBackStackEntry?, unread: Int) {
 }
 
 @Composable
+/** Home's way to notifications: a heart, as on Instagram, with the unread count. */
 private fun Bell(live: LiveViewModel, onClick: () -> Unit) {
     val unread by live.unreadNotifications.collectAsStateWithLifecycle()
     IconButton(onClick) {
         BadgedBox(badge = { if (unread > 0) UnreadBadge(unread, R.plurals.unread_notifications) }) {
-            Icon(Icons.Outlined.Notifications, stringResource(R.string.notifications))
+            Icon(Icons.Outlined.FavoriteBorder, stringResource(R.string.notifications))
         }
     }
 }

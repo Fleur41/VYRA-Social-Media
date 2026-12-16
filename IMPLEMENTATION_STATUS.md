@@ -260,6 +260,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Numbers read like Instagram's: exact below 10,000 (1,414), short above (68.5K)
 - With a photo or video, the caption sits under the actions like Instagram: bold username, cut at 2 lines with "… more" in feeds (whole on the post's page), then "View all N comments". Text-only posts keep their text on top
 - Profiles look like Instagram's: bold username in the top bar (lock and badge beside it), compact Edit profile / Share profile or Follow / Message buttons, and Posts, Reels and Tagged tabs drawn with VYRA's own icons. The grid has 3 columns of 3:4 tiles marked as reel, photo set or video; the Reels tab has 9:16 tiles with view counts. Each tab loads only when opened. Share profile sends a `vyra://users/{username}` link, which the app opens. Backend: `users/{username}/posts/?kind=reel|post`
+- Home looks like Instagram's: the VYRA wordmark in the brand gradient, a create button (VYRA's own icon) and a heart for activity with the unread count; the bar slides away while scrolling down and back on the way up. Posts are separated by space instead of lines. The story tray has bigger circles with a gap inside the ring, new stories first, and thin grey rings and dimmed names for stories already seen
 - Server: `DELETE posts/{id}/repost/` undoes a repost; posts carry `viewer_has_reposted` and `can_repost`
 
 ### ✅ Media on S3 and email over SMTP, tried for real (2026-12-14)

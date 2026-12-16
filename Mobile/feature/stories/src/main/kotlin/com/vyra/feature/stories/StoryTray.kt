@@ -74,7 +74,8 @@ class StoryTrayViewModel @Inject constructor(
             myName = me?.displayName?.ifBlank { me.username }.orEmpty(),
             myPhoto = me?.avatarUrl,
             myStories = all.firstOrNull { it.user.id == me?.id }?.user?.username,
-            others = all.filter { it.user.id != me?.id },
+            // New stories first, as on Instagram; otherwise the server's order stays.
+            others = all.filter { it.user.id != me?.id }.sortedByDescending { it.hasUnseen },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrayState())
 
@@ -95,8 +96,8 @@ fun StoryTray(onOpen: (String) -> Unit, onCreate: () -> Unit, viewModel: StoryTr
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         item(key = "me") {
@@ -105,7 +106,7 @@ fun StoryTray(onOpen: (String) -> Unit, onCreate: () -> Unit, viewModel: StoryTr
                 name = stringResource(R.string.your_story),
                 initial = state.myName,
                 photo = state.myPhoto,
-                ring = if (mine != null) SolidColor(MaterialTheme.colorScheme.outline) else null,
+                ring = if (mine != null) SolidColor(MaterialTheme.colorScheme.outlineVariant) else null,
                 description = stringResource(if (mine != null) R.string.your_story else R.string.add_story),
                 showPlus = mine == null,
                 onClick = { if (mine != null) onOpen(mine) else onCreate() },
@@ -117,6 +118,7 @@ fun StoryTray(onOpen: (String) -> Unit, onCreate: () -> Unit, viewModel: StoryTr
                 initial = person.user.name,
                 photo = person.user.avatarUrl,
                 ring = if (person.hasUnseen) UnseenRing else SolidColor(MaterialTheme.colorScheme.outlineVariant),
+                seen = !person.hasUnseen,
                 description = stringResource(
                     if (person.hasUnseen) R.string.story_new else R.string.story_seen,
                     person.user.username,
@@ -127,7 +129,7 @@ fun StoryTray(onOpen: (String) -> Unit, onCreate: () -> Unit, viewModel: StoryTr
     }
 }
 
-internal val UnseenRing = Brush.linearGradient(listOf(Color(0xFFC03AF3), VyraColors.Violet, Color(0xFF2F8CFF)))
+internal val UnseenRing = Brush.linearGradient(VyraColors.Spectrum)
 
 @Composable
 private fun Circle(
@@ -138,12 +140,13 @@ private fun Circle(
     description: String,
     onClick: () -> Unit,
     showPlus: Boolean = false,
+    seen: Boolean = false,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
-            .width(76.dp)
+            .width(86.dp)
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
@@ -155,12 +158,13 @@ private fun Circle(
             },
     ) {
         Box {
+            // Seen rings are thin and grey, new ones thick and bright, with a gap before the photo either way.
             Avatar(
                 photo,
                 initial,
-                62.dp,
+                72.dp,
                 Modifier
-                    .then(if (ring != null) Modifier.border(2.5.dp, ring, CircleShape) else Modifier)
+                    .then(if (ring != null) Modifier.border(if (seen) 1.dp else 2.5.dp, ring, CircleShape) else Modifier)
                     .padding(5.dp),
             )
             if (showPlus) {
@@ -170,14 +174,20 @@ private fun Circle(
                     tint = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(24.dp)
+                        .size(26.dp)
                         .background(MaterialTheme.colorScheme.background, CircleShape)
-                        .padding(2.dp)
+                        .padding(3.dp)
                         .background(VyraColors.Violet, CircleShape)
                         .padding(2.dp),
                 )
             }
         }
-        Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
