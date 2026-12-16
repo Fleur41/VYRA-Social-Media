@@ -1,9 +1,30 @@
 package com.vyra.feature.reels
 
-import com.vyra.core.designsystem.VyraIcons
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import com.vyra.core.data.Sound
+import com.vyra.core.designsystem.VyraColors
+import com.vyra.core.designsystem.VyraIcons
+import com.vyra.core.ui.VideoState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -29,7 +50,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -251,6 +271,8 @@ private fun Reel(
     val haptics = LocalHapticFeedback.current
     val moreLabel = stringResource(UiR.string.more_options)
     var paused by remember { mutableStateOf(false) }
+    // Bumped by each double tap, which plays the heart again.
+    var hearts by remember { mutableIntStateOf(0) }
     // Coming back to a reel plays it again.
     LaunchedEffect(isCurrent) { if (!isCurrent) paused = false }
     val media = reel.media.firstOrNull()
@@ -291,6 +313,11 @@ private fun Reel(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.openSheet(reel)
                         },
+                        // Like Instagram, a double tap only ever likes; the heart button also takes it back.
+                        onDoubleClick = {
+                            hearts++
+                            if (!reel.isLiked) viewModel.actions.toggleLike(reel)
+                        },
                     ) { paused = !paused }
                     .semantics { contentDescription = description },
             )
@@ -301,6 +328,8 @@ private fun Reel(
                 isCurrent && video.isLoading ->
                     CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             }
+            HeartBurst(hearts, Modifier.align(Alignment.Center))
+            if (isCurrent) Progress(video, Modifier.align(Alignment.BottomCenter))
         } else {
             // Your own reel, before its video is ready.
             val text = when (media?.videoStatus) {
@@ -323,7 +352,7 @@ private fun Reel(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                .padding(start = 16.dp, end = 4.dp, top = 48.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 4.dp, top = 48.dp, bottom = 14.dp),
         ) {
             About(
                 reel,
@@ -335,7 +364,7 @@ private fun Reel(
                 onSound,
                 Modifier.weight(1f).padding(bottom = 8.dp),
             )
-            Buttons(reel, muted, viewModel, onMute, onComments, onSend)
+            Buttons(reel, muted, viewModel, onMute, onComments, onSend, onSound)
         }
     }
 }
@@ -362,10 +391,11 @@ private fun About(
                     .clickable(role = Role.Button) { onUser(reel.author.username) }
                     .heightIn(min = 48.dp),
             ) {
-                Avatar(reel.author.avatarUrl, reel.author.name, 36.dp)
+                Avatar(reel.author.avatarUrl, reel.author.name, 32.dp)
                 Text(
-                    "@${reel.author.username}",
+                    reel.author.username,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -373,7 +403,16 @@ private fun About(
                 if (reel.author.isVerified) VerifiedBadge()
             }
             if (showFollow) {
-                OutlinedButton(onClick = onFollow) { Text(stringResource(R.string.reel_follow), color = Color.White) }
+                OutlinedButton(
+                    onClick = onFollow,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    // Looks small; the touch area is still 48dp.
+                    modifier = Modifier.height(32.dp),
+                ) {
+                    Text(stringResource(R.string.reel_follow), color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
         val translated = translation?.text?.takeIf { translation.shown }
@@ -382,7 +421,7 @@ private fun About(
                 text = translated ?: reel.caption,
                 mentions = if (translated == null) reel.mentions else emptyList(),
                 onUser = onUser,
-                maxLines = if (open) 12 else 2,
+                maxLines = if (open) 12 else 1,
                 modifier = Modifier.fillMaxWidth().clickable { open = !open },
             )
         }
@@ -411,11 +450,12 @@ private fun About(
                     .semantics(mergeDescendants = true) {},
             ) {
                 Icon(Icons.Outlined.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                // Long titles slide past, as on Instagram, rather than being cut off.
                 Text(
                     sound.title,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 220.dp).basicMarquee(),
                 )
             }
         }
@@ -430,6 +470,7 @@ private fun Buttons(
     onMute: () -> Unit,
     onComments: (String) -> Unit,
     onSend: (Post) -> Unit,
+    onSound: (String) -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         ReelButton(
@@ -464,8 +505,77 @@ private fun Buttons(
             onClick = onMute,
         )
         IconButton(onClick = { viewModel.openSheet(reel) }) {
-            Icon(Icons.Filled.MoreVert, stringResource(UiR.string.more_options))
+            Icon(Icons.Filled.MoreHoriz, stringResource(UiR.string.more_options))
         }
+        reel.sound?.let { sound -> SoundTile(sound) { onSound(sound.id) } }
+    }
+}
+
+/** The sound's square at the foot of the buttons, with its creator's photo; opens the sound's page. */
+@Composable
+private fun SoundTile(sound: Sound, onClick: () -> Unit) {
+    val label = stringResource(R.string.open_sound, sound.title)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .size(48.dp)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .border(2.dp, Color.White, RoundedCornerShape(7.dp)),
+        ) {
+            // Square, unlike the round photos elsewhere: it stands for the sound, not the person.
+            sound.creator.avatarUrl?.let { RemoteImage(it, null, Modifier.fillMaxSize()) }
+                ?: Box(Modifier.fillMaxSize().background(VyraColors.Action), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.MusicNote, null, Modifier.size(16.dp))
+                }
+        }
+    }
+}
+
+/** The big heart a double tap shows: it pops up, then fades. */
+@Composable
+private fun HeartBurst(taps: Int, modifier: Modifier) {
+    val scale = remember { Animatable(0f) }
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(taps) {
+        if (taps == 0) return@LaunchedEffect
+        alpha.snapTo(1f)
+        scale.snapTo(0.4f)
+        scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+        delay(350)
+        alpha.animateTo(0f, tween(200))
+    }
+    Icon(
+        Icons.Filled.Favorite,
+        contentDescription = null,
+        tint = Color.White,
+        modifier = modifier
+            .size(110.dp)
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                this.alpha = alpha.value
+            },
+    )
+}
+
+/** A thin line along the bottom showing how far into the reel you are. */
+@Composable
+private fun Progress(video: VideoState, modifier: Modifier) {
+    var progress by remember { mutableFloatStateOf(0f) }
+    // The player doesn't report its position, so it's read once a frame while playing.
+    LaunchedEffect(video, video.isPlaying) {
+        progress = video.progress
+        while (video.isPlaying) withFrameMillis { progress = video.progress }
+    }
+    Box(modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.25f))) {
+        Box(Modifier.fillMaxWidth(progress).height(2.dp).background(Color.White))
     }
 }
 
@@ -480,7 +590,9 @@ private fun ReelButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 4.dp)) {
         IconButton(onClick = onClick) { Icon(icon, label, tint = tint, modifier = Modifier.size(28.dp)) }
         // Like Instagram, a count shows once there is one.
-        if (count != null && count > 0) Text(compactNumber(count), style = MaterialTheme.typography.labelMedium)
+        if (count != null && count > 0) {
+            Text(compactNumber(count), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
