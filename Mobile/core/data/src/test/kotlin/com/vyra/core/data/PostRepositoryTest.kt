@@ -75,7 +75,8 @@ private class FakePostApi : PostApi {
     override suspend fun describe(id: String, body: AltTextEditDto): MediaDto = error("unused")
     override suspend fun repost(id: String): PostDto = error("unused")
     override suspend fun unrepost(id: String): RepostStateDto = error("unused")
-    override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true)
+    var created: NewPostDto? = null
+    override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true).also { created = body }
     override suspend fun sound(id: String): SoundDto = error("unused")
     override suspend fun changeSound(id: String, body: SoundChangeDto): SoundDto = error("unused")
     var reelBody: NewReelDto? = null
@@ -189,7 +190,9 @@ class PostRepositoryTest {
         api.pages = { PageDto(null, listOf(post("a"))) }
         home()
         api.pages = { throw IOException() }
-        posts.create("Hello", emptyList(), Audience.PUBLIC, commentsEnabled = true)
+        posts.create("Hello", emptyList(), PostOptions(allowDownloads = true, location = " Diani "))
+        assertEquals(true, api.created?.allowDownloads)
+        assertEquals("Diani", api.created?.locationName)
         val source = database.postDao().page("home")
         val page = source.load(PagingSource.LoadParams.Refresh(null, 20, false))
             as PagingSource.LoadResult.Page

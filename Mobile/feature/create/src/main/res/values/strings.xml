@@ -1,6 +1,14 @@
 <resources>
     <string name="new_post">New post</string>
-    <string name="caption_hint">What\'s your vibe?</string>
+    <string name="add_caption">Add a caption…</string>
+    <string name="add_location">Add location</string>
+    <string name="post_location_hint">For example: Diani Beach</string>
+    <string name="location_note">Only the name you type is shared, never where you are.</string>
+    <string name="remove_location">Remove</string>
+    <string name="done">Done</string>
+    <string name="advanced_settings">Advanced settings</string>
+    <string name="alt_badge" translatable="false">ALT</string>
+    <string name="alt_text_edit">Edit the photo\'s description</string>
     <string name="add_photos">Add photos</string>
     <string name="remove_photo">Remove photo</string>
     <string name="alt_text_label">Describe this photo</string>

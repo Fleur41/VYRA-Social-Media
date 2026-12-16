@@ -14,6 +14,7 @@ import com.vyra.core.data.ExploreFeed
 import com.vyra.core.data.Post
 import com.vyra.core.data.ProfileGrid
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.PostOptions
 import com.vyra.core.data.ReelOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,13 +49,10 @@ internal class FakePosts : PostRepository {
         return Outcome.Success(Unit)
     }
 
-    override suspend fun create(
-        caption: String,
-        mediaIds: List<String>,
-        audience: Audience,
-        commentsEnabled: Boolean,
-    ): Outcome<Unit> {
+    var postOptions: PostOptions? = null
+    override suspend fun create(caption: String, mediaIds: List<String>, options: PostOptions): Outcome<Unit> {
         created = mediaIds
+        postOptions = options
         return Outcome.Success(Unit)
     }
 
@@ -125,6 +123,16 @@ class CreateViewModelTest {
         model.share()
         assertEquals((1..10).map { "id-p$it" }, posts.created)
         assertTrue(model.state.value.shared)
+    }
+
+    @Test fun `the place, audience and switches go with the post`() {
+        model.addPhotos(listOf("a"))
+        model.onLocation("Diani Beach")
+        model.onAudience(Audience.FOLLOWERS)
+        model.onAllowComments(false)
+        model.onAllowDownloads(true)
+        model.share()
+        assertEquals(PostOptions(Audience.FOLLOWERS, commentsEnabled = false, allowDownloads = true, location = "Diani Beach"), posts.postOptions)
     }
 
     @Test fun `trying again only uploads what's missing`() {

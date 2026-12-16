@@ -34,6 +34,16 @@ import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
 /** How a new reel is shared. */
+/** How a new photo post is shared. */
+data class PostOptions(
+    val audience: Audience = Audience.PUBLIC,
+    val commentsEnabled: Boolean = true,
+    /** Off by default, as on the server: others may download it only if the creator says so. */
+    val allowDownloads: Boolean = false,
+    /** A place name the person typed; never coordinates. */
+    val location: String = "",
+)
+
 data class ReelOptions(
     val audience: Audience = Audience.PUBLIC,
     val commentsEnabled: Boolean = true,
@@ -83,7 +93,7 @@ interface PostRepository {
     /** Changes the description screen readers read out for an upload. */
     suspend fun describe(mediaId: String, altText: String): Outcome<Unit>
     suspend fun uploadVideo(video: LocalVideo, onProgress: (Float) -> Unit): Outcome<String>
-    suspend fun create(caption: String, mediaIds: List<String>, audience: Audience, commentsEnabled: Boolean): Outcome<Unit>
+    suspend fun create(caption: String, mediaIds: List<String>, options: PostOptions): Outcome<Unit>
 
     /** Others see the reel once the server has prepared its video. */
     suspend fun createReel(caption: String, mediaId: String, options: ReelOptions): Outcome<Unit>
@@ -191,13 +201,16 @@ internal class DefaultPostRepository @Inject constructor(
     override suspend fun describe(mediaId: String, altText: String) =
         caller.call { api.describe(mediaId, AltTextEditDto(altText)) }.map { }
 
-    override suspend fun create(
-        caption: String,
-        mediaIds: List<String>,
-        audience: Audience,
-        commentsEnabled: Boolean,
-    ) = finishing {
-        caller.call { api.create(NewPostDto(caption.trim(), mediaIds, audience.value, commentsEnabled)) }
+    override suspend fun create(caption: String, mediaIds: List<String>, options: PostOptions) = finishing {
+        val body = NewPostDto(
+            caption = caption.trim(),
+            mediaIds = mediaIds,
+            visibility = options.audience.value,
+            commentsEnabled = options.commentsEnabled,
+            allowDownloads = options.allowDownloads,
+            locationName = options.location.trim(),
+        )
+        caller.call { api.create(body) }
             .map { dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username))) }
     }
 

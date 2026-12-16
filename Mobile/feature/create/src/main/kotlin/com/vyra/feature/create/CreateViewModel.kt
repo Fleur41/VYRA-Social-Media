@@ -7,6 +7,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
 import com.vyra.core.data.AuriTools
 import com.vyra.core.data.PhotoEncoder
+import com.vyra.core.data.PostOptions
 import com.vyra.core.data.PostRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,8 @@ data class CreateState(
     val photos: List<Photo> = emptyList(),
     val audience: Audience = Audience.PUBLIC,
     val allowComments: Boolean = true,
+    val allowDownloads: Boolean = false,
+    val location: String = "",
     val sharing: Boolean = false,
     /** The photo being uploaded, counted from 1. */
     val uploading: Int? = null,
@@ -59,6 +62,10 @@ class CreateViewModel @Inject constructor(
     fun onAudience(value: Audience) = edit { it.copy(audience = value) }
 
     fun onAllowComments(value: Boolean) = edit { it.copy(allowComments = value) }
+
+    fun onAllowDownloads(value: Boolean) = edit { it.copy(allowDownloads = value) }
+
+    fun onLocation(value: String) = edit { it.copy(location = value.take(MAX_LOCATION)) }
 
     fun addPhotos(uris: List<String>) = edit { state ->
         val new = uris.filter { uri -> state.photos.none { it.uri == uri } }.map { Photo(it) }
@@ -96,7 +103,8 @@ class CreateViewModel @Inject constructor(
             val ids = uploadPhotos()
             if (ids != null) {
                 val form = _state.value
-                when (val result = posts.create(form.caption, ids, form.audience, form.allowComments)) {
+                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location)
+                when (val result = posts.create(form.caption, ids, options)) {
                     is Outcome.Success -> _state.update { it.copy(shared = true) }
                     is Outcome.Failure -> _state.update { it.copy(error = result.error) }
                 }
@@ -154,5 +162,7 @@ class CreateViewModel @Inject constructor(
         const val MAX_PHOTOS = 10
         private const val MAX_CAPTION = 2200
         private const val MAX_ALT_TEXT = 500
+        /** As on the server (`Post.location_name`). */
+        const val MAX_LOCATION = 80
     }
 }

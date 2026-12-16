@@ -125,6 +125,8 @@ data class NewPostDto(
     @Json(name = "media_ids") val mediaIds: List<String>,
     val visibility: String,
     @Json(name = "comments_enabled") val commentsEnabled: Boolean,
+    @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
+    @Json(name = "location_name") val locationName: String = "",
 )
 
 @JsonClass(generateAdapter = true)

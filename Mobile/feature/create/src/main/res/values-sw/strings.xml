@@ -1,6 +1,13 @@
 <resources>
     <string name="new_post">Chapisho jipya</string>
-    <string name="caption_hint">Una hisia gani leo?</string>
+    <string name="add_caption">Andika maelezo…</string>
+    <string name="add_location">Ongeza mahali</string>
+    <string name="post_location_hint">Kwa mfano: Diani Beach</string>
+    <string name="location_note">Jina unaloandika pekee ndilo linashirikiwa, kamwe si mahali ulipo.</string>
+    <string name="remove_location">Ondoa</string>
+    <string name="done">Nimemaliza</string>
+    <string name="advanced_settings">Mipangilio ya ziada</string>
+    <string name="alt_text_edit">Hariri maelezo ya picha</string>
     <string name="add_photos">Ongeza picha</string>
     <string name="remove_photo">Ondoa picha</string>
     <string name="alt_text_label">Eleza picha hii</string>

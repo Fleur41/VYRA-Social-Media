@@ -6,11 +6,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,6 +45,7 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vyra.core.common.AppError
 import com.vyra.core.data.Audience
@@ -59,6 +62,10 @@ internal fun FormScreen(
     sharing: Boolean,
     shared: Boolean,
     onClose: () -> Unit,
+    /** Space around and between the parts; 0 for screens that lay out their own edges. */
+    spacing: Dp = 16.dp,
+    /** Stays at the bottom, above the keyboard, while the rest scrolls. */
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var discarding by rememberSaveable { mutableStateOf(false) }
@@ -67,15 +74,17 @@ internal fun FormScreen(
     BackHandler(enabled = !isEmpty && !shared, onBack = leave)
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(title)) }, navigationIcon = { BackButton(leave) }) },
+        bottomBar = { Box(Modifier.imePadding()) { bottomBar() } },
     ) { padding ->
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(spacing)
                 // Android may pause the upload once the screen turns off.
                 .then(if (sharing) Modifier.keepScreenOn() else Modifier),
             content = content,
@@ -176,10 +185,3 @@ internal fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
         dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.keep_editing)) } },
     )
 }
-
-private val Audience.label
-    get() = when (this) {
-        Audience.PUBLIC -> R.string.audience_public
-        Audience.FOLLOWERS -> R.string.audience_followers
-        Audience.CLOSE_FRIENDS -> R.string.audience_close_friends
-    }
