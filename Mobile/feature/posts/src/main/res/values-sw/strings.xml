@@ -4,16 +4,20 @@
     <string name="post_gone_body">Huenda limefutwa, au huruhusiwi kuliona.</string>
     <string name="add_comment">Andika maoni</string>
     <string name="reply_to">Mjibu @%1$s</string>
-    <string name="send">Tuma</string>
     <string name="reply">Jibu</string>
     <string name="delete">Futa</string>
     <string name="cancel_reply">Ghairi jibu</string>
-    <string name="no_comments">Bado hakuna maoni. Sema jambo zuri.</string>
     <string name="comments_off">Maoni yamezimwa kwa chapisho hili.</string>
     <string name="hide_replies">Ficha majibu</string>
-    <plurals name="show_replies">
-        <item quantity="one">Onyesha jibu %1$d</item>
-        <item quantity="other">Onyesha majibu %1$d</item>
-    </plurals>
     <string name="report">Ripoti</string>
+    <string name="comments">Maoni</string>
+    <string name="add_comment_for">Toa maoni kwa %1$s…</string>
+    <string name="post_comment">Tuma</string>
+    <string name="no_comments_title">Bado hakuna maoni</string>
+    <string name="no_comments_body">Anzisha mazungumzo.</string>
+    <string name="comment_options">Chaguo za maoni</string>
+    <plurals name="view_replies">
+        <item quantity="one">Tazama jibu %1$d</item>
+        <item quantity="other">Tazama majibu %1$d</item>
+    </plurals>
 </resources>

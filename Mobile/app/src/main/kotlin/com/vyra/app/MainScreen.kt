@@ -128,6 +128,7 @@ import com.vyra.feature.opportunities.OpportunitiesRoute
 import com.vyra.feature.opportunities.OpportunitiesScreen
 import com.vyra.feature.opportunities.OpportunityRoute
 import com.vyra.feature.opportunities.OpportunityScreen
+import com.vyra.feature.posts.CommentsSheet
 import com.vyra.feature.posts.PostRoute
 import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
@@ -233,6 +234,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     } ?: true
     val onReels = entry?.destination?.hasRoute<ReelsTab>() == true
     var creating by rememberSaveable { mutableStateOf(false) }
+    // The post whose comments are open in a sheet over Home or Reels.
+    var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     // New versions of the terms are accepted before anything else.
     NewTermsDialog()
     Scaffold(
@@ -254,6 +257,18 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         val onSendPost = { post: Post -> nav.navigate(SendPostRoute(post.id)) { launchSingleTop = true } }
         val onChat = { id: String -> nav.navigate(ChatRoute(id = id)) { launchSingleTop = true } }
         val onReportPost = { post: Post -> onReport(ReportTarget.POST, post.id, post.author.username) }
+        commentsFor?.let { postId ->
+            val sheet = @Composable {
+                CommentsSheet(
+                    postId = postId,
+                    onDismiss = { commentsFor = null },
+                    onUser = onUser,
+                    onReport = { onReport(ReportTarget.COMMENT, it.id, it.author.username) },
+                )
+            }
+            // Over reels the sheet is dark too, like everything there; elsewhere it follows the app's theme.
+            if (onReels) VyraTheme(dark = true, content = sheet) else sheet()
+        }
         // Without the tabs, the screen itself keeps clear of the system bars.
         val insets = when {
             !showTabs -> Modifier
@@ -307,6 +322,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 HomeScreen(
                     onCreate = { creating = true },
                     onPost = onPost,
+                    onComments = { commentsFor = it },
                     onUser = onUser,
                     onFindPeople = { nav.openTab(Tab.SEARCH) },
                     onReport = onReportPost,
@@ -323,7 +339,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<ReelsTab> {
                 ReelsScreen(
                     onCreate = onNewReel,
-                    onComments = onPost,
+                    onComments = { commentsFor = it },
                     onUser = onUser,
                     onReport = onReportPost,
                     onSend = onSendPost,

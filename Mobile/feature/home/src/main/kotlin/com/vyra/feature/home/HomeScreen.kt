@@ -83,6 +83,7 @@ class HomeViewModel @Inject constructor(
 fun HomeScreen(
     onCreate: () -> Unit,
     onPost: (String) -> Unit,
+    onComments: (String) -> Unit,
     onUser: (String) -> Unit,
     onFindPeople: () -> Unit,
     onReport: (Post) -> Unit,
@@ -134,7 +135,7 @@ fun HomeScreen(
                             post = post,
                             actions = viewModel.actions,
                             onUser = onUser,
-                            onComments = { onPost(post.id) },
+                            onComments = { onComments(post.id) },
                             onOpen = onPost,
                             onReport = onReport,
                             onSend = onSend,
