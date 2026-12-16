@@ -2,6 +2,13 @@ package com.vyra.feature.chat
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +22,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,7 +41,6 @@ import com.vyra.core.data.MessageKind
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.VyraColors
 import java.time.Instant
-import java.time.ZoneId
 
 @Composable
 internal fun Chat.name(): String = when {
@@ -74,22 +79,36 @@ internal val AttachmentKind?.label
         AttachmentKind.FILE, null -> R.string.a_file
     }
 
+/** A filled, rounded search box, as on Instagram. */
 @Composable
 internal fun SearchField(query: String, onQuery: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
-    OutlinedTextField(
+    val colors = MaterialTheme.colorScheme
+    BasicTextField(
         value = query,
         onValueChange = onQuery,
-        placeholder = { Text(hint) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-        trailingIcon = if (query.isNotEmpty()) {
-            { IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } }
-        } else {
-            null
-        },
         singleLine = true,
-        shape = CircleShape,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = hint },
+        decorationBox = { field ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .background(colors.surfaceContainerHigh, RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp),
+            ) {
+                Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                    field()
+                }
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                }
+            }
+        },
     )
 }
 
@@ -107,19 +126,3 @@ internal fun clockTime(time: Instant): String {
         DateUtils.formatDateTime(context, time.toEpochMilli(), DateUtils.FORMAT_SHOW_TIME)
     }
 }
-
-/** "Today", "Yesterday" or the date. */
-@Composable
-internal fun dayName(time: Instant): String {
-    val locale = LocalLocale.current
-    return remember(time, locale) {
-        DateUtils.getRelativeTimeSpanString(
-            time.toEpochMilli(),
-            maxOf(System.currentTimeMillis(), time.toEpochMilli()),
-            DateUtils.DAY_IN_MILLIS,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
-        ).toString()
-    }
-}
-
-internal fun Instant.day() = atZone(ZoneId.systemDefault()).toLocalDate()

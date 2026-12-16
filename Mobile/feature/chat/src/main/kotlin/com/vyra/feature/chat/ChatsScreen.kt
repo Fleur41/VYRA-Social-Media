@@ -1,6 +1,11 @@
 package com.vyra.feature.chat
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,12 +20,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,7 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,7 +61,6 @@ import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
-import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,8 +99,8 @@ fun ChatsScreen(
                 if (inbox.chats.isNotEmpty()) {
                     item(key = "search") { SearchField(query, { query = it }, stringResource(R.string.search_chats)) }
                 }
-                if (requests.chats.isNotEmpty()) {
-                    item(key = "requests") { RequestsRow(requests.chats.size, onRequests) }
+                if (inbox.chats.isNotEmpty() || requests.chats.isNotEmpty()) {
+                    item(key = "header") { MessagesHeader(requests.chats.size, onRequests) }
                 }
                 chatRows(inbox, found, state, viewModel::refresh, { viewModel.loadMore(ChatBox.INBOX) }, onChat) {
                     if (query.isBlank()) {
@@ -176,21 +176,25 @@ private fun LazyListScope.chatRows(
     }
 }
 
+/** "Messages" on the left, and the way to message requests on the right. */
 @Composable
-private fun RequestsRow(count: Int, onClick: () -> Unit) {
+private fun MessagesHeader(requests: Int, onRequests: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
     ) {
-        Icon(Icons.Outlined.MarkChatUnread, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
-            stringResource(R.string.message_requests),
+            stringResource(R.string.messages_header),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
-        Text("$count", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+        TextButton(onClick = onRequests) {
+            Text(
+                if (requests > 0) stringResource(R.string.requests_link_count, requests) else stringResource(R.string.requests_link),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -202,12 +206,13 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        ChatAvatar(chat, 52.dp)
+        ChatAvatar(chat, 56.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     chat.name(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isNew) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -222,29 +227,36 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
                     )
                 }
             }
-            Text(
-                chat.preview(),
-                color = if (isNew) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (isNew) FontWeight.SemiBold else null,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                if (chat.lastActivity.day() == LocalDate.now()) clockTime(chat.lastActivity) else dayName(chat.lastActivity),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            if (isNew) {
-                val description = pluralStringResource(R.plurals.unread_messages, chat.unread, chat.unread)
-                Badge(
-                    containerColor = VyraColors.Violet,
-                    contentColor = Color.White,
-                    modifier = Modifier.semantics { contentDescription = description },
-                ) { Text(if (chat.unread > 99) "99+" else "${chat.unread}") }
+            // "Message · 2d": the preview gives way first, the time always shows.
+            val previewColor = if (isNew) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            val previewWeight = if (isNew) FontWeight.Bold else null
+            Row {
+                Text(
+                    chat.preview(),
+                    color = previewColor,
+                    fontWeight = previewWeight,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(
+                    " · " + shortTime(chat.lastActivity),
+                    color = previewColor,
+                    fontWeight = previewWeight,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
             }
+        }
+        if (isNew) {
+            val description = pluralStringResource(R.plurals.unread_messages, chat.unread, chat.unread)
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(VyraColors.Violet, CircleShape)
+                    .semantics { contentDescription = description },
+            )
         }
     }
 }

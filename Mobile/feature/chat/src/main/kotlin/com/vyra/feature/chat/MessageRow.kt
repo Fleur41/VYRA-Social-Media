@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -60,7 +62,10 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -96,11 +101,16 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import com.vyra.core.designsystem.R as DesignR
 
+/** The heart a double tap leaves on a message. */
+internal const val HEART = "❤️"
+
 @Composable
 internal fun MessageRow(
     message: ChatMessage,
-    showSender: Boolean,
+    place: Placement,
+    inGroup: Boolean,
     onSelect: () -> Unit,
+    onHeart: () -> Unit,
     onOpen: (ChatAttachment) -> Unit,
     onUser: (String) -> Unit,
     onPost: (String) -> Unit,
@@ -120,42 +130,69 @@ internal fun MessageRow(
         return
     }
     val sender = message.sender
-    Column(
-        horizontalAlignment = if (message.isOwn) Alignment.End else Alignment.Start,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+    val name = sender?.name ?: stringResource(R.string.deleted_account)
+    val openSender = if (sender != null) Modifier.clickable { onUser(sender.username) } else Modifier
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = if (message.isOwn) Arrangement.End else Arrangement.Start,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = if (place.joinsOlder) 1.dp else 6.dp, bottom = if (place.joinsNewer) 1.dp else 6.dp),
     ) {
-        if (showSender && !message.isOwn) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .then(if (sender != null) Modifier.clickable { onUser(sender.username) } else Modifier),
-            ) {
-                val name = sender?.name ?: stringResource(R.string.deleted_account)
-                Avatar(sender?.avatarUrl, name, 24.dp)
-                Text(name, style = MaterialTheme.typography.labelLarge)
+        if (!message.isOwn) {
+            // The photo goes by the last message of a group, as the sender's name goes over the first.
+            Box(Modifier.width(36.dp)) {
+                if (!place.joinsNewer) {
+                    Box(Modifier.clip(CircleShape).then(openSender)) { Avatar(sender?.avatarUrl, name, 28.dp) }
+                }
             }
         }
-        Bubble(message, onSelect, onOpen, onPost, voices, files)
-        if (message.reactions.isNotEmpty()) Reactions(message, onSelect)
-        when (val failure = message.failure) {
-            null -> if (!message.isSent) {
+        Column(horizontalAlignment = if (message.isOwn) Alignment.End else Alignment.Start) {
+            if (inGroup && !message.isOwn && !place.joinsOlder) {
                 Text(
-                    stringResource(R.string.sending),
+                    name,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 2.dp).then(openSender),
                 )
             }
-            else -> Failed(failure, onRetry, onDiscard)
+            Bubble(message, bubbleShape(message.isOwn, place), onSelect, onHeart, onOpen, onPost, voices, files)
+            if (message.reactions.isNotEmpty()) Reactions(message, onSelect)
+            when (val failure = message.failure) {
+                null -> if (!message.isSent) {
+                    Text(
+                        stringResource(R.string.sending),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                else -> Failed(failure, onRetry, onDiscard)
+            }
         }
+    }
+}
+
+private val ROUND = 20.dp
+private val JOINED = 4.dp
+
+/** Round all over, except a tighter corner on the sender's side where it touches the next bubble of its group. */
+private fun bubbleShape(isOwn: Boolean, place: Placement): RoundedCornerShape {
+    val top = if (place.joinsOlder) JOINED else ROUND
+    val bottom = if (place.joinsNewer) JOINED else ROUND
+    return if (isOwn) {
+        RoundedCornerShape(topStart = ROUND, topEnd = top, bottomEnd = bottom, bottomStart = ROUND)
+    } else {
+        RoundedCornerShape(topStart = top, topEnd = ROUND, bottomEnd = ROUND, bottomStart = bottom)
     }
 }
 
 @Composable
 private fun Bubble(
     message: ChatMessage,
+    shape: RoundedCornerShape,
     onSelect: () -> Unit,
+    onHeart: () -> Unit,
     onOpen: (ChatAttachment) -> Unit,
     onPost: (String) -> Unit,
     voices: VoicePlayer,
@@ -163,14 +200,17 @@ private fun Bubble(
 ) {
     val colors = MaterialTheme.colorScheme
     val brush = if (message.isOwn) VyraColors.Action else SolidColor(colors.surfaceContainerHigh)
-    val shape = MaterialTheme.shapes.medium
     val options = stringResource(R.string.message_options)
+    val heart = stringResource(R.string.heart_message)
+    // The exact time isn't on the bubble any more; a screen reader still hears it.
+    val sentAt = clockTime(message.createdAt)
+    val time = Modifier.semantics { stateDescription = sentAt }
     if (message.isUnsent) {
         Text(
             stringResource(R.string.message_unsent),
             color = colors.onSurfaceVariant,
             fontStyle = FontStyle.Italic,
-            modifier = Modifier
+            modifier = time
                 .clip(shape)
                 .border(1.dp, colors.outlineVariant, shape)
                 .combinedClickable(onLongClickLabel = options, onLongClick = onSelect, onClick = {})
@@ -191,11 +231,31 @@ private fun Bubble(
             isFile -> files.open(attachment)
         }
     }
+    if (attachment == null && post == null && message.quoted == null && message.kind == MessageKind.TEXT &&
+        isJustEmoji(message.text)
+    ) {
+        Text(
+            message.text.trim(),
+            fontSize = 40.sp,
+            lineHeight = 48.sp,
+            modifier = time
+                .combinedClickable(
+                    enabled = message.isSent,
+                    onLongClickLabel = options,
+                    onLongClick = onSelect,
+                    onDoubleClick = onHeart,
+                    onClick = {},
+                )
+                .semantics { customActions = listOf(CustomAccessibilityAction(heart) { onHeart(); true }) }
+                .padding(horizontal = 4.dp),
+        )
+        return
+    }
     CompositionLocalProvider(LocalContentColor provides if (message.isOwn) Color.White else colors.onSurface) {
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .widthIn(max = 300.dp)
+            modifier = time
+                .widthIn(max = 280.dp)
                 .clip(shape)
                 .background(brush)
                 .combinedClickable(
@@ -207,25 +267,25 @@ private fun Bubble(
                     },
                     onLongClickLabel = options,
                     onLongClick = onSelect,
+                    onDoubleClick = onHeart,
                     onClick = click,
                 )
-                .padding(6.dp),
+                .semantics { customActions = listOf(CustomAccessibilityAction(heart) { onHeart(); true }) }
+                .padding(if (onlyText(message)) 4.dp else 6.dp),
         ) {
             message.quoted?.let { Quoted(it) }
             if (message.kind == MessageKind.STORY_REPLY) Story(message.story, message.isOwn)
             if (message.kind == MessageKind.POST) Post(post)
             if (attachment != null) Attachment(message, attachment, voices, files)
             if (message.text.isNotBlank()) {
-                Text(linked(message.text), Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                Text(linked(message.text), Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
-            Text(
-                clockTime(message.createdAt),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 6.dp),
-            )
         }
     }
 }
+
+private fun onlyText(message: ChatMessage) =
+    message.attachment == null && message.post == null && message.quoted == null && message.kind == MessageKind.TEXT
 
 private val LINK = Regex("""https?://[^\s<>"]+""")
 
@@ -421,12 +481,17 @@ private fun Voice(message: ChatMessage, attachment: ChatAttachment, voices: Voic
 
 @Composable
 private fun Reactions(message: ChatMessage, onClick: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)) {
+    // Tucked under the bubble's edge, as on Instagram.
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.offset(y = (-6).dp).padding(horizontal = 8.dp),
+    ) {
         message.reactions.values.groupingBy { it }.eachCount().forEach { (emoji, count) ->
             Text(
                 if (count > 1) "$emoji $count" else emoji,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     .clip(CircleShape)
                     .background(
                         if (emoji == message.myReaction) {
@@ -436,7 +501,7 @@ private fun Reactions(message: ChatMessage, onClick: () -> Unit) {
                         },
                     )
                     .clickable(onClick = onClick)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
     }

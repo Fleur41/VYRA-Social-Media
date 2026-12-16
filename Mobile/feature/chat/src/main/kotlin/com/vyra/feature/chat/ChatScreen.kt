@@ -245,15 +245,15 @@ private fun Messages(
     val seen = lastSeen(thread)
     LazyColumn(state = list, reverseLayout = true, modifier = Modifier.fillMaxSize()) {
         itemsIndexed(messages, key = { _, message -> message.key }) { index, message ->
-            val older = messages.getOrNull(index + 1)
+            val place = placement(messages, index, thread.hasMore)
             Column(Modifier.fillMaxWidth()) {
-                if (older == null && !thread.hasMore || older != null && older.createdAt.day() != message.createdAt.day()) {
-                    Day(message)
-                }
+                if (place.showTime) TimeLabel(message)
                 MessageRow(
                     message = message,
-                    showSender = thread.chat?.isGroup == true && older?.sender?.id != message.sender?.id,
+                    place = place,
+                    inGroup = thread.chat?.isGroup == true,
                     onSelect = { onSelect(message) },
+                    onHeart = { if (message.myReaction != HEART) viewModel.react(message, HEART) },
                     onOpen = onOpen,
                     onUser = onUser,
                     onPost = onPost,
@@ -299,9 +299,9 @@ private fun Seen(thread: ChatThread, readers: Int) {
 }
 
 @Composable
-private fun Day(message: ChatMessage) {
+private fun TimeLabel(message: ChatMessage) {
     Text(
-        dayName(message.createdAt),
+        separatorTime(message.createdAt),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelMedium,
         textAlign = TextAlign.Center,
