@@ -307,6 +307,7 @@ SPECTACULAR_SETTINGS = {
         "ReportTargetTypeEnum": "apps.moderation.models.Report.TargetType",
         "TranslationSourceTypeEnum": "apps.translation.models.Translation.SourceType",
         "PostKindEnum": "apps.posts.models.Post.Kind",
+        "FollowStatusEnum": "apps.social_graph.selectors.FOLLOW_STATES",
         "FeedOrderEnum": "apps.accounts.models.UserSettings.FeedOrder",
         "ProblemCategoryEnum": "apps.support.models.ProblemReport.Category",
         "CategoryEnum": "apps.missions.models.MissionTemplate.Category",

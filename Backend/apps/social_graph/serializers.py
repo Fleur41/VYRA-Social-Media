@@ -1,10 +1,11 @@
 from rest_framework import serializers
 
 from apps.accounts.serializers import UserSummarySerializer
+from apps.social_graph.selectors import FOLLOW_STATES
 
 
 class FollowStatusSerializer(serializers.Serializer):
-    follow_status = serializers.ChoiceField(choices=["none", "pending", "following"])
+    follow_status = serializers.ChoiceField(choices=FOLLOW_STATES)
 
 
 def edge_serializer(user_attr):

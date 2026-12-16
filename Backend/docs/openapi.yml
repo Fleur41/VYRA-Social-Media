@@ -10802,6 +10802,20 @@ components:
           type: string
           format: date-time
           readOnly: true
+        post_thumbnail_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The post's picture, while you can still see the post; null
+            otherwise
+        follow_state:
+          description: 'For follow and follow_accepted: none, pending or following
+            (for a Follow back button); else null'
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/FollowStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - actor
       - comment_id
@@ -10809,6 +10823,7 @@ components:
       - community_post_id
       - community_slug
       - created_at
+      - follow_state
       - id
       - is_read
       - live_session_id
@@ -10817,8 +10832,12 @@ components:
       - mission_title
       - opportunity_id
       - post_id
+      - post_thumbnail_url
       - story_id
       - verb
+    NullEnum:
+      enum:
+      - null
     Opportunity:
       type: object
       properties:

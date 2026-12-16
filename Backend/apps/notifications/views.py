@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from apps.social_graph.selectors import blocked_user_ids
 
 from .models import Device, Notification
+from .page_details import FOLLOW_VERBS, follow_states, post_thumbnails
 from .serializers import DeviceSerializer, NotificationSerializer, UnreadCountSerializer
 
 
@@ -25,6 +26,20 @@ class NotificationListView(generics.ListAPIView):
 
     def get_queryset(self):
         return _mine(self.request).select_related("actor", "community", "mission_enrollment__template")
+
+    def paginate_queryset(self, queryset):
+        self._page = super().paginate_queryset(queryset)
+        return self._page
+
+    def get_serializer_context(self):
+        # A page's thumbnails and follow states in a few queries, not a few per row.
+        context = super().get_serializer_context()
+        page = getattr(self, "_page", None)
+        if page is not None:
+            context["thumbnails"] = post_thumbnails(self.request.user, {n.post_id for n in page if n.post_id})
+            follows = {n.actor_id for n in page if n.actor_id and n.verb in FOLLOW_VERBS}
+            context["follow_states"] = follow_states(self.request.user, follows)
+        return context
 
 
 @extend_schema(tags=["notifications"], responses=UnreadCountSerializer)

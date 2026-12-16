@@ -24,6 +24,10 @@ def is_following(follower, following):
     return Follow.objects.filter(follower=follower, following=following, status=Follow.Status.ACCEPTED).exists()
 
 
+# What follow_status() answers, as API choices.
+FOLLOW_STATES = ["none", "pending", "following"]
+
+
 def follow_status(follower, following):
     """'none' | 'pending' | 'following'"""
     if not follower or not follower.is_authenticated or follower == following:

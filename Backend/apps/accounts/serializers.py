@@ -6,6 +6,7 @@ from django.utils.http import urlsafe_base64_decode
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.social_graph.selectors import FOLLOW_STATES
 from common.fields import MediaURLField
 
 from .age import age_group, validate_birth_date
@@ -26,7 +27,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
 
 
 class RelationshipSerializer(serializers.Serializer):
-    follow_status = serializers.ChoiceField(choices=["none", "pending", "following"])
+    follow_status = serializers.ChoiceField(choices=FOLLOW_STATES)
     follows_you = serializers.BooleanField()
     is_blocked = serializers.BooleanField()
     is_muted = serializers.BooleanField()
