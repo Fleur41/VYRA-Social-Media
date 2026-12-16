@@ -1194,6 +1194,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/Comment'
           description: ''
+  /api/v1/comments/{comment_id}/like/:
+    post:
+      operationId: comments_like_create
+      description: Like or unlike a comment. Idempotent, so the app can show it at
+        once and retry.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interactions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeState'
+          description: ''
+    delete:
+      operationId: comments_like_destroy
+      description: Like or unlike a comment. Idempotent, so the app can show it at
+        once and retry.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interactions
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/comments/{comment_id}/replies/:
     get:
       operationId: comments_replies_list
@@ -8476,6 +8517,12 @@ components:
         reply_count:
           type: integer
           readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
         edited_at:
           type: string
           format: date-time
@@ -8500,11 +8547,13 @@ components:
       - created_at
       - edited_at
       - id
+      - like_count
       - mentions
       - needs_approval
       - parent_id
       - post_id
       - reply_count
+      - viewer_has_liked
     CommentCreateRequest:
       type: object
       properties:
@@ -15141,6 +15190,7 @@ components:
       - like
       - comment
       - reply
+      - comment_like
       - repost
       - mention
       - comment_mention
@@ -15161,6 +15211,7 @@ components:
         * `like` - liked your post
         * `comment` - commented on your post
         * `reply` - replied to your comment
+        * `comment_like` - liked your comment
         * `repost` - reposted your post
         * `mention` - mentioned you in a post
         * `comment_mention` - mentioned you in a comment

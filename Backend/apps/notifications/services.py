@@ -16,6 +16,7 @@ TARGETS = (
 _PREFERENCE_FOR_VERB = {
     V.LIKE: "notify_likes",
     V.STORY_REACTION: "notify_likes",
+    V.COMMENT_LIKE: "notify_likes",
     V.COMMENT: "notify_comments",
     V.REPLY: "notify_comments",
     V.FOLLOW: "notify_follows",

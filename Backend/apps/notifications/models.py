@@ -14,6 +14,7 @@ class Notification(TimeStampedModel):
         LIKE = "like", "liked your post"
         COMMENT = "comment", "commented on your post"
         REPLY = "reply", "replied to your comment"
+        COMMENT_LIKE = "comment_like", "liked your comment"
         REPOST = "repost", "reposted your post"
         MENTION = "mention", "mentioned you in a post"
         COMMENT_MENTION = "comment_mention", "mentioned you in a comment"

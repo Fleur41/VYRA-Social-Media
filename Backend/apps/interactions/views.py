@@ -1,4 +1,4 @@
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
@@ -14,7 +14,7 @@ from apps.posts.views import get_post_for_viewer
 from apps.social_graph.selectors import blocked_user_ids
 
 from . import services
-from .models import Comment, Like
+from .models import Comment, CommentLike, Like
 from .serializers import (
     CommentCreateSerializer,
     CommentSerializer,
@@ -82,6 +82,7 @@ def _comments_qs(request):
         .exclude(author_id__in=blocked_user_ids(request.user))
         .select_related("author", "post")
         .prefetch_related("mentions__user")
+        .annotate(viewer_has_liked=Exists(CommentLike.objects.filter(comment=OuterRef("pk"), user=viewer)))
     )
 
 
@@ -145,6 +146,27 @@ class CommentApproveView(APIView):
             raise PermissionDenied("Only the post's author can approve comments.")
         services.approve_comment(comment)
         return Response(CommentSerializer(comment, context={"request": request}).data)
+
+
+@extend_schema(tags=["interactions"])
+class CommentLikeView(APIView):
+    """Like or unlike a comment. Idempotent, so the app can show it at once and retry."""
+
+    @extend_schema(request=None, responses=LikeStateSerializer)
+    def post(self, request, comment_id):
+        comment = _get_comment_for_viewer(request, comment_id)
+        services.like_comment(request.user, comment)
+        return Response(_comment_like_state(comment.pk, True))
+
+    @extend_schema(responses=LikeStateSerializer)
+    def delete(self, request, comment_id):
+        comment = _get_comment_for_viewer(request, comment_id)
+        services.unlike_comment(request.user, comment)
+        return Response(_comment_like_state(comment.pk, False))
+
+
+def _comment_like_state(comment_id, liked):
+    return {"liked": liked, "like_count": Comment.objects.values_list("like_count", flat=True).get(pk=comment_id)}
 
 
 @extend_schema(tags=["interactions"])

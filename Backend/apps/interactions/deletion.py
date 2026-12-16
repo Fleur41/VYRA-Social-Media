@@ -7,7 +7,7 @@ from django.dispatch import receiver
 from apps.accounts.signals import account_deleting
 from apps.posts.models import Post
 
-from .models import Comment, Like
+from .models import Comment, CommentLike, Like
 
 
 def _count(qs, field):
@@ -22,6 +22,7 @@ def collect(sender, user, **kwargs):
     liked = set(Like.objects.filter(user=user).values_list("post_id", flat=True))
     commented = set(Comment.objects.filter(author=user).values_list("post_id", flat=True))
     parents = set(Comment.objects.filter(author=user, parent__isnull=False).values_list("parent_id", flat=True))
+    liked_comments = set(CommentLike.objects.filter(user=user).values_list("comment_id", flat=True))
 
     def recount():
         Post.objects.filter(pk__in=liked).update(like_count=_count(Like.objects.all(), "post"))
@@ -29,5 +30,6 @@ def collect(sender, user, **kwargs):
             comment_count=_count(Comment.objects.filter(removed_at__isnull=True), "post")
         )
         Comment.objects.filter(pk__in=parents).update(reply_count=_count(Comment.objects.all(), "parent"))
+        Comment.objects.filter(pk__in=liked_comments).update(like_count=_count(CommentLike.objects.all(), "comment"))
 
     return recount

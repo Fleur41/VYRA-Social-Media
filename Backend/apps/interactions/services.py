@@ -7,7 +7,7 @@ from apps.notifications.models import Notification
 from apps.notifications.services import notify, withdraw
 from apps.posts.models import Post
 
-from .models import Bookmark, Comment, Like, PostHide
+from .models import Bookmark, Comment, CommentLike, Like, PostHide
 
 
 @transaction.atomic
@@ -21,6 +21,30 @@ def like(user, post):
     Post.objects.filter(pk=post.pk).update(like_count=F("like_count") + 1)
     notify(recipient=post.author, actor=user, verb=Notification.Verb.LIKE, post=post)
     return True
+
+
+@transaction.atomic
+def like_comment(user, comment):
+    """Idempotent, like [like]. The comment's author hears about it, under the same setting as post likes."""
+    try:
+        with transaction.atomic():
+            CommentLike.objects.create(user=user, comment=comment)
+    except IntegrityError:
+        return False
+    Comment.objects.filter(pk=comment.pk).update(like_count=F("like_count") + 1)
+    notify(
+        recipient=comment.author, actor=user, verb=Notification.Verb.COMMENT_LIKE, post=comment.post, comment=comment
+    )
+    return True
+
+
+@transaction.atomic
+def unlike_comment(user, comment):
+    deleted, _ = CommentLike.objects.filter(user=user, comment=comment).delete()
+    if deleted:
+        Comment.objects.filter(pk=comment.pk, like_count__gt=0).update(like_count=F("like_count") - 1)
+        withdraw(recipient=comment.author, actor=user, verbs=[Notification.Verb.COMMENT_LIKE], comment=comment)
+    return bool(deleted)
 
 
 @transaction.atomic

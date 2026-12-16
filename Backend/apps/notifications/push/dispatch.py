@@ -14,6 +14,7 @@ _SOCIAL_TEXT = {
     Notification.Verb.LIKE: "@{actor} liked your post",
     Notification.Verb.COMMENT: "@{actor} commented on your post",
     Notification.Verb.REPLY: "@{actor} replied to your comment",
+    Notification.Verb.COMMENT_LIKE: "@{actor} liked your comment",
     Notification.Verb.REPOST: "@{actor} reposted your post",
     Notification.Verb.MENTION: "@{actor} mentioned you in a post",
     Notification.Verb.COMMENT_MENTION: "@{actor} mentioned you in a comment",

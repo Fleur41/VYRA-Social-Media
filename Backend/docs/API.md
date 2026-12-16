@@ -112,6 +112,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 | GET | `posts/{id}/likes/` | who liked |
 | GET / POST | `posts/{id}/comments/` | top-level, oldest first; POST `body, parent_id?` |
 | GET | `comments/{id}/replies/` | |
+| POST / DELETE | `comments/{id}/like/` | idempotent → `{liked, like_count}`; comments carry `like_count` and `viewer_has_liked`. Only the count is public; who liked a comment isn't listed |
 | POST | `comments/{id}/approve/` | post author: show a restricted person's comment to everyone (`needs_approval` is true for these, and only you see it) |
 | PATCH / DELETE | `comments/{id}/` | edit: comment author; delete: comment or post author |
 | POST / DELETE | `posts/{id}/save/` | bookmark |
@@ -121,7 +122,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 ## Notifications — `apps/notifications`
 | Method | Path | Notes |
 |---|---|---|
-| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, repost, mention, comment_mention, tag, tag_request (the last four follow `notify_mentions`), `story_reaction` (`notify_likes`), `community_join_request` (to moderators and up; removed for all of them once someone decides or the person cancels), `community_join_approved` and `community_comment` (`notify_communities`), `live_started` (followers, or members for a community live, who can watch and haven't muted the host; `notify_live`; removed when the live ends), `opportunity_response` (`notify_opportunities`; never includes the note), `mission_completed` (`notify_missions`). Each row carries the ids the app needs: `post_id, comment_id, story_id, community_slug, community_name, community_post_id, live_session_id, opportunity_id, mission_enrollment_id, mission_title`. `actor` is null for VYRA's own notifications (join approved, mission completed). Declining a join request is silent |
+| GET | `notifications/` | verbs: follow, follow_request, follow_accepted, like, comment, reply, `comment_like` (`notify_likes`), repost, mention, comment_mention, tag, tag_request (the last four follow `notify_mentions`), `story_reaction` (`notify_likes`), `community_join_request` (to moderators and up; removed for all of them once someone decides or the person cancels), `community_join_approved` and `community_comment` (`notify_communities`), `live_started` (followers, or members for a community live, who can watch and haven't muted the host; `notify_live`; removed when the live ends), `opportunity_response` (`notify_opportunities`; never includes the note), `mission_completed` (`notify_missions`). Each row carries the ids the app needs: `post_id, comment_id, story_id, community_slug, community_name, community_post_id, live_session_id, opportunity_id, mission_enrollment_id, mission_title`. `actor` is null for VYRA's own notifications (join approved, mission completed). Declining a join request is silent |
 | GET | `notifications/unread-count/` | `{unread}` |
 | POST | `notifications/{id}/read/` · `notifications/read-all/` | |
 | POST | `devices/` | register an FCM token `{token, platform (android/ios/web), app_version?, locale?}` |

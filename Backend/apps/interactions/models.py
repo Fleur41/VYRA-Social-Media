@@ -21,6 +21,7 @@ class Comment(TimeStampedModel):
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="replies")
     body = models.TextField(max_length=1000)
     reply_count = models.PositiveIntegerField(default=0)
+    like_count = models.PositiveIntegerField(default=0)
     edited_at = models.DateTimeField(null=True, blank=True)
     # Set when VYRA moderators remove the comment: hidden everywhere, kept for appeals (apps/moderation).
     removed_at = models.DateTimeField(null=True, blank=True)
@@ -32,6 +33,16 @@ class Comment(TimeStampedModel):
         indexes = [
             models.Index(fields=["post", "parent", "created_at"]),
         ]
+
+
+class CommentLike(TimeStampedModel):
+    """A heart on a comment, as on Instagram. Public only as a count; who liked isn't listed."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="comment_likes")
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name="likes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "comment"], name="unique_comment_like")]
 
 
 class Bookmark(TimeStampedModel):

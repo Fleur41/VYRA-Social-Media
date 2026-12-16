@@ -80,7 +80,7 @@ def social(user):
 def posts(user):
     from apps.activity.models import DailyUsage
     from apps.insights.models import PostShare, PostView
-    from apps.interactions.models import Bookmark, Comment, Like
+    from apps.interactions.models import Bookmark, Comment, CommentLike, Like
     from apps.posts.models import Post, PostMedia
     from apps.tagging.models import Mention, PostTag
 
@@ -117,6 +117,7 @@ def posts(user):
             "created_at",
         ),
         "likes": _rows(Like.objects.filter(user=user), "post_id", "created_at"),
+        "comment_likes": _rows(CommentLike.objects.filter(user=user), "comment_id", "created_at"),
         "saved": _rows(Bookmark.objects.filter(user=user), "post_id", "created_at"),
         # Tags you added to your posts, and the posts you're tagged in (ids only: those posts are others').
         "tags_added": _rows(
