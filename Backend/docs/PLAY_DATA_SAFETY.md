@@ -55,17 +55,28 @@ All of these need to be named in the privacy policy.
 
 ## The Android app
 
-Permissions in the release build (`aapt2 dump badging` on the prod release APK):
+Permissions in the release build (`aapt2 dump badging` on the prod release APK, re-checked 2026-12-16):
 
 | Permission | From | Why |
 |---|---|---|
 | `INTERNET`, `ACCESS_NETWORK_STATE` | App | Talking to the server; knowing when the phone is offline |
 | `POST_NOTIFICATIONS`, `WAKE_LOCK`, `c2dm…RECEIVE` | App, Firebase Messaging | Pushes, asked for at a helpful moment |
-| `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older) | LiveKit | Going live, asked for only then; audio routing to headsets |
+| `USE_FULL_SCREEN_INTENT` | App (calls) | An incoming call rings full screen on a locked phone, as a phone call does. Play Console declaration: "Calling" |
+| `RECORD_AUDIO` | App (voice notes, calls), LiveKit | Voice notes in chat, audio in calls and lives; asked for only when one starts |
+| `CAMERA` | App (video calls), LiveKit | Video calls and going live; asked for only then |
+| `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older) | LiveKit, calls | Audio routing to speaker and headsets |
+| `FOREGROUND_SERVICE`, `…_PHONE_CALL`, `…_MICROPHONE`, `…_CAMERA` | App (calls) | A call keeps going with the screen off or in another app, with an ongoing-call notification. Play Console foreground-service declaration needed (below) |
+| `MANAGE_OWN_CALLS` | App (calls) | VYRA calls show in the system's call controls (Bluetooth answer, car) |
+| `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` (both Android 9 and older only) | App (downloads) | Saving a downloaded reel into Downloads/VYRA on old phones; newer ones need no permission |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | Credential Manager | Google sign-in and passkeys; VYRA itself doesn't use them |
 
-No location, contacts, storage or media permissions (photos come from the system picker). LiveKit's screen-sharing
-service and its foreground-service permissions are removed, so there's no foreground-service declaration to make.
+No location, contacts or media-reading permissions (photos and videos come from the system picker). LiveKit's
+screen-sharing service and its foreground-service permissions are removed.
+
+Foreground-service declaration (Play Console → App content → Foreground service permissions): the call service
+(`phoneCall|microphone|camera`) runs only while a call the person started or answered is ringing or connected, shows
+an ongoing notification with Hang up, and stops when the call ends. Play asks for a short video: record one on a
+test phone showing a call going on with the screen locked and the notification's Hang up ending it.
 
 SDKs that send data off the phone: Firebase Messaging (push token), Google sign-in through Credential Manager (only
 when used), LiveKit (video and audio, only during a live, to our own LiveKit server). There's no analytics, ads or
@@ -73,7 +84,7 @@ crash SDK. LeakCanary is in debug builds only.
 
 ## Before submitting
 
-- [x] Re-check every row against the Android app's manifest and SDK list (2026-12-10, above)
+- [x] Re-check every row against the Android app's manifest and SDK list (2026-12-16, above: calls added the call permissions and the foreground service)
 - [ ] Web account-deletion page reachable on the production domain and linked in the Play Console; its in-app menu paths match the Android app
 - [ ] A real `SUPPORT_EMAIL` inbox, with a written process for verified deletion requests by email
 - [ ] Privacy policy URL live, matching this table and naming the providers
@@ -83,6 +94,8 @@ crash SDK. LeakCanary is in debug builds only.
 - [ ] Content rating questionnaire (IARC): user interaction, shared content, unrestricted chat with message requests, live video
 - [ ] Policy-sensitive features reviewed: downloads only with creator permission and no DRM bypass; no precise location; the Photo Picker instead of broad media permissions; the notification permission asked at a helpful moment; no background location
 - [ ] App signing: Play App Signing turned on; the upload key stored outside the repository; release builds minified ✅ (the build signs with the upload key when given one; steps in `Mobile/README.md`)
+- [ ] Foreground service (calls) and full-screen intent (calling) declarations, with the video
+- [x] Release build shrunk with R8 runs end to end against the local server (`installDevMinified`, 2026-12-16)
 - [ ] Internal testing track first (dev, staging and prod variants with separate application ids), then closed testing before production
 
 The Play Console items need a developer account, which doesn't exist yet.

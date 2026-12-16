@@ -86,7 +86,18 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
+        // Release's shrinking against the local server, to find what R8 breaks before Play does.
+        // Signed with the debug key and never uploaded: ./gradlew :app:installDevMinified
+        create("minified") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".minified"
+        }
     }
+
+    // The minified build uses release's code where debug and release differ (LeakCanary is debug only).
+    sourceSets.getByName("minified").kotlin.srcDir("src/release/kotlin")
 
     lint {
         warningsAsErrors = false
@@ -100,6 +111,8 @@ android {
 // Dev builds talk to a local server over plain HTTP, so there is never a release of them.
 androidComponents {
     beforeVariants(selector().withFlavor("environment" to "dev").withBuildType("release")) { it.enable = false }
+    // The shrinking check only makes sense against the local server.
+    beforeVariants(selector().withBuildType("minified")) { if (it.productFlavors.none { (_, f) -> f == "dev" }) it.enable = false }
 }
 
 dependencies {
