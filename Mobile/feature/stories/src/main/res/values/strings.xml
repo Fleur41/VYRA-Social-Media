@@ -45,4 +45,7 @@
     <string name="keep_stories_body">Keeps your stories after their day, only for you, so you can add them to highlights later. Off, they\'re deleted unless they\'re in a highlight.</string>
     <string name="story_photo_from">Photo story, %1$s</string>
     <string name="story_video_from">Video story, %1$s</string>
+    <string name="quick_reactions">Quick reactions</string>
+    <string name="remove_reaction">Take back your reaction</string>
+    <string name="highlight_short">Highlight</string>
 </resources>

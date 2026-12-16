@@ -45,4 +45,7 @@
     <string name="keep_stories_body">Huhifadhi hadithi zako baada ya siku yao, kwa ajili yako pekee, ili uweze kuziongeza kwenye vivutio baadaye. Kikiwa kimezimwa, zinafutwa isipokuwa ziko kwenye kivutio.</string>
     <string name="story_photo_from">Hadithi ya picha, %1$s</string>
     <string name="story_video_from">Hadithi ya video, %1$s</string>
+    <string name="quick_reactions">Majibu ya haraka</string>
+    <string name="remove_reaction">Ondoa jibu lako</string>
+    <string name="highlight_short">Kivutio</string>
 </resources>

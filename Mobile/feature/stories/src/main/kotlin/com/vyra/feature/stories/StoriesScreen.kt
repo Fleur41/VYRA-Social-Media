@@ -3,6 +3,17 @@ package com.vyra.feature.stories
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
+import com.vyra.core.ui.shortTime
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -25,10 +36,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
@@ -41,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -113,7 +121,6 @@ import com.vyra.core.ui.compactNumber
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
 import com.vyra.core.ui.rememberVideo
-import com.vyra.core.ui.timeAgo
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 import kotlin.math.abs
@@ -121,6 +128,9 @@ import com.vyra.core.ui.R as UiR
 
 private const val PHOTO_MILLIS = 5_000f
 private const val MAX_REPLY = 1000
+private val CLOSE_FRIENDS_GREEN = Color(0xFF4CD97B)
+private val LIKED_RED = Color(0xFFFF3040)
+private val BAR_HEIGHT = 64.dp
 
 /** Stories over the whole screen, always dark: tap for the next one, hold to pause, swipe for the next person. */
 @Composable
@@ -192,97 +202,87 @@ private fun StoryPage(
     var writing by remember { mutableStateOf(false) }
     val paused = held || menu || confirming || viewers || writing || state.replying || choosingHighlight
     val inHighlight = state.highlight != null
+    val focus = LocalFocusManager.current
 
-    Box(Modifier.fillMaxSize().keepScreenOn()) {
-        val onProgress = { value: Float -> progress = value }
-        val picture = Modifier
-            .fillMaxSize()
-            .storyGestures(viewModel, onClose) { held = it }
-            .storyDescription(story, viewModel)
-        val url = story.mediaUrl
-        when {
-            story.videoStatus != VideoStatus.READY || url == null -> NotReady(story, picture)
-            story.isVideo -> StoryVideo(url, paused, onProgress, { viewModel.shown(story) }, viewModel::next, picture)
-            else -> StoryPhoto(url, paused, onProgress, { viewModel.shown(story) }, viewModel::next, picture)
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
-                .safeDrawingPadding()
-                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
-        ) {
-            ProgressBars(state.stories.size, state.index) { progress }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Author(story, Modifier.weight(1f)) { onUser(story.author.username) }
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Filled.MoreVert, stringResource(UiR.string.more_options))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (story.isOwn && !inHighlight) {
+    // As on Instagram: the story in a card with rounded corners, and what you can do with it on black below. The
+    // keyboard covers the story rather than squeezing it.
+    val barHeight = if (inHighlight || (!story.isOwn && !story.allowReplies && !story.allowReactions)) 16.dp else BAR_HEIGHT
+    Box(Modifier.fillMaxSize().keepScreenOn().statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.fillMaxSize().padding(bottom = barHeight).clip(RoundedCornerShape(12.dp))) {
+            val onProgress = { value: Float -> progress = value }
+            val picture = Modifier
+                .fillMaxSize()
+                .storyGestures(viewModel, onClose) { held = it }
+                .storyDescription(story, viewModel)
+            val url = story.mediaUrl
+            when {
+                story.videoStatus != VideoStatus.READY || url == null -> NotReady(story, picture)
+                story.isVideo -> StoryVideo(url, paused, onProgress, { viewModel.shown(story) }, viewModel::next, picture)
+                else -> StoryPhoto(url, paused, onProgress, { viewModel.shown(story) }, viewModel::next, picture)
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent)))
+                    .padding(start = 8.dp, end = 0.dp, top = 8.dp, bottom = 16.dp),
+            ) {
+                ProgressBars(state.stories.size, state.index) { progress }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                    Author(story, Modifier.weight(1f)) { onUser(story.author.username) }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Filled.MoreHoriz, stringResource(UiR.string.more_options))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.add_to_highlight)) },
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            when {
+                                                !story.isOwn -> UiR.string.report
+                                                inHighlight -> R.string.remove_from_highlight
+                                                else -> R.string.delete_story
+                                            },
+                                        ),
+                                    )
+                                },
                                 onClick = {
                                     menu = false
-                                    choosingHighlight = true
-                                    viewModel.loadMyHighlights()
+                                    when {
+                                        !story.isOwn -> onReport(story)
+                                        inHighlight -> viewModel.removeFromHighlight(story)
+                                        else -> confirming = true
+                                    }
                                 },
                             )
                         }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        when {
-                                            !story.isOwn -> UiR.string.report
-                                            inHighlight -> R.string.remove_from_highlight
-                                            else -> R.string.delete_story
-                                        },
-                                    ),
-                                )
-                            },
-                            onClick = {
-                                menu = false
-                                when {
-                                    !story.isOwn -> onReport(story)
-                                    inHighlight -> viewModel.removeFromHighlight(story)
-                                    else -> confirming = true
-                                }
-                            },
-                        )
                     }
+                    CloseButton(onClose)
                 }
-                CloseButton(onClose)
+            }
+            if (story.caption.isNotBlank()) Caption(story.caption, Modifier.align(Alignment.BottomCenter))
+            if (writing && !story.isOwn && story.allowReactions && !inHighlight) {
+                QuickReactions(Modifier.matchParentSize(), onDismiss = { focus.clearFocus() }) { emoji ->
+                    if (story.reaction != emoji) viewModel.react(story, emoji)
+                    focus.clearFocus()
+                }
             }
         }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-        ) {
-            if (story.caption.isNotBlank()) {
-                Text(story.caption, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-            }
-            when {
-                inHighlight -> Unit
-                story.isOwn -> TextButton(onClick = { viewers = true }) {
-                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = Color.White)
-                    Text(
-                        pluralStringResource(R.plurals.story_views, story.viewCount, compactNumber(story.viewCount)),
-                        color = Color.White,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-                story.allowReactions -> Reactions(story) { viewModel.react(story, it) }
-            }
-            if (!story.isOwn && story.allowReplies && !inHighlight) Reply(story, state, viewModel) { writing = it }
+        val bar = Modifier.align(Alignment.BottomCenter).imePadding().background(Color.Black).heightIn(min = barHeight)
+        when {
+            inHighlight -> Unit
+            story.isOwn -> OwnStoryBar(
+                modifier = bar,
+                story = story,
+                onViewers = { viewers = true },
+                onHighlight = {
+                    choosingHighlight = true
+                    viewModel.loadMyHighlights()
+                },
+            )
+            story.allowReplies || story.allowReactions -> ReplyBar(story, state, viewModel, bar) { writing = it }
+            else -> Unit
         }
     }
     if (choosingHighlight) {
@@ -315,6 +315,23 @@ private fun StoryPage(
             },
         )
     }
+}
+
+/** Centred on the picture, over a shade, the way it was written in New story. */
+@Composable
+private fun Caption(caption: String, modifier: Modifier) {
+    Text(
+        caption,
+        maxLines = 6,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+            .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
+    )
 }
 
 @Composable
@@ -498,7 +515,7 @@ private fun ProgressBars(count: Int, index: Int, progress: () -> Float) {
             Box(
                 Modifier
                     .weight(1f)
-                    .height(3.dp)
+                    .height(2.dp)
                     .clip(CircleShape)
                     .drawBehind {
                         drawRect(Color.White.copy(alpha = 0.35f))
@@ -514,21 +531,23 @@ private fun ProgressBars(count: Int, index: Int, progress: () -> Float) {
 private fun Author(story: Story, modifier: Modifier, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
     ) {
-        Avatar(story.author.avatarUrl, story.author.name, 36.dp)
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(
-                story.author.username,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(timeAgo(story.createdAt), style = MaterialTheme.typography.bodySmall)
-        }
+        Avatar(story.author.avatarUrl, story.author.name, 32.dp)
+        Text(
+            story.author.username,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(shortTime(story.createdAt), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
         if (story.forCloseFriends) {
-            Icon(Icons.Filled.Star, stringResource(R.string.close_friends_story), tint = Color(0xFF4CD97B))
+            Box(Modifier.size(18.dp).background(CLOSE_FRIENDS_GREEN, CircleShape), Alignment.Center) {
+                Icon(Icons.Filled.Star, stringResource(R.string.close_friends_story), tint = Color.White, modifier = Modifier.size(12.dp))
+            }
         }
     }
 }
@@ -540,31 +559,47 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** Instagram's quick reactions: they come up over the story while you write a reply. */
 @Composable
-private fun Reactions(story: Story, onReact: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        StoryRepository.REACTIONS.forEach { emoji ->
-            val chosen = story.reaction == emoji
-            val label = stringResource(R.string.react_with, emoji)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(if (chosen) Color.White.copy(alpha = 0.35f) else Color.Transparent)
-                    .clickable(role = Role.Button) { onReact(emoji) }
-                    .semantics {
-                        selected = chosen
-                        contentDescription = label
-                    },
-            ) { Text(emoji, fontSize = 26.sp) }
+private fun QuickReactions(modifier: Modifier, onDismiss: () -> Unit, onReact: (String) -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.6f))
+            // A tap beside the emoji closes the keyboard; it mustn't reach the story and move on.
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+            .imePadding()
+            .padding(24.dp),
+    ) {
+        Text(stringResource(R.string.quick_reactions), style = MaterialTheme.typography.titleMedium)
+        StoryRepository.REACTIONS.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                row.forEach { emoji ->
+                    val label = stringResource(R.string.react_with, emoji)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { onReact(emoji) }
+                            .semantics { contentDescription = label },
+                    ) { Text(emoji, fontSize = 44.sp) }
+                }
+            }
         }
     }
 }
 
-/** Goes to the author's chats. The story waits while you write. */
+/** Someone else's story: a reply that goes to their chats, and a heart, or the reaction you chose. */
 @Composable
-private fun Reply(story: Story, state: StoriesState, viewModel: StoriesViewModel, onWriting: (Boolean) -> Unit) {
+private fun ReplyBar(
+    story: Story,
+    state: StoriesState,
+    viewModel: StoriesViewModel,
+    modifier: Modifier,
+    onWriting: (Boolean) -> Unit,
+) {
     var text by remember { mutableStateOf("") }
     val clientId = remember(text) { UUID.randomUUID().toString() }
     val focus = LocalFocusManager.current
@@ -576,21 +611,97 @@ private fun Reply(story: Story, state: StoriesState, viewModel: StoriesViewModel
             focus.clearFocus()
         }
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it.take(MAX_REPLY) },
-        placeholder = { Text(stringResource(R.string.reply_to_story, story.author.username)) },
-        enabled = !state.replying,
-        maxLines = 4,
-        shape = MaterialTheme.shapes.large,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        trailingIcon = {
-            IconButton(onClick = { viewModel.reply(story, text, clientId) }, enabled = text.isNotBlank() && !state.replying) {
-                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        if (story.allowReplies) {
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it.take(MAX_REPLY) },
+                enabled = !state.replying,
+                maxLines = 4,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                cursorBrush = SolidColor(Color.White),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) {
+                            Text(
+                                stringResource(R.string.reply_to_story, story.author.username),
+                                color = Color.White.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        field()
+                    }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .onFocusChanged { onWriting(it.isFocused) },
+            )
+        } else {
+            Box(Modifier.weight(1f))
+        }
+        when {
+            text.isNotBlank() -> TextButton(onClick = { viewModel.reply(story, text, clientId) }, enabled = !state.replying) {
+                Text(stringResource(R.string.send), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
-        },
-        modifier = Modifier.fillMaxWidth().onFocusChanged { onWriting(it.isFocused) },
-    )
+            story.allowReactions -> ReactionButton(story.reaction) { viewModel.react(story, it) }
+        }
+    }
+}
+
+/** An empty heart; tapping it reacts with ❤️, and tapping what you chose takes it back. */
+@Composable
+private fun ReactionButton(reaction: String?, onReact: (String) -> Unit) {
+    val heart = StoryRepository.REACTIONS.first()
+    val label = stringResource(if (reaction == null) R.string.react_with else R.string.remove_reaction, heart)
+    IconButton(onClick = { onReact(reaction ?: heart) }, modifier = Modifier.semantics { contentDescription = label }) {
+        when (reaction) {
+            null -> Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            heart -> Icon(Icons.Filled.Favorite, contentDescription = null, tint = LIKED_RED, modifier = Modifier.size(28.dp))
+            else -> Text(reaction, fontSize = 26.sp)
+        }
+    }
+}
+
+/** Your own story: who saw it, and adding it to a highlight. */
+@Composable
+private fun OwnStoryBar(modifier: Modifier, story: Story, onViewers: () -> Unit, onHighlight: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        BarAction(
+            Icons.Outlined.Visibility,
+            pluralStringResource(R.plurals.story_views, story.viewCount, compactNumber(story.viewCount)),
+            onViewers,
+        )
+        Box(Modifier.weight(1f))
+        BarAction(Icons.Outlined.AddCircleOutline, stringResource(R.string.highlight_short), onHighlight)
+    }
+}
+
+@Composable
+private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
