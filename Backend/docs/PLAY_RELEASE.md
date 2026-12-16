@@ -120,12 +120,32 @@ Dunia yako. Watu wako. Mtindo wako.
 
 Check the Swahili with a native speaker before publishing.
 
-**Graphics:**
-- App icon 512 × 512 PNG: export the launcher icon (`Mobile/app/src/main/res/drawable/ic_launcher_foreground.xml` on
-  the app's background colour) at 512 px.
-- Feature graphic 1024 × 500: the V mark and "VYRA" with the tagline, on the dark gradient.
-- Phone screenshots: 4–8, 1080 × 1920 or larger, 9:16. Suggested order: Home feed, Reels, Chat thread,
-  a video call, Explore, Profile, AURI, Communities. Use real-looking demo content you own the rights to.
+**Graphics** are ready in `Mobile/store/` (not in git; made again with the steps below):
+- `icon-512.png`: the app icon, 512 × 512.
+- `feature-graphic.png`: 1024 × 500.
+- `phone-en/` and `phone-sw/`: eight captioned phone screenshots, 1080 × 1920, in store order (Home, Reels, Chat,
+  Story, Explore, Profile, AURI, Notifications). Upload `phone-en` to the English listing and `phone-sw` to the
+  Swahili one (the app in them is in English; only the captions differ). `raw/` has the plain captures, also
+  allowed by Play if you'd rather not use captions.
+
+Every picture in them is drawn by `Backend/scripts/demo/art.py`, the people are made up, and the caption font is
+Roboto (Apache 2.0), so nothing in the listing belongs to anyone else.
+
+**Taking them again** (after UI changes):
+1. With the local server and worker running: `python scripts/demo/seed_demo.py` (from `Backend/`) makes six demo
+   accounts with posts, reels, stories, highlights, comments and chats. `--delete` removes them.
+   Afterwards set Maya's home feed to Latest (Settings), so a friend's post is on top.
+2. Emulator at Play's size with a clean status bar:
+   `adb shell wm size 1080x1920`, `adb shell wm density 420`, then System UI demo mode
+   (`adb shell settings put global sysui_demo_allowed 1` and `am broadcast -a com.android.systemui.demo -e command enter`,
+   with `clock -e hhmm 0941`, `battery -e level 100 -e plugged false`, `network -e wifi show -e level 4 -e fully true`,
+   `network -e mobile hide`).
+3. `./gradlew :app:installDevMinified`, sign in as `maya.vyra` (password printed by the seed script), tap "Not now"
+   on the notifications card, and capture each screen with `adb exec-out screencap -p > Mobile/store/raw/<name>.png`
+   using the names in `store_art.py`.
+4. `python scripts/demo/store_art.py --shots ../Mobile/store/raw --font Roboto-Regular.ttf --out ../Mobile/store`
+   (`adb pull /system/fonts/Roboto-Regular.ttf` gets the font).
+5. `adb shell wm size reset`, `adb shell wm density reset` and demo mode `exit` when done.
 
 **Category:** Social · **Tags:** social networking, messaging, video sharing · **Contact:** support email, website,
 privacy policy URL.

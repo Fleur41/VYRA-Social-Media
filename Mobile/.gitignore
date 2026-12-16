@@ -15,3 +15,6 @@ captures/
 keystore.properties
 *.jks
 *.keystore
+
+# Store screenshots and graphics: made by Backend/scripts/demo, uploaded to Play by hand
+store/

@@ -15,7 +15,7 @@
     <string name="reposted">Reposted</string>
     <string name="just_now">Just now</string>
     <string name="edited">Edited</string>
-    <string name="separator" translatable="false"> · </string>
+    <string name="separator" translatable="false">" · "</string>
     <string name="liked_by_one">Liked by %1$s</string>
     <plurals name="liked_by_others">
         <item quantity="one">Liked by %1$s and %2$s other</item>
