@@ -1,5 +1,27 @@
 package com.vyra.feature.profile
 
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalContext
+import androidx.paging.PagingData
+import com.vyra.core.data.ProfileGrid
+import com.vyra.core.designsystem.VyraIcons
+import kotlinx.coroutines.flow.Flow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,16 +43,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +82,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
-import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.FollowStatus
@@ -77,7 +95,6 @@ import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VerifiedBadge
-import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
@@ -95,9 +112,12 @@ fun OwnProfileScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.share_profile)
+    val shareText = state.profile?.user?.username?.let { stringResource(R.string.share_profile_text, it, profileLink(it)) }
     ProfileContent(
         state = state,
-        posts = viewModel.posts.collectAsLazyPagingItems(),
+        grids = viewModel.grids,
         onRefresh = viewModel::refresh,
         onPost = onPost,
         onPeople = onPeople,
@@ -110,11 +130,16 @@ fun OwnProfileScreen(
                     Icon(Icons.Outlined.PersonAdd, stringResource(R.string.follow_requests))
                 }
             }
-            IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
+            IconButton(onClick = onSettings) { Icon(VyraIcons.Menu, stringResource(R.string.settings)) }
         },
         button = {
-            FilledTonalButton(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.edit_profile))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProfileButton(stringResource(R.string.edit_profile), onEdit, Modifier.weight(1f))
+                ProfileButton(
+                    shareTitle,
+                    onClick = { shareText?.let { context.shareText(it, shareTitle) } },
+                    modifier = Modifier.weight(1f),
+                )
             }
         },
     )
@@ -134,7 +159,7 @@ fun UserProfileScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     ProfileContent(
         state = state,
-        posts = viewModel.posts.collectAsLazyPagingItems(),
+        grids = viewModel.grids,
         onRefresh = viewModel::refresh,
         onPost = onPost,
         onPeople = onPeople,
@@ -148,18 +173,20 @@ fun UserProfileScreen(
         },
         button = { profile ->
             if (profile.isBlocked) {
-                FilledTonalButton(
+                ProfileButton(
+                    stringResource(R.string.unblock),
                     onClick = { viewModel.setBlocked(false) },
                     enabled = !state.changing,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.unblock)) }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else if (profile.followStatus != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { FollowButton(profile, state.changing, viewModel::setFollowing) }
-                    FilledTonalButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FollowButton(profile, state.changing, viewModel::setFollowing, Modifier.weight(1f))
+                    ProfileButton(
+                        stringResource(R.string.message_person),
                         onClick = { onMessage(profile.user.username) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.message_person)) }
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         },
@@ -170,7 +197,7 @@ fun UserProfileScreen(
 @Composable
 private fun ProfileContent(
     state: ProfileState,
-    posts: LazyPagingItems<Post>,
+    grids: Map<ProfileGrid, Flow<PagingData<Post>>>,
     onRefresh: () -> Unit,
     onPost: (String) -> Unit,
     onPeople: (PeopleList, String) -> Unit,
@@ -180,17 +207,14 @@ private fun ProfileContent(
     button: @Composable (Profile) -> Unit,
 ) {
     val profile = state.profile
+    var tab by rememberSaveable { mutableStateOf(ProfileGrid.POSTS) }
+    // Only the tab on screen loads; the others start when first opened.
+    val posts = grids.getValue(tab).collectAsLazyPagingItems()
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        profile?.let { "@${it.user.username}" }.orEmpty(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                title = { profile?.let { TopTitle(it) } },
                 navigationIcon = navigationIcon,
                 actions = topActions,
             )
@@ -213,13 +237,16 @@ private fun ProfileContent(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 110.dp),
+                columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         // Offline, the cached profile stays on screen under the message.
                         state.error?.let { ErrorMessage(it.text()) }
                         when {
@@ -229,6 +256,9 @@ private fun ProfileContent(
                     }
                 }
                 if (profile == null) return@LazyVerticalGrid
+                if (profile.canViewContent && !profile.isBlocked) {
+                    item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) { GridTabs(tab) { tab = it } }
+                }
                 val refresh = posts.loadState.refresh
                 val message: (@Composable () -> Unit)? = when {
                     profile.isBlocked -> {
@@ -245,21 +275,14 @@ private fun ProfileContent(
                         { LoadingRow() }
                     }
                     posts.itemCount == 0 && posts.loadState.append.endOfPaginationReached -> {
-                        {
-                            Text(
-                                stringResource(R.string.no_posts),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(32.dp),
-                            )
-                        }
+                        { EmptyTab(tab, own = profile.followStatus == null) }
                     }
                     else -> null
                 }
                 if (message != null) item(key = "message", span = { GridItemSpan(maxLineSpan) }) { message() }
                 if (profile.canViewContent) {
-                    items(posts.itemCount, key = posts.itemKey { it.id }) { index ->
-                        posts[index]?.let { post -> Tile(post) { onPost(post.id) } }
+                    items(posts.itemCount, key = posts.itemKey { "${tab.name}:${it.id}" }) { index ->
+                        posts[index]?.let { post -> Tile(post, tall = tab == ProfileGrid.REELS) { onPost(post.id) } }
                     }
                 }
                 posts.loadState.append.appError?.let { error ->
@@ -270,26 +293,118 @@ private fun ProfileContent(
     }
 }
 
-/** A post in the grid: its first photo, or its words. */
+/** The username in the top bar, as on the profile itself: lock for private accounts, badge for verified ones. */
 @Composable
-private fun Tile(post: Post, onClick: () -> Unit) {
+private fun TopTitle(profile: Profile) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (profile.isPrivate) {
+            Icon(Icons.Outlined.Lock, stringResource(R.string.private_account), Modifier.size(16.dp))
+        }
+        Text(
+            profile.user.username,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (profile.user.isVerified) VerifiedBadge()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GridTabs(selected: ProfileGrid, onSelect: (ProfileGrid) -> Unit) {
+    SecondaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = Color.Transparent,
+        indicator = {
+            TabRowDefaults.SecondaryIndicator(
+                Modifier.tabIndicatorOffset(selected.ordinal),
+                height = 1.5.dp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+    ) {
+        ProfileGrid.entries.forEach { grid ->
+            val (icon, label) = when (grid) {
+                ProfileGrid.POSTS -> VyraIcons.Grid to R.string.posts
+                ProfileGrid.REELS -> VyraIcons.Reels to R.string.reels
+                ProfileGrid.TAGGED -> VyraIcons.Tagged to R.string.tagged
+            }
+            Tab(
+                selected = grid == selected,
+                onClick = { onSelect(grid) },
+                selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                icon = { Icon(icon, stringResource(label)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyTab(tab: ProfileGrid, own: Boolean) {
+    val (icon, title) = when (tab) {
+        ProfileGrid.POSTS -> VyraIcons.Grid to R.string.no_posts
+        ProfileGrid.REELS -> VyraIcons.Reels to R.string.no_reels
+        ProfileGrid.TAGGED -> VyraIcons.Tagged to if (own) R.string.no_tagged_you else R.string.no_tagged
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 32.dp),
+    ) {
+        Box(
+            Modifier.size(72.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = null, Modifier.size(34.dp)) }
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** A post in the grid: its first photo, or its words. Reels are taller and show how often they were watched. */
+@Composable
+private fun Tile(post: Post, tall: Boolean, onClick: () -> Unit) {
     val media = post.media.firstOrNull() ?: post.original?.media?.firstOrNull()
+    val count = if (post.media.isEmpty()) post.original?.media?.size ?: 0 else post.media.size
     val caption = post.caption.ifBlank { post.original?.caption.orEmpty() }
     Box(
         Modifier
-            .aspectRatio(1f)
+            .aspectRatio(if (tall) 9f / 16f else 3f / 4f)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         if (media?.imageUrl != null) {
             RemoteImage(media.imageUrl, media.altText.ifBlank { caption }.ifBlank { null }, Modifier.fillMaxSize())
-            if (media.isVideo) {
-                Icon(
-                    Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-                )
+            // On the Reels tab every tile is a reel, so no mark is needed.
+            val mark = when {
+                tall -> null
+                post.isReel -> VyraIcons.Reels
+                count > 1 -> VyraIcons.Carousel
+                media.isVideo -> VyraIcons.Play
+                else -> null
+            }
+            mark?.let { TileMark(it, Modifier.align(Alignment.TopEnd).padding(6.dp)) }
+            val views = post.viewCount
+            if (tall && views != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
+                ) {
+                    TileMark(VyraIcons.Play, Modifier)
+                    Text(
+                        compactNumber(views),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge.copy(shadow = TileShadow),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         } else {
             Text(
@@ -302,6 +417,17 @@ private fun Tile(post: Post, onClick: () -> Unit) {
     }
 }
 
+/** A small white icon that stays readable on light photos. */
+@Composable
+private fun TileMark(icon: ImageVector, modifier: Modifier) {
+    Box(modifier) {
+        Icon(icon, null, tint = Color.Black.copy(alpha = 0.35f), modifier = Modifier.size(18.dp).offset(0.5.dp, 0.5.dp))
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+    }
+}
+
+private val TileShadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), blurRadius = 3f)
+
 @Composable
 private fun Header(
     profile: Profile,
@@ -313,9 +439,9 @@ private fun Header(
     val user = profile.user
     // Stories and highlights follow the same privacy as posts.
     val canSee = profile.canViewContent && !profile.isBlocked
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         if (canSee) stories.avatar(user) else Avatar(user.avatarUrl, user.name, 88.dp)
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.weight(1f)) {
             Count(profile.postsCount, stringResource(R.string.posts), Modifier.weight(1f))
             // Who follows a private account is private too.
             val open = { list: PeopleList -> if (profile.canViewContent) ({ onPeople(list, user.username) }) else null }
@@ -333,32 +459,74 @@ private fun Header(
             )
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(user.name, style = MaterialTheme.typography.titleLarge)
-            if (user.isVerified) VerifiedBadge()
-            if (profile.isPrivate) {
-                Icon(Icons.Outlined.Lock, stringResource(R.string.private_account), Modifier.size(18.dp))
-            }
-        }
-        if (profile.bio.isNotBlank()) Text(profile.bio)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(user.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        if (profile.bio.isNotBlank()) Text(profile.bio, style = MaterialTheme.typography.bodyMedium)
         if (profile.location.isNotBlank()) {
-            Text(profile.location, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                profile.location,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (profile.website.isNotBlank()) {
-            Text(
-                profile.website.substringAfter("://").trimEnd('/'),
-                color = MaterialTheme.colorScheme.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .clickable { runCatching { uris.openUri(profile.website) } }
-                    .padding(vertical = 8.dp),
-            )
+                    .clickable(role = Role.Button) { runCatching { uris.openUri(profile.website) } }
+                    .heightIn(min = 32.dp),
+            ) {
+                Icon(Icons.Outlined.Link, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
+                Text(
+                    profile.website.substringAfter("://").trimEnd('/'),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
     button(profile)
     if (canSee) stories.highlights(user)
+}
+
+/** The flat, rounded buttons under a profile; [primary] for the one to press, like Follow. */
+@Composable
+private fun ProfileButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(8.dp),
+        colors = if (primary) {
+            ButtonDefaults.buttonColors()
+        } else {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        // Looks compact; the touch area is still 48dp tall.
+        modifier = modifier.height(36.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+private fun profileLink(username: String) = "vyra://users/$username"
+
+private fun Context.shareText(text: String, title: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, title))
 }
 
 /** What `:feature:stories` adds to a profile: the photo with its story ring, and the highlights. */
@@ -411,23 +579,24 @@ private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -
 }
 
 @Composable
-private fun FollowButton(profile: Profile, changing: Boolean, onChange: (Boolean) -> Unit) {
+private fun FollowButton(profile: Profile, changing: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) {
     val status = profile.followStatus ?: return
     var confirming by rememberSaveable { mutableStateOf(false) }
     if (status == FollowStatus.NONE) {
-        VyraButton(
-            text = stringResource(if (profile.followsYou) R.string.follow_back else R.string.follow),
+        ProfileButton(
+            stringResource(if (profile.followsYou) R.string.follow_back else R.string.follow),
             onClick = { onChange(true) },
-            loading = changing,
+            enabled = !changing,
+            primary = true,
+            modifier = modifier,
         )
     } else {
-        FilledTonalButton(
+        ProfileButton(
+            stringResource(if (profile.isFollowing) R.string.following else R.string.requested),
             onClick = { if (profile.isFollowing) confirming = true else onChange(false) },
             enabled = !changing,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(if (profile.isFollowing) R.string.following else R.string.requested))
-        }
+            modifier = modifier,
+        )
     }
     if (confirming) {
         AlertDialog(
@@ -463,19 +632,20 @@ private fun Notice(icon: ImageVector, @StringRes title: Int, @StringRes body: In
 private fun Count(value: Int, label: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = modifier
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 48.dp)
             .semantics(mergeDescendants = true) { },
     ) {
-        Text(compactNumber(value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(compactNumber(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // With large text, "Followers" and "Following" shrink to fit rather than both read "Follow…".
         Text(
             label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize),
         )
     }
 }

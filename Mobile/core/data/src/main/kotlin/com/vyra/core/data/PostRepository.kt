@@ -45,10 +45,13 @@ data class ReelOptions(
     val allowSoundReuse: Boolean = true,
 )
 
+enum class ProfileGrid { POSTS, REELS, TAGGED }
+
 interface PostRepository {
     fun home(): Flow<PagingData<Post>>
     fun reels(): Flow<PagingData<Post>>
-    fun postsOf(username: String): Flow<PagingData<Post>>
+    /** A profile's grid: everything they posted, only their reels, or posts they were tagged in. */
+    fun postsOf(username: String, grid: ProfileGrid = ProfileGrid.POSTS): Flow<PagingData<Post>>
 
     /** The cached post; call [refresh] to load or update it. `null` when it isn't cached or is gone. */
     fun post(id: String): Flow<Post?>
@@ -97,7 +100,11 @@ internal class DefaultPostRepository @Inject constructor(
 
     override fun reels() = list(REELS, Paths.REELS)
 
-    override fun postsOf(username: String) = list(userList(username), Paths.userPosts(username))
+    override fun postsOf(username: String, grid: ProfileGrid) = when (grid) {
+        ProfileGrid.POSTS -> list(userList(username), Paths.userPosts(username))
+        ProfileGrid.REELS -> list(userList(username) + ":reels", Paths.userReels(username))
+        ProfileGrid.TAGGED -> list(userList(username) + ":tagged", Paths.userTagged(username))
+    }
 
     @OptIn(ExperimentalPagingApi::class)
     private fun list(list: String, path: String): Flow<PagingData<Post>> = Pager(
@@ -188,7 +195,8 @@ internal class DefaultPostRepository @Inject constructor(
             allowAudioReuse = options.allowSoundReuse,
         )
         caller.call { api.createReel(body) }.map {
-            dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username)))
+            val profile = userList(it.author.username)
+            dao.prepend(toEntity(it), listOf(HOME, profile, "$profile:reels"))
             scope.launch { refreshUntilPrepared(it.id) }
             Unit
         }

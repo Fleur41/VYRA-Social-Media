@@ -33,6 +33,7 @@ internal fun MediaDto.toMedia(): Media {
 
 internal fun PostDto.toPost() = Post(
     id = id,
+    isReel = kind == "reel",
     author = author.toUser(),
     caption = caption,
     mentions = mentions.map { it.username },
@@ -47,6 +48,7 @@ internal fun PostDto.toPost() = Post(
     isSaved = viewerHasSaved,
     repostCount = repostCount,
     shareCount = shareCount,
+    viewCount = viewCount,
     isReposted = viewerHasReposted,
     canRepost = canRepost,
     followsAuthor = viewerFollowsAuthor,

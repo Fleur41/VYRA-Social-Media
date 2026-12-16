@@ -13,7 +13,7 @@
     <string name="cancel">Ghairi</string>
     <string name="private_title">Akaunti hii ni ya faragha</string>
     <string name="private_body">Mfuate ili uone machapisho yake.</string>
-    <string name="no_posts">Bado hakuna machapisho.</string>
+    <string name="no_posts">Bado hakuna machapisho</string>
     <string name="not_found_title">Akaunti haikupatikana</string>
     <string name="not_found_body">Angalia jina la mtumiaji, au ujaribu tena baadaye.</string>
     <string name="follow_requests">Maombi ya kufuata</string>
@@ -47,4 +47,11 @@
     <string name="blocked_title">Umeizuia akaunti hii</string>
     <string name="blocked_body">Ondoa kizuizi ili uone machapisho yake.</string>
     <string name="blocked_accounts">Akaunti ulizozuia</string>
+    <string name="reels">Reels</string>
+    <string name="tagged">Waliotajwa</string>
+    <string name="no_reels">Bado hakuna reels</string>
+    <string name="no_tagged">Bado hakuna picha wala video zao</string>
+    <string name="no_tagged_you">Picha na video zako</string>
+    <string name="share_profile">Shiriki wasifu</string>
+    <string name="share_profile_text">Mwone @%1$s kwenye VYRA: %2$s</string>
 </resources>

@@ -72,6 +72,8 @@ data class OriginalPostDto(
 @JsonClass(generateAdapter = true)
 data class PostDto(
     val id: String,
+    /** "post" or "reel". */
+    val kind: String = "post",
     val author: UserDto,
     val caption: String,
     val mentions: List<MentionDto>,
@@ -85,6 +87,8 @@ data class PostDto(
     @Json(name = "repost_count") val repostCount: Int = 0,
     /** Only for the author's own posts. */
     @Json(name = "share_count") val shareCount: Int? = null,
+    /** Reels: everyone. Posts: only the author. */
+    @Json(name = "view_count") val viewCount: Int? = null,
     @Json(name = "viewer_has_reposted") val viewerHasReposted: Boolean = false,
     @Json(name = "can_repost") val canRepost: Boolean = false,
     @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean,
@@ -244,6 +248,8 @@ object Paths {
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
+    fun userReels(username: String) = "api/v1/users/$username/posts/?kind=reel"
+    fun userTagged(username: String) = "api/v1/users/$username/tagged/"
     fun comments(postId: String) = "api/v1/posts/$postId/comments/"
     fun replies(commentId: String) = "api/v1/comments/$commentId/replies/"
     fun stories(username: String) = "api/v1/users/$username/stories/"

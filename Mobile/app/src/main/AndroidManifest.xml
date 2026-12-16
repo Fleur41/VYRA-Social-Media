@@ -47,6 +47,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vyra" android:host="posts" />
             </intent-filter>
+            <!-- Profiles shared with "Share profile". -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vyra" android:host="users" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

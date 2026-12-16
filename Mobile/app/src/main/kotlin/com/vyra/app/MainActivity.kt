@@ -95,8 +95,18 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        // A profile shared from VYRA: vyra://users/{username}.
+        if (uri.scheme == "vyra" && uri.host == "users") {
+            uri.pathSegments.singleOrNull()?.lowercase()?.takeIf { USERNAME.matches(it) }?.let { username ->
+                viewModel.open(OpenedNotification(Destination.Person(username), id = null))
+            }
+            return
+        }
         AuthLink.parse(uri.host, uri.path, uri::getQueryParameter)?.let(viewModel::openLink)
     }
 }
 
 private val POST_ID = Regex("[0-9a-fA-F-]{36}")
+
+/** As the server allows them. */
+private val USERNAME = Regex("[a-z0-9._]{3,30}")

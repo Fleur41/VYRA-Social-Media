@@ -15,6 +15,7 @@ import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.Profile
+import com.vyra.core.data.ProfileGrid
 import com.vyra.core.data.User
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,10 +60,13 @@ class OwnProfileViewModel @Inject constructor(
         ProfileState(profile, refreshing, error = error)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileState())
 
+    private val username = accounts.account.filterNotNull().map { it.username }.distinctUntilChanged()
+
+    /** Each tab's list; one starts loading when its tab is first shown. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val posts: Flow<PagingData<Post>> = accounts.account.filterNotNull().map { it.username }.distinctUntilChanged()
-        .flatMapLatest(posts::postsOf)
-        .cachedIn(viewModelScope)
+    val grids: Map<ProfileGrid, Flow<PagingData<Post>>> = ProfileGrid.entries.associateWith { grid ->
+        username.flatMapLatest { posts.postsOf(it, grid) }.cachedIn(viewModelScope)
+    }
 
     fun refresh() {
         if (!refreshing.compareAndSet(expect = false, update = true)) return
@@ -87,11 +91,14 @@ class UserProfileViewModel(
     private val _state = MutableStateFlow(ProfileState())
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
-    /** Empty until the server says the posts may be seen, and again if that changes. */
+    private val canView = _state.map { it.profile?.canViewContent == true }.distinctUntilChanged()
+
+    /** Each tab's list: empty until the server says the posts may be seen, and again if that changes. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val posts: Flow<PagingData<Post>> = _state.map { it.profile?.canViewContent == true }.distinctUntilChanged()
-        .flatMapLatest { if (it) posts.postsOf(username) else flowOf(PagingData.empty()) }
-        .cachedIn(viewModelScope)
+    val grids: Map<ProfileGrid, Flow<PagingData<Post>>> = ProfileGrid.entries.associateWith { grid ->
+        canView.flatMapLatest { if (it) posts.postsOf(username, grid) else flowOf(PagingData.empty()) }
+            .cachedIn(viewModelScope)
+    }
 
     fun refresh() {
         if (_state.value.refreshing) return

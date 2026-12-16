@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /**
- * VYRA's own line icons for the post actions: thin, rounded outlines on a 24-unit grid. Icon tints them,
+ * VYRA's own line icons for post actions and profile tabs: thin, rounded outlines on a 24-unit grid. Icon tints them,
  * so the colour here doesn't matter.
  */
 object VyraIcons {
@@ -62,6 +62,113 @@ object VyraIcons {
     val Save: ImageVector by lazy { lineIcon("Save") { bookmark() } }
 
     val Saved: ImageVector by lazy { lineIcon("Saved", filled = true) { bookmark() } }
+
+    /** Profile tab for everything posted: a three-by-three grid in a rounded square. */
+    val Grid: ImageVector by lazy {
+        lineIcon("Grid") {
+            roundedSquare(3.5f, 3.5f, 20.5f, 20.5f, 2.5f)
+            moveTo(9.17f, 3.5f)
+            verticalLineTo(20.5f)
+            moveTo(14.83f, 3.5f)
+            verticalLineTo(20.5f)
+            moveTo(3.5f, 9.17f)
+            horizontalLineTo(20.5f)
+            moveTo(3.5f, 14.83f)
+            horizontalLineTo(20.5f)
+        }
+    }
+
+    /** Profile tab for reels: a screen with a slanted band along the top and a play mark. */
+    val Reels: ImageVector by lazy {
+        lineIcon("Reels") {
+            roundedSquare(3f, 3f, 21f, 21f, 4f)
+            moveTo(3f, 8f)
+            horizontalLineTo(21f)
+            moveTo(9f, 3.2f)
+            lineTo(11.5f, 8f)
+            moveTo(14.5f, 3.2f)
+            lineTo(17f, 8f)
+            moveTo(10.2f, 11.6f)
+            verticalLineTo(17.4f)
+            lineTo(15.2f, 14.5f)
+            close()
+        }
+    }
+
+    /** Profile tab for posts someone was tagged in: a person inside a rounded frame. */
+    val Tagged: ImageVector by lazy {
+        lineIcon("Tagged") {
+            roundedSquare(3f, 3f, 21f, 21f, 3f)
+            // Head.
+            moveTo(12f, 6.8f)
+            arcTo(2.7f, 2.7f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 12.2f)
+            arcTo(2.7f, 2.7f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 6.8f)
+            close()
+            // Shoulders, down to the frame.
+            moveTo(6.5f, 21f)
+            curveTo(6.8f, 17.6f, 9f, 15.4f, 12f, 15.4f)
+            curveTo(15f, 15.4f, 17.2f, 17.6f, 17.5f, 21f)
+        }
+    }
+
+    /** Three lines, for the menu on your own profile. */
+    val Menu: ImageVector by lazy {
+        lineIcon("Menu") {
+            moveTo(3.5f, 6f)
+            horizontalLineTo(20.5f)
+            moveTo(3.5f, 12f)
+            horizontalLineTo(20.5f)
+            moveTo(3.5f, 18f)
+            horizontalLineTo(20.5f)
+        }
+    }
+
+    /** A post with several photos: two cards, one behind the other. Filled, to sit on photos. */
+    val Carousel: ImageVector by lazy {
+        lineIcon("Carousel", filled = true) {
+            roundedSquare(3f, 7f, 17f, 21f, 2f)
+            moveTo(7f, 4.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.5f, 3f)
+            horizontalLineTo(19.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 21f, 4.5f)
+            verticalLineTo(15.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 19.5f, 17f)
+        }
+    }
+
+    /** Make something new: a plus in a rounded square. */
+    val Create: ImageVector by lazy {
+        lineIcon("Create") {
+            roundedSquare(3f, 3f, 21f, 21f, 5f)
+            moveTo(12f, 7.5f)
+            verticalLineTo(16.5f)
+            moveTo(7.5f, 12f)
+            horizontalLineTo(16.5f)
+        }
+    }
+
+    /** A play mark, before a reel's view count. */
+    val Play: ImageVector by lazy {
+        lineIcon("Play") {
+            moveTo(7f, 4.5f)
+            verticalLineTo(19.5f)
+            lineTo(19.5f, 12f)
+            close()
+        }
+    }
+
+    private fun PathBuilder.roundedSquare(left: Float, top: Float, right: Float, bottom: Float, r: Float) {
+        moveTo(left + r, top)
+        horizontalLineTo(right - r)
+        arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, right, top + r)
+        verticalLineTo(bottom - r)
+        arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, right - r, bottom)
+        horizontalLineTo(left + r)
+        arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, left, bottom - r)
+        verticalLineTo(top + r)
+        arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, left + r, top)
+        close()
+    }
 
     private fun PathBuilder.bookmark() {
         moveTo(19f, 21f)

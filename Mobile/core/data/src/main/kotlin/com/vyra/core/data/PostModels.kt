@@ -46,6 +46,7 @@ data class OriginalPost(val id: String, val author: User, val caption: String, v
 
 data class Post(
     val id: String,
+    val isReel: Boolean = false,
     val author: User,
     val caption: String,
     val mentions: List<String>,
@@ -61,6 +62,8 @@ data class Post(
     val repostCount: Int = 0,
     /** How often it was sent or shared; only known for this person's own posts. */
     val shareCount: Int? = null,
+    /** How often a reel was watched; for posts only known to their author. */
+    val viewCount: Int? = null,
     val isReposted: Boolean = false,
     val canRepost: Boolean = false,
     val followsAuthor: Boolean,

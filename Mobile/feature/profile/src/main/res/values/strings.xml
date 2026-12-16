@@ -13,7 +13,7 @@
     <string name="cancel">Cancel</string>
     <string name="private_title">This account is private</string>
     <string name="private_body">Follow them to see their posts.</string>
-    <string name="no_posts">No posts yet.</string>
+    <string name="no_posts">No posts yet</string>
     <string name="not_found_title">Account not found</string>
     <string name="not_found_body">Check the username, or try again later.</string>
     <string name="follow_requests">Follow requests</string>
@@ -47,4 +47,11 @@
     <string name="blocked_title">You blocked this account</string>
     <string name="blocked_body">Unblock them to see their posts.</string>
     <string name="blocked_accounts">Blocked accounts</string>
+    <string name="reels">Reels</string>
+    <string name="tagged">Tagged</string>
+    <string name="no_reels">No reels yet</string>
+    <string name="no_tagged">No photos or videos of them yet</string>
+    <string name="no_tagged_you">Photos and videos of you</string>
+    <string name="share_profile">Share profile</string>
+    <string name="share_profile_text">See @%1$s on VYRA: %2$s</string>
 </resources>

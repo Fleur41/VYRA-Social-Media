@@ -11,6 +11,7 @@ import com.vyra.core.data.PostIdea
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.Post
+import com.vyra.core.data.ProfileGrid
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.ReelOptions
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +73,7 @@ internal class FakePosts : PostRepository {
     override fun reelViewed(id: String) = Unit
     override fun reels(): Flow<PagingData<Post>> = flowOf()
     override fun home(): Flow<PagingData<Post>> = flowOf()
-    override fun postsOf(username: String): Flow<PagingData<Post>> = flowOf()
+    override fun postsOf(username: String, grid: ProfileGrid): Flow<PagingData<Post>> = flowOf()
     override fun post(id: String): Flow<Post?> = flowOf(null)
     override suspend fun refresh(id: String) = Outcome.Success(Unit)
     override suspend fun setLiked(id: String, liked: Boolean) = Outcome.Success(Unit)
