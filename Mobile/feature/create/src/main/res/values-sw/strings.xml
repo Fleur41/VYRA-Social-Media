@@ -32,9 +32,11 @@
     <string name="choose_photo_or_video">Chagua picha au video</string>
     <string name="choose_video">Chagua video</string>
     <string name="choose_another">Chagua nyingine</string>
-    <string name="caption">Maelezo</string>
     <string name="alt_text_video">Eleza video hii</string>
     <string name="story_photo_unreadable">Picha hii haiwezi kufunguka. Chagua nyingine.</string>
+    <string name="close">Funga</string>
+    <string name="your_story">Hadithi yako</string>
+    <string name="share_story_to">Shiriki kwenye hadithi yako: %1$s</string>
     <string name="story_lasts">Itatoweka baada ya saa 24.</string>
     <string name="reel_preparing">Tunaandaa video yako ukishaishiriki. Wengine wataiona ikiwa tayari.</string>
     <string name="uploading_video">Video yako inapakiwa. Usifunge ukurasa huu.</string>

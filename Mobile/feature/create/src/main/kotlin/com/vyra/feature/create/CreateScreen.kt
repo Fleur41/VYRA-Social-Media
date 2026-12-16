@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,7 +74,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vyra.core.data.Audience
 import com.vyra.core.designsystem.ErrorMessage
-import com.vyra.core.designsystem.VyraButton
 
 /**
  * A new photo post, laid out like Instagram's last step: the photos big at the top, a plain caption, then a row for
@@ -113,7 +111,7 @@ fun CreateScreen(
         onClose = onClose,
         spacing = 0.dp,
         bottomBar = {
-            Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShareBar(state.canShare, state.sharing, viewModel::share) {
                 state.uploading?.let {
                     Text(
                         stringResource(R.string.uploading, it, state.photos.size),
@@ -121,12 +119,6 @@ fun CreateScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                VyraButton(
-                    text = stringResource(R.string.share),
-                    onClick = viewModel::share,
-                    enabled = state.canShare || state.sharing,
-                    loading = state.sharing,
-                )
             }
         },
     ) {
@@ -261,7 +253,7 @@ private fun PhotoTile(photo: Photo, enabled: Boolean, onRemove: (String) -> Unit
 }
 
 @Composable
-private fun OptionRow(icon: ImageVector, label: String, value: String?, enabled: Boolean, onClick: () -> Unit) {
+internal fun OptionRow(icon: ImageVector, label: String, value: String?, enabled: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -315,7 +307,7 @@ private fun LocationSheet(current: String, onChange: (String) -> Unit, onDismiss
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AudienceSheet(selected: Audience, onSelect: (Audience) -> Unit, onDismiss: () -> Unit) {
+internal fun AudienceSheet(selected: Audience, onSelect: (Audience) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Text(
@@ -401,7 +393,7 @@ private fun AltTextSheet(
 }
 
 @Composable
-private fun plainField() = TextFieldDefaults.colors(
+internal fun plainField() = TextFieldDefaults.colors(
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent,
     disabledContainerColor = Color.Transparent,
@@ -410,7 +402,7 @@ private fun plainField() = TextFieldDefaults.colors(
     disabledIndicatorColor = Color.Transparent,
 )
 
-private val Audience.icon
+internal val Audience.icon
     get() = when (this) {
         Audience.PUBLIC -> Icons.Outlined.Public
         Audience.FOLLOWERS -> Icons.Outlined.Group

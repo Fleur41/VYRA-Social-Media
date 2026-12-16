@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -48,9 +49,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vyra.core.common.AppError
-import com.vyra.core.data.Audience
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
+import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.text
 
 /** A screen for making one thing. Leaving asks first if something would be lost. */
@@ -123,10 +124,6 @@ internal fun TextBox(value: String, onChange: (String) -> Unit, @StringRes label
     )
 }
 
-@Composable
-internal fun AudienceChips(selected: Audience, enabled: Boolean, onSelect: (Audience) -> Unit) =
-    Chips(Audience.entries, selected, enabled, { stringResource(it.label) }, onSelect)
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> Chips(
@@ -159,6 +156,20 @@ internal fun SwitchRow(@StringRes label: Int, checked: Boolean, enabled: Boolean
     ) {
         Text(stringResource(label), Modifier.weight(1f))
         Switch(checked, onCheckedChange = null)
+    }
+}
+
+/** Share, kept above the keyboard at the bottom, with [status] (upload progress) above it. */
+@Composable
+internal fun ShareBar(canShare: Boolean, sharing: Boolean, onShare: () -> Unit, status: @Composable () -> Unit = {}) {
+    Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        status()
+        VyraButton(
+            text = stringResource(R.string.share),
+            onClick = onShare,
+            enabled = canShare || sharing,
+            loading = sharing,
+        )
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PhotoEncoder
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +27,7 @@ data class NewStoryState(
     val isVideo: Boolean = false,
     val caption: String = "",
     val altText: String = "",
+    /** Which of the two share buttons was tapped, so only that one spins. */
     val closeFriendsOnly: Boolean = false,
     val sharing: Boolean = false,
     /** From 0 to 1, for videos. */
@@ -49,9 +50,9 @@ class NewStoryViewModel @Inject constructor(
     private val _state = MutableStateFlow(NewStoryState())
     val state: StateFlow<NewStoryState> = _state.asStateFlow()
 
-    /** Without the close friends limit, a story is as public as the account. */
-    val isPrivate: StateFlow<Boolean> = accounts.account.map { it?.isPrivate == true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    /** For the "Your story" button. Without the close friends limit, a story is as public as the account. */
+    val me: StateFlow<Account?> = accounts.account
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun onPicked(uri: String) {
         edit { it.copy(uri = uri, isVideo = videos.isVideo(uri), altText = "", unreadablePhoto = false, videoProblem = null) }
@@ -66,14 +67,13 @@ class NewStoryViewModel @Inject constructor(
 
     fun onAltText(value: String) = edit { it.copy(altText = value.take(MAX_TEXT)) }
 
-    fun onCloseFriendsOnly(value: Boolean) = edit { it.copy(closeFriendsOnly = value) }
-
-    fun share() {
+    /** Instagram's two buttons: to everyone who can see the account's stories, or to close friends only. */
+    fun share(closeFriendsOnly: Boolean) {
         val form = _state.value
         val uri = form.uri
         if (uri == null || !form.canShare) return
-        _state.update { it.copy(sharing = true, error = null, unreadablePhoto = false) }
-        val details = StoryDetails(form.caption, form.altText, form.closeFriendsOnly)
+        _state.update { it.copy(sharing = true, closeFriendsOnly = closeFriendsOnly, error = null, unreadablePhoto = false) }
+        val details = StoryDetails(form.caption, form.altText, closeFriendsOnly)
         viewModelScope.launch {
             val result = if (form.isVideo) shareVideo(uri, details) else sharePhoto(uri, details)
             _state.update {
