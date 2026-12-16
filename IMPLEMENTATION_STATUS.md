@@ -258,6 +258,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - Posts and reels: like, comment, repost and send, each with its count beside it only once it's above 0, and save on the right. New thin, rounded line icons (`VyraIcons`) for comment, repost, send and save
 - Repost from the feed: tap to repost (green, count up), tap again to undo. Shown only where reposting is allowed (public posts of public accounts, not your own); the send count shows on your own posts
 - Numbers read like Instagram's: exact below 10,000 (1,414), short above (68.5K)
+- With a photo or video, the caption sits under the actions like Instagram: bold username, cut at 2 lines with "… more" in feeds (whole on the post's page), then "View all N comments". Text-only posts keep their text on top
 - Server: `DELETE posts/{id}/repost/` undoes a repost; posts carry `viewer_has_reposted` and `can_repost`
 
 ### ✅ Media on S3 and email over SMTP, tried for real (2026-12-14)

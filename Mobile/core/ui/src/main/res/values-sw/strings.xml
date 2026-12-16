@@ -56,4 +56,9 @@
     <string name="notify_mission_completed">Umekamilisha lengo: %1$s</string>
     <string name="repost">Chapisha tena</string>
     <string name="undo_repost">Ondoa ulichochapisha tena</string>
+    <string name="caption_more">zaidi</string>
+    <plurals name="view_all_comments">
+        <item quantity="one">Tazama maoni %s</item>
+        <item quantity="other">Tazama maoni yote %s</item>
+    </plurals>
 </resources>

@@ -80,7 +80,9 @@ fun PostCard(
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Header(post, actions, onUser, onReport)
-        if (post.caption.isNotBlank()) {
+        // With a photo or video, the caption explains it underneath, as on Instagram; text alone is the post.
+        val textOnly = post.media.isEmpty() && post.original == null
+        if (textOnly && post.caption.isNotBlank()) {
             UserText(
                 text = post.caption,
                 mentions = post.mentions,
@@ -96,6 +98,28 @@ fun PostCard(
         post.original?.let { Original(it, onUser, onOpen) }
         Buttons(post, actions, onComments, onSend)
         LikedBy(post)
+        if (!textOnly && post.caption.isNotBlank()) {
+            Caption(
+                author = post.author.username,
+                text = post.caption,
+                mentions = post.mentions,
+                onUser = onUser,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                // On the post's own page it's shown whole.
+                lines = if (onOpen != null) 2 else Int.MAX_VALUE,
+            )
+        }
+        if (post.commentCount > 0) {
+            Text(
+                pluralStringResource(R.plurals.view_all_comments, post.commentCount, compactNumber(post.commentCount)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onComments)
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+            )
+        }
     }
 }
 

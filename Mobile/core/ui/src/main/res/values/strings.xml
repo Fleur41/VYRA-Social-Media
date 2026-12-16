@@ -57,4 +57,9 @@
     <string name="notify_mission_completed">Mission complete: %1$s</string>
     <string name="repost">Repost</string>
     <string name="undo_repost">Undo repost</string>
+    <string name="caption_more">more</string>
+    <plurals name="view_all_comments">
+        <item quantity="one">View %s comment</item>
+        <item quantity="other">View all %s comments</item>
+    </plurals>
 </resources>
