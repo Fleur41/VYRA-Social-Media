@@ -76,6 +76,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun searchApi(@SignedIn retrofit: Retrofit): SearchApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun storyApi(@SignedIn retrofit: Retrofit): StoryApi = retrofit.create()
 
     @Provides

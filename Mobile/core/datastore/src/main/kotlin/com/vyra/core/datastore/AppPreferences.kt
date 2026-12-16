@@ -44,10 +44,18 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         store.edit { it[PROMPT_CLOSED] = true }
     }
 
+    /** What this phone searched for lately, as the search screen wrote it. Gone on signing out. */
+    val recentSearches: Flow<String?> = store.data.map { it[RECENT_SEARCHES] }
+
+    suspend fun setRecentSearches(json: String?) {
+        store.edit { if (json == null) it.remove(RECENT_SEARCHES) else it[RECENT_SEARCHES] = json }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val PUSH_READY = booleanPreferencesKey("push_ready")
         val PROMPT_CLOSED = booleanPreferencesKey("notification_prompt_closed")
         val ONBOARDED = stringSetPreferencesKey("onboarded_accounts")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
     }
 }

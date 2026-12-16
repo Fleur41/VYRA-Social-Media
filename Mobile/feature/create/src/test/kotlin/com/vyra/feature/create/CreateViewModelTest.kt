@@ -10,6 +10,7 @@ import com.vyra.core.data.CaptionTone
 import com.vyra.core.data.PostIdea
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.PhotoEncoder
+import com.vyra.core.data.ExploreFeed
 import com.vyra.core.data.Post
 import com.vyra.core.data.ProfileGrid
 import com.vyra.core.data.PostRepository
@@ -74,6 +75,9 @@ internal class FakePosts : PostRepository {
     override fun reels(): Flow<PagingData<Post>> = flowOf()
     override fun home(): Flow<PagingData<Post>> = flowOf()
     override fun postsOf(username: String, grid: ProfileGrid): Flow<PagingData<Post>> = flowOf()
+    override fun explore(feed: ExploreFeed): Flow<PagingData<Post>> = flowOf()
+    override fun search(query: String): Flow<PagingData<Post>> = flowOf()
+    override fun hashtag(name: String): Flow<PagingData<Post>> = flowOf()
     override fun post(id: String): Flow<Post?> = flowOf(null)
     override suspend fun refresh(id: String) = Outcome.Success(Unit)
     override suspend fun setLiked(id: String, liked: Boolean) = Outcome.Success(Unit)

@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.Link
@@ -15,15 +14,12 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.paging.PagingData
 import com.vyra.core.data.ProfileGrid
 import com.vyra.core.designsystem.VyraIcons
 import kotlinx.coroutines.flow.Flow
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,13 +88,13 @@ import com.vyra.core.data.User
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
-import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VerifiedBadge
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
 import com.vyra.core.ui.appError
+import com.vyra.core.ui.PostTile
 import com.vyra.core.ui.compactNumber
 
 @Composable
@@ -282,7 +278,17 @@ private fun ProfileContent(
                 if (message != null) item(key = "message", span = { GridItemSpan(maxLineSpan) }) { message() }
                 if (profile.canViewContent) {
                     items(posts.itemCount, key = posts.itemKey { "${tab.name}:${it.id}" }) { index ->
-                        posts[index]?.let { post -> Tile(post, tall = tab == ProfileGrid.REELS) { onPost(post.id) } }
+                        posts[index]?.let { post ->
+                            // On the Reels tab every tile is a tall reel, so no mark is needed.
+                            val tall = tab == ProfileGrid.REELS
+                            PostTile(
+                                post = post,
+                                onClick = { onPost(post.id) },
+                                modifier = Modifier.aspectRatio(if (tall) 9f / 16f else 3f / 4f),
+                                showViews = tall,
+                                markReels = !tall,
+                            )
+                        }
                     }
                 }
                 posts.loadState.append.appError?.let { error ->
@@ -366,67 +372,6 @@ private fun EmptyTab(tab: ProfileGrid, own: Boolean) {
         )
     }
 }
-
-/** A post in the grid: its first photo, or its words. Reels are taller and show how often they were watched. */
-@Composable
-private fun Tile(post: Post, tall: Boolean, onClick: () -> Unit) {
-    val media = post.media.firstOrNull() ?: post.original?.media?.firstOrNull()
-    val count = if (post.media.isEmpty()) post.original?.media?.size ?: 0 else post.media.size
-    val caption = post.caption.ifBlank { post.original?.caption.orEmpty() }
-    Box(
-        Modifier
-            .aspectRatio(if (tall) 9f / 16f else 3f / 4f)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        if (media?.imageUrl != null) {
-            RemoteImage(media.imageUrl, media.altText.ifBlank { caption }.ifBlank { null }, Modifier.fillMaxSize())
-            // On the Reels tab every tile is a reel, so no mark is needed.
-            val mark = when {
-                tall -> null
-                post.isReel -> VyraIcons.Reels
-                count > 1 -> VyraIcons.Carousel
-                media.isVideo -> VyraIcons.Play
-                else -> null
-            }
-            mark?.let { TileMark(it, Modifier.align(Alignment.TopEnd).padding(6.dp)) }
-            val views = post.viewCount
-            if (tall && views != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                ) {
-                    TileMark(VyraIcons.Play, Modifier)
-                    Text(
-                        compactNumber(views),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelLarge.copy(shadow = TileShadow),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        } else {
-            Text(
-                caption,
-                style = MaterialTheme.typography.bodySmall,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(10.dp),
-            )
-        }
-    }
-}
-
-/** A small white icon that stays readable on light photos. */
-@Composable
-private fun TileMark(icon: ImageVector, modifier: Modifier) {
-    Box(modifier) {
-        Icon(icon, null, tint = Color.Black.copy(alpha = 0.35f), modifier = Modifier.size(18.dp).offset(0.5.dp, 0.5.dp))
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-    }
-}
-
-private val TileShadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), blurRadius = 3f)
 
 @Composable
 private fun Header(

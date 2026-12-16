@@ -98,6 +98,8 @@ import com.vyra.feature.create.CreateSheet
 import com.vyra.feature.create.NewReelRoute
 import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
+import com.vyra.feature.explore.HashtagRoute
+import com.vyra.feature.explore.HashtagScreen
 import com.vyra.feature.explore.SearchScreen
 import com.vyra.feature.explore.SimilarRoute
 import com.vyra.feature.explore.SimilarScreen
@@ -356,6 +358,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<SimilarRoute> { SimilarScreen(onBack, onPost) }
+            composable<HashtagRoute> { HashtagScreen(onBack, onPost) }
             composable<ChatTab> {
                 ChatsScreen(
                     onChat = onChat,
@@ -432,6 +435,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<SearchTab> {
                 SearchScreen(
                     onUser = onUser,
+                    onPost = onPost,
+                    onTag = { nav.navigate(HashtagRoute(it)) { launchSingleTop = true } },
                     onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } },
                     onOpportunities = { nav.navigate(OpportunitiesRoute) { launchSingleTop = true } },
                     onLives = { nav.navigate(LivesRoute) { launchSingleTop = true } },

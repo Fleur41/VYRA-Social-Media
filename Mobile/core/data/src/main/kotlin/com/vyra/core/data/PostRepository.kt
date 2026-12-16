@@ -53,6 +53,15 @@ interface PostRepository {
     /** A profile's grid: everything they posted, only their reels, or posts they were tagged in. */
     fun postsOf(username: String, grid: ProfileGrid = ProfileGrid.POSTS): Flow<PagingData<Post>>
 
+    /** An Explore grid: For You, Trending, popular reels or one topic. */
+    fun explore(feed: ExploreFeed): Flow<PagingData<Post>>
+
+    /** Posts whose captions or tags match; `#tag` means exactly that tag. */
+    fun search(query: String): Flow<PagingData<Post>>
+
+    /** Posts with the hashtag [name], without its #. */
+    fun hashtag(name: String): Flow<PagingData<Post>>
+
     /** The cached post; call [refresh] to load or update it. `null` when it isn't cached or is gone. */
     fun post(id: String): Flow<Post?>
     suspend fun refresh(id: String): Outcome<Unit>
@@ -105,6 +114,17 @@ internal class DefaultPostRepository @Inject constructor(
         ProfileGrid.REELS -> list(userList(username) + ":reels", Paths.userReels(username))
         ProfileGrid.TAGGED -> list(userList(username) + ":tagged", Paths.userTagged(username))
     }
+
+    override fun explore(feed: ExploreFeed) = when (feed) {
+        ExploreFeed.ForYou -> list("explore:for_you", Paths.EXPLORE)
+        ExploreFeed.Trending -> list("explore:trending", Paths.TRENDING_POSTS)
+        ExploreFeed.Reels -> list("explore:reels", Paths.EXPLORE_REELS)
+        is ExploreFeed.Topic -> list("explore:topic:${feed.slug}", Paths.exploreTopic(feed.slug))
+    }
+
+    override fun search(query: String) = list("search:${query.trim().lowercase()}", Paths.searchPosts(query.trim()))
+
+    override fun hashtag(name: String) = list("tag:${name.lowercase()}", Paths.hashtagPosts(name))
 
     @OptIn(ExperimentalPagingApi::class)
     private fun list(list: String, path: String): Flow<PagingData<Post>> = Pager(

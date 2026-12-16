@@ -1,19 +1,34 @@
 <resources>
     <string name="search">Tafuta</string>
-    <string name="search_people">Tafuta watu</string>
     <string name="clear">Futa</string>
-    <string name="start_typing">Tafuta watu kwa jina au jina la mtumiaji.</string>
-    <string name="no_results">Hakuna aliyepatikana kwa “%1$s”.</string>
+    <string name="no_results">Hakuna kilichopatikana kwa “%1$s”.</string>
     <string name="browse_communities">Jumuiya</string>
-    <string name="browse_communities_hint">Vikundi vya mada, mahali au ufundi</string>
     <string name="browse_opportunities">Fursa</string>
-    <string name="browse_opportunities_hint">Ushirikiano, matukio, mafunzo na kujitolea</string>
     <string name="browse_lives">Mubashara</string>
-    <string name="browse_lives_hint">Tazama watu walio mubashara sasa, au nenda mubashara mwenyewe</string>
     <string name="similar_title">Machapisho yanayofanana</string>
     <string name="similar_failed">Machapisho yanayofanana hayawezi kupatikana</string>
     <string name="similar_none_title">Bado hakuna yanayofanana</string>
     <string name="similar_none_body">Hakuna chapisho la umma linalofanana na hili.</string>
     <string name="similar_notice">Yanayolingana yanatoka kwenye machapisho ya umma unayoruhusiwa kuona.</string>
     <string name="similar_post_by">Chapisho la %1$s</string>
+    <string name="search_everything">Tafuta</string>
+    <string name="close_search">Funga utafutaji</string>
+    <string name="for_you">Kwa ajili yako</string>
+    <string name="trending">Zinazovuma</string>
+    <string name="reels">Reels</string>
+    <string name="explore_empty">Bado hakuna cha kuchunguza. Machapisho ya akaunti za umma huonekana hapa.</string>
+    <string name="search_hint">Tafuta watu, #lebo au maneno kwenye machapisho.</string>
+    <string name="recent">Za karibuni</string>
+    <string name="clear_all">Futa zote</string>
+    <string name="forget_search">Ondoa %1$s kwenye utafutaji wa karibuni</string>
+    <string name="tab_top">Bora</string>
+    <string name="tab_accounts">Akaunti</string>
+    <string name="tab_tags">Lebo</string>
+    <string name="tab_posts">Machapisho</string>
+    <string name="keep_typing">Andika angalau herufi mbili kutafuta lebo na machapisho.</string>
+    <string name="tag_empty">Bado hakuna machapisho yenye #%1$s.</string>
+    <plurals name="tag_posts">
+        <item quantity="one">chapisho %1$s</item>
+        <item quantity="other">machapisho %1$s</item>
+    </plurals>
 </resources>

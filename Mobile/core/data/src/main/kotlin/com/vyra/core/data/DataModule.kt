@@ -10,6 +10,8 @@ import dagger.hilt.components.SingletonComponent
 internal interface DataModule {
     @Binds fun auth(repository: DefaultAuthRepository): AuthRepository
 
+    @Binds fun search(repository: DefaultSearchRepository): SearchRepository
+
     @Binds fun account(repository: DefaultAccountRepository): AccountRepository
 
     @Binds fun posts(repository: DefaultPostRepository): PostRepository

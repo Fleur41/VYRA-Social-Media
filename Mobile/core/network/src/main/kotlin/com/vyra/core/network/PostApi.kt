@@ -249,6 +249,12 @@ object Paths {
     const val MY_PROBLEMS = "api/v1/me/problems/"
     const val LIVES_NOW = "api/v1/lives/?status=live"
     const val TRENDING_POSTS = "api/v1/explore/trending/"
+    const val EXPLORE = "api/v1/explore/"
+    const val EXPLORE_REELS = "api/v1/explore/reels/"
+    fun exploreTopic(slug: String) = "api/v1/explore/topics/$slug/"
+    fun hashtagPosts(name: String) = "api/v1/hashtags/${encode(name)}/posts/"
+    fun searchPosts(query: String) = "api/v1/search/posts/?q=" + encode(query)
+    fun searchHashtags(query: String) = "api/v1/search/hashtags/?q=" + encode(query)
     const val LIVES_COMING = "api/v1/lives/?status=scheduled"
 
     fun liveComments(id: String) = "api/v1/lives/$id/comments/"

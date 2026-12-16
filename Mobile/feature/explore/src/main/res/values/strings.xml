@@ -1,19 +1,34 @@
 <resources>
     <string name="search">Search</string>
-    <string name="search_people">Search people</string>
     <string name="clear">Clear</string>
-    <string name="start_typing">Find people by name or username.</string>
-    <string name="no_results">Nobody found for “%1$s”.</string>
+    <string name="no_results">Nothing found for “%1$s”.</string>
     <string name="browse_communities">Communities</string>
-    <string name="browse_communities_hint">Groups around a topic, a place or a craft</string>
     <string name="browse_opportunities">Opportunities</string>
-    <string name="browse_opportunities_hint">Collaborations, events, learning and volunteering</string>
     <string name="browse_lives">Live</string>
-    <string name="browse_lives_hint">Watch people live now, or go live yourself</string>
     <string name="similar_title">Similar posts</string>
     <string name="similar_failed">Similar posts can\'t be found</string>
     <string name="similar_none_title">Nothing similar yet</string>
     <string name="similar_none_body">No public post looks like this one.</string>
     <string name="similar_notice">Matches come from public posts you\'re allowed to see.</string>
     <string name="similar_post_by">Post by %1$s</string>
+    <string name="search_everything">Search</string>
+    <string name="close_search">Close search</string>
+    <string name="for_you">For you</string>
+    <string name="trending">Trending</string>
+    <string name="reels">Reels</string>
+    <string name="explore_empty">Nothing to explore yet. Posts from public accounts show up here.</string>
+    <string name="search_hint">Search for people, #tags or words in posts.</string>
+    <string name="recent">Recent</string>
+    <string name="clear_all">Clear all</string>
+    <string name="forget_search">Remove %1$s from recent searches</string>
+    <string name="tab_top">Top</string>
+    <string name="tab_accounts">Accounts</string>
+    <string name="tab_tags">Tags</string>
+    <string name="tab_posts">Posts</string>
+    <string name="keep_typing">Type at least two letters to search tags and posts.</string>
+    <string name="tag_empty">No posts with #%1$s yet.</string>
+    <plurals name="tag_posts">
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s posts</item>
+    </plurals>
 </resources>
