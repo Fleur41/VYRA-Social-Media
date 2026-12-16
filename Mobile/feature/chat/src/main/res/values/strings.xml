@@ -136,11 +136,6 @@
     <string name="chat_camera_needed">VYRA needs the camera to take a photo. You can allow it in the phone\'s settings.</string>
     <string name="chat_calls">Calls</string>
     <string name="heart_message">Heart</string>
-    <string name="ago_now">now</string>
-    <string name="ago_minutes">%1$dm</string>
-    <string name="ago_hours">%1$dh</string>
-    <string name="ago_days">%1$dd</string>
-    <string name="ago_weeks">%1$dw</string>
     <string name="messages_header">Messages</string>
     <string name="requests_link">Requests</string>
     <string name="requests_link_count">Requests (%1$d)</string>

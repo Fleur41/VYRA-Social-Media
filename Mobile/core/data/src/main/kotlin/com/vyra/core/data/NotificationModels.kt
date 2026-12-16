@@ -99,6 +99,11 @@ data class AppNotification(
     val destination: Destination?,
     val isRead: Boolean,
     val createdAt: Instant,
+    val postId: String? = null,
+    val commentId: String? = null,
+    val thumbnailUrl: String? = null,
+    /** For a Follow back button: set on follows only. */
+    val followStatus: FollowStatus? = null,
 )
 
 internal fun NotificationDto.toNotification(): AppNotification {
@@ -121,5 +126,9 @@ internal fun NotificationDto.toNotification(): AppNotification {
         ),
         isRead = isRead,
         createdAt = instant(createdAt),
+        postId = postId,
+        commentId = commentId,
+        thumbnailUrl = postThumbnailUrl,
+        followStatus = followState?.let(FollowStatus::of),
     )
 }

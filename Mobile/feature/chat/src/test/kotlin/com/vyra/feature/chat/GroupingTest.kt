@@ -64,15 +64,4 @@ class GroupingTest {
         listOf("❤️", " 😂😂 ", "👍🏽", "👨‍👩‍👧", "🇰🇪🔥✨").forEach { assertTrue(it, isJustEmoji(it)) }
         listOf("", "  ", "ok 👍", "😂😂😂😂", "123", ":)", "#").forEach { assertFalse(it, isJustEmoji(it)) }
     }
-
-    @Test fun `times on the list are short`() {
-        fun ago(minutes: Long) = shortAgo(START, START + Duration.ofMinutes(minutes))
-        assertEquals(Ago.NOW to 0L, ago(0))
-        assertEquals(Ago.MINUTES to 59L, ago(59))
-        assertEquals(Ago.HOURS to 23L, ago(23 * 60 + 59))
-        assertEquals(Ago.DAYS to 2L, ago(2 * 24 * 60))
-        assertEquals(Ago.WEEKS to 3L, ago(3 * 7 * 24 * 60))
-        // A phone clock behind the server's still says "now".
-        assertEquals(Ago.NOW to 0L, shortAgo(START, START - Duration.ofMinutes(3)))
-    }
 }

@@ -2,9 +2,31 @@
     <string name="notifications">Arifa</string>
     <string name="no_notifications_title">Bado hakuna kitu hapa</string>
     <string name="no_notifications_body">Wafuasi wapya, kupendwa na maoni yataonekana hapa.</string>
-    <string name="new_notification">Mpya</string>
     <string name="prompt_title">Jua mtu anapokuandikia</string>
     <string name="prompt_body">Washa arifa za ujumbe mpya, wafuasi na maoni. Hazionyeshi kamwe maneno ya ujumbe.</string>
     <string name="turn_on">Washa</string>
     <string name="not_now">Si sasa</string>
+    <string name="section_new">Mapya</string>
+    <string name="section_today">Leo</string>
+    <string name="section_this_week">Wiki hii</string>
+    <string name="section_this_month">Mwezi huu</string>
+    <string name="section_earlier">Awali</string>
+    <string name="follow_back">Mfuate pia</string>
+    <string name="you_follow">Unamfuata</string>
+    <string name="requested">Umeomba</string>
+    <string name="like_two">@%1$s na @%2$s wamependa chapisho lako</string>
+    <string name="comment_like_two">@%1$s na @%2$s wamependa maoni yako</string>
+    <string name="repost_two">@%1$s na @%2$s wamechapisha tena chapisho lako</string>
+    <plurals name="like_others">
+        <item quantity="one">@%1$s na mtu mwingine %2$d wamependa chapisho lako</item>
+        <item quantity="other">@%1$s na wengine %2$d wamependa chapisho lako</item>
+    </plurals>
+    <plurals name="comment_like_others">
+        <item quantity="one">@%1$s na mtu mwingine %2$d wamependa maoni yako</item>
+        <item quantity="other">@%1$s na wengine %2$d wamependa maoni yako</item>
+    </plurals>
+    <plurals name="repost_others">
+        <item quantity="one">@%1$s na mtu mwingine %2$d wamechapisha tena chapisho lako</item>
+        <item quantity="other">@%1$s na wengine %2$d wamechapisha tena chapisho lako</item>
+    </plurals>
 </resources>

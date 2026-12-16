@@ -5,14 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.stringResource
 import com.vyra.core.data.ChatMessage
 import com.vyra.core.data.MessageKind
 import java.text.BreakIterator
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /** Messages closer than this from the same person sit together as one group of bubbles. */
 private val GROUP_GAP: Duration = Duration.ofMinutes(5)
@@ -71,33 +69,6 @@ internal fun isJustEmoji(text: String): Boolean {
 private fun isEmojiCodePoint(code: Int) =
     code in 0x1F000..0x1FAFF || code in 0x2600..0x27BF || code in 0x2300..0x23FF ||
         code in 0x2B00..0x2BFF || code == 0x00A9 || code == 0x00AE || code in 0x2190..0x21FF
-
-/** How long ago, in the fewest letters, as on a chat list. */
-internal enum class Ago { NOW, MINUTES, HOURS, DAYS, WEEKS }
-
-internal fun shortAgo(time: Instant, now: Instant): Pair<Ago, Long> {
-    val minutes = ChronoUnit.MINUTES.between(time, now).coerceAtLeast(0)
-    return when {
-        minutes < 1 -> Ago.NOW to 0
-        minutes < 60 -> Ago.MINUTES to minutes
-        minutes < 60 * 24 -> Ago.HOURS to minutes / 60
-        minutes < 60 * 24 * 7 -> Ago.DAYS to minutes / (60 * 24)
-        else -> Ago.WEEKS to minutes / (60 * 24 * 7)
-    }
-}
-
-/** "now", "5m", "3h", "2d", "4w". */
-@Composable
-internal fun shortTime(time: Instant): String {
-    val (unit, n) = shortAgo(time, Instant.now())
-    return when (unit) {
-        Ago.NOW -> stringResource(R.string.ago_now)
-        Ago.MINUTES -> stringResource(R.string.ago_minutes, n)
-        Ago.HOURS -> stringResource(R.string.ago_hours, n)
-        Ago.DAYS -> stringResource(R.string.ago_days, n)
-        Ago.WEEKS -> stringResource(R.string.ago_weeks, n)
-    }
-}
 
 /** Above a message after a quiet spell: "2:22 PM" today, "Mon 6:12 PM" this week, else the date and time. */
 @Composable

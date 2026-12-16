@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 private val MENTION = Regex("""@([A-Za-z0-9._]+)""")
 
@@ -84,4 +85,31 @@ fun compactNumber(value: Int, locale: java.util.Locale): String = if (value < 10
     CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
         .apply { maximumSignificantDigits = 3 }
         .format(value)
+}
+
+/** How long ago, in the fewest letters, as on chat and notification lists. */
+enum class Ago { NOW, MINUTES, HOURS, DAYS, WEEKS }
+
+fun shortAgo(time: Instant, now: Instant): Pair<Ago, Long> {
+    val minutes = ChronoUnit.MINUTES.between(time, now).coerceAtLeast(0)
+    return when {
+        minutes < 1 -> Ago.NOW to 0
+        minutes < 60 -> Ago.MINUTES to minutes
+        minutes < 60 * 24 -> Ago.HOURS to minutes / 60
+        minutes < 60 * 24 * 7 -> Ago.DAYS to minutes / (60 * 24)
+        else -> Ago.WEEKS to minutes / (60 * 24 * 7)
+    }
+}
+
+/** "now", "5m", "3h", "2d", "4w". */
+@Composable
+fun shortTime(time: Instant): String {
+    val (unit, n) = shortAgo(time, Instant.now())
+    return when (unit) {
+        Ago.NOW -> stringResource(R.string.ago_now)
+        Ago.MINUTES -> stringResource(R.string.ago_minutes, n)
+        Ago.HOURS -> stringResource(R.string.ago_hours, n)
+        Ago.DAYS -> stringResource(R.string.ago_days, n)
+        Ago.WEEKS -> stringResource(R.string.ago_weeks, n)
+    }
 }

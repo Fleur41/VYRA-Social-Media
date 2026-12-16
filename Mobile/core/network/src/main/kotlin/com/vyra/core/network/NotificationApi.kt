@@ -25,6 +25,11 @@ data class NotificationDto(
     @Json(name = "mission_title") val missionTitle: String?,
     @Json(name = "is_read") val isRead: Boolean,
     @Json(name = "created_at") val createdAt: String,
+    @Json(name = "comment_id") val commentId: String? = null,
+    /** The post's picture while it can still be seen. */
+    @Json(name = "post_thumbnail_url") val postThumbnailUrl: String? = null,
+    /** On follows only: none, pending or following. */
+    @Json(name = "follow_state") val followState: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

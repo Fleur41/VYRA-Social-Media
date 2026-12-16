@@ -61,6 +61,7 @@ import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
+import com.vyra.core.ui.shortTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

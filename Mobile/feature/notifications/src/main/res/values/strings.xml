@@ -2,9 +2,31 @@
     <string name="notifications">Notifications</string>
     <string name="no_notifications_title">Nothing here yet</string>
     <string name="no_notifications_body">Follows, likes and comments show up here.</string>
-    <string name="new_notification">New</string>
     <string name="prompt_title">Know when someone writes</string>
     <string name="prompt_body">Turn on notifications for new messages, follows and comments. They never show what a message says.</string>
     <string name="turn_on">Turn on</string>
     <string name="not_now">Not now</string>
+    <string name="section_new">New</string>
+    <string name="section_today">Today</string>
+    <string name="section_this_week">This week</string>
+    <string name="section_this_month">This month</string>
+    <string name="section_earlier">Earlier</string>
+    <string name="follow_back">Follow back</string>
+    <string name="you_follow">Following</string>
+    <string name="requested">Requested</string>
+    <string name="like_two">@%1$s and @%2$s liked your post</string>
+    <string name="comment_like_two">@%1$s and @%2$s liked your comment</string>
+    <string name="repost_two">@%1$s and @%2$s reposted your post</string>
+    <plurals name="like_others">
+        <item quantity="one">@%1$s and %2$d other liked your post</item>
+        <item quantity="other">@%1$s and %2$d others liked your post</item>
+    </plurals>
+    <plurals name="comment_like_others">
+        <item quantity="one">@%1$s and %2$d other liked your comment</item>
+        <item quantity="other">@%1$s and %2$d others liked your comment</item>
+    </plurals>
+    <plurals name="repost_others">
+        <item quantity="one">@%1$s and %2$d other reposted your post</item>
+        <item quantity="other">@%1$s and %2$d others reposted your post</item>
+    </plurals>
 </resources>

@@ -136,11 +136,6 @@
     <string name="chat_camera_needed">VYRA inahitaji kamera ili kupiga picha. Unaweza kuiruhusu katika mipangilio ya simu.</string>
     <string name="chat_calls">Simu</string>
     <string name="heart_message">Penda</string>
-    <string name="ago_now">sasa</string>
-    <string name="ago_minutes">dk %1$d</string>
-    <string name="ago_hours">saa %1$d</string>
-    <string name="ago_days">siku %1$d</string>
-    <string name="ago_weeks">wiki %1$d</string>
     <string name="messages_header">Jumbe</string>
     <string name="requests_link">Maombi</string>
     <string name="requests_link_count">Maombi (%1$d)</string>
