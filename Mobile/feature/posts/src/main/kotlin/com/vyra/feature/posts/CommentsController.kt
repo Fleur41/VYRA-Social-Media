@@ -6,6 +6,7 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Comment
+import com.vyra.core.data.CommentLikes
 import com.vyra.core.data.CommentRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +20,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ComposerState(
     val text: String = "",
@@ -55,6 +58,13 @@ class CommentsController(
     private val openThreads = MutableStateFlow(emptyMap<String, Flow<PagingData<Comment>>>())
     val threads = openThreads.asStateFlow()
 
+    /** Hearts tapped here, shown at once over what the lists loaded until the server's answer replaces them. */
+    private val _likes = MutableStateFlow(emptyMap<String, CommentLikes>())
+    val likes: StateFlow<Map<String, CommentLikes>> = _likes.asStateFlow()
+
+    // Taps are sent in order, so the last one decides what the server ends up with.
+    private val taps = Mutex()
+
     private val _composer = MutableStateFlow(ComposerState())
     val composer: StateFlow<ComposerState> = _composer.asStateFlow()
 
@@ -74,6 +84,26 @@ class CommentsController(
     }
 
     fun toggleThread(id: String) = openThreads.update { if (id in it) it - id else it + (id to loadThread(id)) }
+
+    fun toggleLike(comment: Comment) {
+        val before = _likes.value[comment.id] ?: CommentLikes(comment.isLiked, comment.likeCount)
+        val after = CommentLikes(!before.liked, (before.count + if (before.liked) -1 else 1).coerceAtLeast(0))
+        _likes.update { it + (comment.id to after) }
+        scope.launch {
+            taps.withLock {
+                when (val result = comments.setLiked(comment.id, after.liked)) {
+                    // Only if nothing was tapped since: a newer tap is on its way.
+                    is Outcome.Success -> _likes.update {
+                        if (it[comment.id] == after) it + (comment.id to result.data) else it
+                    }
+                    is Outcome.Failure -> {
+                        _likes.update { if (it[comment.id] == after) it + (comment.id to before) else it }
+                        _composer.update { it.copy(error = result.error) }
+                    }
+                }
+            }
+        }
+    }
 
     fun send() {
         val form = _composer.value

@@ -345,7 +345,7 @@ private fun GridTabs(selected: ProfileGrid, onSelect: (ProfileGrid) -> Unit) {
 @Composable
 private fun EmptyTab(tab: ProfileGrid, own: Boolean) {
     val (icon, title) = when (tab) {
-        ProfileGrid.POSTS -> VyraIcons.Grid to R.string.no_posts
+        ProfileGrid.POSTS -> VyraIcons.Grid to R.string.no_posts_title
         ProfileGrid.REELS -> VyraIcons.Reels to R.string.no_reels
         ProfileGrid.TAGGED -> VyraIcons.Tagged to if (own) R.string.no_tagged_you else R.string.no_tagged
     }

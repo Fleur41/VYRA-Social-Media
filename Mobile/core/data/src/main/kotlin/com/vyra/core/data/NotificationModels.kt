@@ -14,6 +14,7 @@ enum class NotificationKind(val verb: String) {
     LIKE("like"),
     COMMENT("comment"),
     REPLY("reply"),
+    COMMENT_LIKE("comment_like"),
     REPOST("repost"),
     MENTION("mention"),
     COMMENT_MENTION("comment_mention"),

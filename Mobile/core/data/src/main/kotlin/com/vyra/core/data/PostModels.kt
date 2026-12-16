@@ -95,6 +95,8 @@ data class Comment(
     val replyCount: Int,
     val createdAt: Instant,
     val canDelete: Boolean,
+    val likeCount: Int = 0,
+    val isLiked: Boolean = false,
 )
 
 enum class Audience(internal val value: String) {

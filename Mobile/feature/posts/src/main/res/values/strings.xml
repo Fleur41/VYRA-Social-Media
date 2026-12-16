@@ -20,4 +20,6 @@
         <item quantity="one">View %1$d reply</item>
         <item quantity="other">View %1$d replies</item>
     </plurals>
+    <string name="like_comment">Like comment</string>
+    <string name="unlike_comment">Unlike comment</string>
 </resources>

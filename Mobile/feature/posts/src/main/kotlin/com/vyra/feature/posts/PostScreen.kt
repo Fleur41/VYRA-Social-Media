@@ -53,6 +53,7 @@ fun PostScreen(
     val composer by controller.composer.collectAsStateWithLifecycle()
     val me by controller.me.collectAsStateWithLifecycle()
     val threads by controller.threads.collectAsStateWithLifecycle()
+    val likes by controller.likes.collectAsStateWithLifecycle()
     val comments = controller.list.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
     val input = remember { FocusRequester() }
@@ -114,6 +115,7 @@ fun PostScreen(
                     commentsEnabled = post.commentsEnabled,
                     controller = controller,
                     myId = me?.id,
+                    likes = likes,
                     onUser = onUser,
                     onReport = onReportComment,
                 )

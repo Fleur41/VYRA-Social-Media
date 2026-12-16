@@ -25,6 +25,7 @@ private val NotificationKind.sentence
         NotificationKind.LIKE -> R.string.notify_like
         NotificationKind.COMMENT -> R.string.notify_comment
         NotificationKind.REPLY -> R.string.notify_reply
+        NotificationKind.COMMENT_LIKE -> R.string.notify_comment_like
         NotificationKind.REPOST -> R.string.notify_repost
         NotificationKind.MENTION -> R.string.notify_mention
         NotificationKind.COMMENT_MENTION -> R.string.notify_comment_mention

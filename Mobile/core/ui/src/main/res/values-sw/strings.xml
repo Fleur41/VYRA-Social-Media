@@ -42,6 +42,7 @@
     <string name="notify_like">@%1$s amependa chapisho lako</string>
     <string name="notify_comment">@%1$s ametoa maoni kwenye chapisho lako</string>
     <string name="notify_reply">@%1$s amejibu maoni yako</string>
+    <string name="notify_comment_like">@%1$s amependa maoni yako</string>
     <string name="notify_repost">@%1$s amechapisha tena chapisho lako</string>
     <string name="notify_mention">@%1$s amekutaja kwenye chapisho</string>
     <string name="notify_comment_mention">@%1$s amekutaja kwenye maoni</string>

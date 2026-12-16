@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -54,10 +58,13 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.Comment
+import com.vyra.core.data.CommentLikes
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.text
+import com.vyra.core.ui.LikeRed
 import com.vyra.core.ui.LoadingRow
+import com.vyra.core.ui.compactNumber
 import com.vyra.core.ui.RetryRow
 import com.vyra.core.ui.UserText
 import com.vyra.core.ui.appError
@@ -74,13 +81,14 @@ internal fun LazyListScope.commentItems(
     commentsEnabled: Boolean,
     controller: CommentsController,
     myId: String?,
+    likes: Map<String, CommentLikes>,
     onUser: (String) -> Unit,
     onReport: (Comment) -> Unit,
 ) {
     val report = { comment: Comment -> if (myId != null && comment.author.id != myId) ({ onReport(comment) }) else null }
     pagingStatus(items) { NoComments(commentsEnabled) }
     items(items.itemCount, key = items.itemKey { it.id }) { index ->
-        items[index]?.let { comment -> Thread(comment, threads[comment.id], canReply, controller, onUser, report) }
+        items[index]?.let { comment -> Thread(comment, threads[comment.id], canReply, controller, likes, onUser, report) }
     }
     pagingFooter(items)
 }
@@ -110,11 +118,15 @@ private fun Thread(
     replies: Flow<PagingData<Comment>>?,
     canReply: Boolean,
     controller: CommentsController,
+    likes: Map<String, CommentLikes>,
     onUser: (String) -> Unit,
     report: (Comment) -> (() -> Unit)?,
 ) {
+    val likesOf = { c: Comment -> likes[c.id] ?: CommentLikes(c.isLiked, c.likeCount) }
     CommentRow(
         comment = comment,
+        likes = likesOf(comment),
+        onLike = { controller.toggleLike(comment) },
         onUser = onUser,
         onReply = if (canReply) ({ controller.replyTo(comment, comment.id) }) else null,
         onDelete = { controller.delete(comment, threadId = null) },
@@ -128,6 +140,8 @@ private fun Thread(
                 items[index]?.let { reply ->
                     CommentRow(
                         comment = reply,
+                        likes = likesOf(reply),
+                        onLike = { controller.toggleLike(reply) },
                         onUser = onUser,
                         onReply = if (canReply) ({ controller.replyTo(reply, comment.id) }) else null,
                         onDelete = { controller.delete(reply, threadId = comment.id) },
@@ -167,13 +181,15 @@ private fun Thread(
 }
 
 /**
- * One comment: photo, name and time, the words, then Reply. Deleting and reporting are behind a long press
- * (and the screen reader's actions), as on Instagram.
+ * One comment: photo, name and time, the words, then Reply, with a heart on the right. A double tap likes it too.
+ * Deleting and reporting are behind a long press (and the screen reader's actions), as on Instagram.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CommentRow(
     comment: Comment,
+    likes: CommentLikes,
+    onLike: () -> Unit,
     onUser: (String) -> Unit,
     onReply: (() -> Unit)?,
     onDelete: () -> Unit,
@@ -190,10 +206,11 @@ private fun CommentRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
-                    enabled = hasMenu,
                     onClickLabel = null,
-                    onLongClickLabel = stringResource(R.string.comment_options),
-                    onLongClick = { menu = true },
+                    onLongClickLabel = if (hasMenu) stringResource(R.string.comment_options) else null,
+                    onLongClick = if (hasMenu) ({ menu = true }) else null,
+                    // Like a double tap on a reel, it only ever likes.
+                    onDoubleClick = { if (!likes.liked) onLike() },
                     onClick = {},
                 )
                 .semantics {
@@ -237,6 +254,7 @@ private fun CommentRow(
                     Spacer(Modifier.heightIn(min = 8.dp))
                 }
             }
+            LikeButton(likes, onLike)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (comment.canDelete) {
@@ -257,6 +275,29 @@ private fun CommentRow(
                     },
                 )
             }
+        }
+    }
+}
+
+/** A small heart with the count under it, at the right of a comment. */
+@Composable
+private fun LikeButton(likes: CommentLikes, onLike: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 2.dp)) {
+        IconButton(onClick = onLike, modifier = Modifier.size(40.dp)) {
+            Icon(
+                if (likes.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                stringResource(if (likes.liked) R.string.unlike_comment else R.string.like_comment),
+                tint = if (likes.liked) LikeRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        if (likes.count > 0) {
+            Text(
+                compactNumber(likes.count),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.offset(y = (-8).dp),
+            )
         }
     }
 }

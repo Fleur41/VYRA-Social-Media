@@ -43,6 +43,7 @@
     <string name="notify_like">@%1$s liked your post</string>
     <string name="notify_comment">@%1$s commented on your post</string>
     <string name="notify_reply">@%1$s replied to your comment</string>
+    <string name="notify_comment_like">@%1$s liked your comment</string>
     <string name="notify_repost">@%1$s reposted your post</string>
     <string name="notify_mention">@%1$s mentioned you in a post</string>
     <string name="notify_comment_mention">@%1$s mentioned you in a comment</string>

@@ -13,7 +13,7 @@
     <string name="cancel">Cancel</string>
     <string name="private_title">This account is private</string>
     <string name="private_body">Follow them to see their posts.</string>
-    <string name="no_posts">No posts yet</string>
+    <string name="no_posts_title">No posts yet</string>
     <string name="not_found_title">Account not found</string>
     <string name="not_found_body">Check the username, or try again later.</string>
     <string name="follow_requests">Follow requests</string>

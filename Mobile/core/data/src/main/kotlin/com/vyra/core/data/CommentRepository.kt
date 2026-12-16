@@ -18,7 +18,12 @@ interface CommentRepository {
     fun replies(commentId: String): Flow<PagingData<Comment>>
     suspend fun add(postId: String, body: String, replyTo: String? = null): Outcome<Comment>
     suspend fun delete(postId: String, comment: Comment): Outcome<Unit>
+
+    /** The server's count afterwards. Sending the same twice is harmless. */
+    suspend fun setLiked(commentId: String, liked: Boolean): Outcome<CommentLikes>
 }
+
+data class CommentLikes(val liked: Boolean, val count: Int)
 
 internal class DefaultCommentRepository @Inject constructor(
     private val api: PostApi,
@@ -41,4 +46,8 @@ internal class DefaultCommentRepository @Inject constructor(
         caller.call { api.deleteComment(comment.id) }.map {
             dao.changeCommentCount(postId, -1 - comment.replyCount)
         }
+
+    override suspend fun setLiked(commentId: String, liked: Boolean): Outcome<CommentLikes> =
+        caller.call { if (liked) api.likeComment(commentId) else api.unlikeComment(commentId) }
+            .map { CommentLikes(it.liked, it.likeCount) }
 }

@@ -53,6 +53,7 @@ fun CommentsSheet(
     val composer by controller.composer.collectAsStateWithLifecycle()
     val me by controller.me.collectAsStateWithLifecycle()
     val threads by controller.threads.collectAsStateWithLifecycle()
+    val likes by controller.likes.collectAsStateWithLifecycle()
     val items = controller.list.collectAsLazyPagingItems()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -92,6 +93,7 @@ fun CommentsSheet(
                     commentsEnabled = enabled,
                     controller = controller,
                     myId = me?.id,
+                    likes = likes,
                     onUser = { username -> close { onUser(username) } },
                     onReport = { comment -> close { onReport(comment) } },
                 )

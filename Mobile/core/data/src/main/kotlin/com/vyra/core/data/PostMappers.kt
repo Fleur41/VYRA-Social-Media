@@ -76,6 +76,8 @@ internal fun CommentDto.toComment() = Comment(
     replyCount = replyCount,
     createdAt = instant(createdAt),
     canDelete = canDelete,
+    likeCount = likeCount,
+    isLiked = viewerHasLiked,
 )
 
 internal fun ProfileDto.toProfile() = Profile(

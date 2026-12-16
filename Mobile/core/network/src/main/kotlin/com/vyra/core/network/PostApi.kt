@@ -158,6 +158,8 @@ data class CommentDto(
     @Json(name = "reply_count") val replyCount: Int,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "can_delete") val canDelete: Boolean,
+    @Json(name = "like_count") val likeCount: Int = 0,
+    @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)
@@ -224,6 +226,12 @@ interface PostApi {
 
     @DELETE("api/v1/comments/{id}/")
     suspend fun deleteComment(@Path("id") id: String)
+
+    @POST("api/v1/comments/{id}/like/")
+    suspend fun likeComment(@Path("id") id: String): LikeStateDto
+
+    @DELETE("api/v1/comments/{id}/like/")
+    suspend fun unlikeComment(@Path("id") id: String): LikeStateDto
 }
 
 /** First pages of lists. Usernames and ids only contain characters that are safe in a path. */
