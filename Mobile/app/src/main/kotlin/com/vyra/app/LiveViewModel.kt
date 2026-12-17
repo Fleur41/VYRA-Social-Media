@@ -2,6 +2,7 @@ package com.vyra.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Call
 import com.vyra.core.data.CallRepository
 import com.vyra.core.data.ChatRepository
@@ -22,6 +23,7 @@ import javax.inject.Inject
 /** What reaches the signed-in app by itself, whichever screen is open. */
 @HiltViewModel
 class LiveViewModel @Inject constructor(
+    private val accounts: AccountRepository,
     private val chats: ChatRepository,
     private val calls: CallRepository,
     private val notifications: NotificationRepository,
@@ -46,6 +48,9 @@ class LiveViewModel @Inject constructor(
         // At the start, and whenever the phone is online again.
         viewModelScope.launch {
             chats.connections.collect {
+                // Your own profile, which chats and calls use to tell you apart from others: it is
+                // filled in at sign-in, and this puts it back should the copy on the phone be missing.
+                launch { accounts.refresh() }
                 launch { push.register() }
                 launch { notifications.refreshUnread() }
             }
