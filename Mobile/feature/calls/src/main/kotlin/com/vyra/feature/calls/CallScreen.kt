@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -184,17 +186,20 @@ private fun Header(state: CallState, phase: CallPhase, compact: Boolean, modifie
             val first = people.firstOrNull()?.user
             if (first != null) Avatar(first.avatarUrl, first.name, 112.dp)
         }
+        // Over video, a soft shadow keeps the words readable on a bright picture.
+        val shadow = if (compact) Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 8f) else null
         Text(
             names(people),
             color = Color.White,
-            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+            style = (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium).copy(shadow = shadow),
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             status(state, phase),
-            color = Color.White.copy(alpha = 0.8f),
+            color = Color.White.copy(alpha = if (compact) 1f else 0.8f),
+            style = LocalTextStyle.current.copy(shadow = shadow),
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
