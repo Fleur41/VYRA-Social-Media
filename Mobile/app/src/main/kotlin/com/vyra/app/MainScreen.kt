@@ -303,7 +303,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         val onDestination = { destination: Destination ->
             when (destination) {
                 is Destination.Chat -> onChat(destination.id)
-                is Destination.Post -> onPost(destination.id)
+                is Destination.Post -> nav.navigate(PostRoute(destination.id, destination.comments))
                 is Destination.Person -> onUser(destination.username)
                 Destination.FollowRequests -> onPeople(PeopleList.REQUESTS, "")
                 Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }

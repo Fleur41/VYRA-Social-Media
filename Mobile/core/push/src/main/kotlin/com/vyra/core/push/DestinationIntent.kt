@@ -13,7 +13,7 @@ private const val NOTIFICATION = "vyra.notification"
 internal fun Intent.putNotification(opened: OpenedNotification): Intent {
     val (screen, target) = when (val it = opened.destination) {
         is Destination.Chat -> "chat" to it.id
-        is Destination.Post -> "post" to it.id
+        is Destination.Post -> (if (it.comments) "post_comments" else "post") to it.id
         is Destination.Person -> "person" to it.username
         Destination.FollowRequests -> "requests" to ""
         Destination.Notifications -> "notifications" to ""
@@ -36,7 +36,8 @@ fun Intent.openedNotification(): OpenedNotification? {
     val destination = when (getStringExtra(SCREEN)) {
         // Other apps can start this one too, so what they send is checked like anything typed in.
         "chat" -> target.takeIf(ID::matches)?.let(Destination::Chat)
-        "post" -> target.takeIf(ID::matches)?.let(Destination::Post)
+        "post" -> target.takeIf(ID::matches)?.let { Destination.Post(it) }
+        "post_comments" -> target.takeIf(ID::matches)?.let { Destination.Post(it, comments = true) }
         "person" -> target.takeIf(USERNAME::matches)?.let(Destination::Person)
         "requests" -> Destination.FollowRequests
         "notifications" -> Destination.Notifications

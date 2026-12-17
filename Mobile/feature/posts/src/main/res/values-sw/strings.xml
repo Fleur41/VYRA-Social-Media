@@ -22,4 +22,5 @@
     </plurals>
     <string name="like_comment">Penda maoni</string>
     <string name="unlike_comment">Acha kupenda maoni</string>
+    <string name="more_from">Zaidi kutoka kwa %1$s</string>
 </resources>

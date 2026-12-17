@@ -37,7 +37,8 @@ enum class NotificationKind(val verb: String) {
 /** A screen that a notification, or a draft AURI prepared, opens. */
 sealed interface Destination {
     data class Chat(val id: String) : Destination
-    data class Post(val id: String) : Destination
+    /** With [comments], for a comment notification, the post opens with its comments showing. */
+    data class Post(val id: String, val comments: Boolean = false) : Destination
     data class Person(val username: String) : Destination
     data object FollowRequests : Destination
     data object Notifications : Destination
@@ -83,7 +84,9 @@ sealed interface Destination {
             NotificationKind.LIVE_STARTED -> liveId?.let(::Live) ?: actor?.let(::Person)
             NotificationKind.FOLLOW, NotificationKind.FOLLOW_ACCEPTED, NotificationKind.STORY_REACTION,
             -> actor?.let(::Person)
-            else -> postId?.let(::Post)
+            NotificationKind.COMMENT, NotificationKind.REPLY, NotificationKind.COMMENT_LIKE, NotificationKind.COMMENT_MENTION,
+            -> postId?.let { Post(it, comments = true) }
+            else -> postId?.let { Post(it) }
         }
     }
 }
