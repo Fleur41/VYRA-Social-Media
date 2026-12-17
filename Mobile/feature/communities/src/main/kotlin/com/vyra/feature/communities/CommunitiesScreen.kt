@@ -1,6 +1,17 @@
 package com.vyra.feature.communities
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
+import com.vyra.core.designsystem.VyraIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
@@ -69,6 +78,10 @@ import com.vyra.core.designsystem.text
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
 
+/**
+ * Communities, in Instagram's style: a search pill, Discover and Yours, and a compact Join button on each row, like
+ * Follow on a person.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunitiesScreen(
@@ -78,19 +91,31 @@ fun CommunitiesScreen(
     viewModel: CommunitiesViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val joined by viewModel.joined.collectAsStateWithLifecycle()
+    val joining by viewModel.joining.collectAsStateWithLifecycle()
     val discover = viewModel.discover.collectAsLazyPagingItems()
     val mine = viewModel.mine.collectAsLazyPagingItems()
+    val snackbar = remember { SnackbarHostState() }
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    val errorText = error?.text()
+    LaunchedEffect(errorText) {
+        if (errorText != null) {
+            snackbar.showSnackbar(errorText)
+            viewModel.errorShown()
+        }
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Joining or leaving one changes this list.
     LaunchedEffect(Unit) { viewModel.refreshMine() }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.communities)) },
+                title = { Text(stringResource(R.string.communities), fontWeight = FontWeight.Bold) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
-                    IconButton(onClick = onNew) { Icon(Icons.Filled.Add, stringResource(R.string.new_community)) }
+                    IconButton(onClick = onNew) { Icon(VyraIcons.Create, stringResource(R.string.new_community)) }
                 },
             )
         },
@@ -101,7 +126,7 @@ fun CommunitiesScreen(
                 Tab(tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.your_communities)) })
             }
             if (tab == 0) {
-                OutlinedTextField(
+                TextField(
                     value = query,
                     onValueChange = viewModel::onQuery,
                     placeholder = { Text(stringResource(R.string.search_communities)) },
@@ -112,26 +137,44 @@ fun CommunitiesScreen(
                         }
                     },
                     singleLine = true,
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp),
                 )
-                CommunityList(discover, onCommunity) {
+                CommunityList(discover, joined, joining, onCommunity, viewModel::join) {
                     Empty(if (query.isBlank()) R.string.no_communities else R.string.no_communities_found)
                 }
             } else {
-                CommunityList(mine, onCommunity) { Empty(R.string.no_communities_yours) }
+                CommunityList(mine, joined, joining, onCommunity, onJoin = null) { Empty(R.string.no_communities_yours) }
             }
         }
     }
 }
 
 @Composable
-private fun CommunityList(items: LazyPagingItems<Community>, onCommunity: (String) -> Unit, empty: @Composable () -> Unit) {
+private fun CommunityList(
+    items: LazyPagingItems<Community>,
+    joined: Map<String, Community>,
+    joining: Set<String>,
+    onCommunity: (String) -> Unit,
+    onJoin: ((String) -> Unit)?,
+    empty: @Composable () -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize()) {
         pagingStatus(items, empty)
         items(items.itemCount, key = items.itemKey { it.id }) { index ->
-            items[index]?.let { CommunityRow(it) { onCommunity(it.slug) } }
+            items[index]?.let { listed ->
+                val community = joined[listed.slug] ?: listed
+                CommunityRow(
+                    community = community,
+                    joining = community.slug in joining,
+                    onJoin = onJoin?.let { join -> { join(community.slug) } },
+                ) { onCommunity(community.slug) }
+            }
         }
         pagingFooter(items)
     }
@@ -147,15 +190,27 @@ private fun Empty(text: Int) {
 }
 
 @Composable
-private fun CommunityRow(community: Community, onClick: () -> Unit) {
+private fun CommunityRow(community: Community, joining: Boolean, onJoin: (() -> Unit)?, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        CommunityBadge(community.name, 48.dp)
+        CommunityBadge(community.name, 52.dp)
         Column(Modifier.weight(1f)) {
-            Text(community.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    community.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (community.isPrivate) {
+                    Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Text(
                 communityFacts(community),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -171,7 +226,22 @@ private fun CommunityRow(community: Community, onClick: () -> Unit) {
                 )
             }
         }
-        if (community.isPrivate) Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Members and those who asked already see that in the line above.
+        if (onJoin != null && !community.isMember && !community.isPending) {
+            Button(
+                onClick = onJoin,
+                enabled = !joining,
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.height(32.dp),
+            ) {
+                Text(
+                    stringResource(if (community.isPrivate) R.string.ask_to_join else R.string.join),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
     }
 }
 
@@ -187,13 +257,13 @@ internal fun communityFacts(community: Community): String = listOfNotNull(
     },
 ).joinToString(" · ")
 
-/** A community has no picture: the first letter of its name, on the brand colour. */
+/** A community has no picture: the first letter of its name, on the brand colour, in a rounded square. */
 @Composable
 internal fun CommunityBadge(name: String, size: Dp) {
     Box(
         contentAlignment = Alignment.Center,
         // Only decoration: the name is always next to it.
-        modifier = Modifier.size(size).clip(MaterialTheme.shapes.medium).background(VyraColors.Action).clearAndSetSemantics { },
+        modifier = Modifier.size(size).clip(RoundedCornerShape(size / 4)).background(VyraColors.Action).clearAndSetSemantics { },
     ) {
         Text(
             name.trim().firstOrNull()?.uppercase().orEmpty(),

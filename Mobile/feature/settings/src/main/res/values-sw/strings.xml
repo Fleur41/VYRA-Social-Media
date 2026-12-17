@@ -1,10 +1,8 @@
 <resources>
-    <string name="settings">Mipangilio</string>
     <string name="theme">Mandhari</string>
     <string name="theme_dark">Nyeusi</string>
     <string name="theme_light">Nyeupe</string>
     <string name="theme_system">Kama kifaa</string>
-    <string name="account">Akaunti</string>
     <string name="log_out">Ondoka</string>
     <string name="log_out_question">Uondoke kwenye VYRA?</string>
     <string name="log_out_body">Unaweza kuingia tena wakati wowote.</string>
@@ -14,7 +12,6 @@
     <string name="notifications">Arifa</string>
     <string name="cancel">Ghairi</string>
     <string name="not_loaded">Imeshindwa kupakia</string>
-    <string name="help_and_legal">Msaada na sheria</string>
     <string name="devices">Ulipoingia</string>
     <string name="devices_note">Ukiona kifaa usichokijua, kiondoe na ubadilishe nenosiri lako.</string>
     <string name="devices_not_loaded">Imeshindwa kupakia vifaa vyako</string>
@@ -92,4 +89,14 @@
     <string name="downloading">Inapakua</string>
     <string name="download_title">Data yako ya VYRA</string>
     <string name="download_started">Inahifadhiwa kwenye folda ya Downloads. Maendeleo yako kwenye arifa.</string>
+    <string name="settings_and_activity">Mipangilio na shughuli</string>
+    <string name="search_settings">Tafuta</string>
+    <string name="signed_in_as">Umeingia kama %1$s</string>
+    <string name="your_account">Akaunti yako</string>
+    <string name="how_you_use">Jinsi unavyotumia VYRA</string>
+    <string name="who_can_see">Nani anaweza kuona maudhui yako</string>
+    <string name="your_data">Data yako</string>
+    <string name="more_info">Maelezo zaidi na msaada</string>
+    <string name="login_section">Kuingia</string>
+    <string name="no_settings_found">Hakuna mipangilio inayolingana na utafutaji wako.</string>
 </resources>

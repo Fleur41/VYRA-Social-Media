@@ -50,10 +50,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Videocam
@@ -124,7 +124,7 @@ fun ChatScreen(
     onUser: (String) -> Unit,
     onPost: (String) -> Unit,
     onReport: (ChatMessage) -> Unit,
-    onGroupInfo: (String) -> Unit,
+    onDetails: (String) -> Unit,
     onCall: (chatId: String, video: Boolean) -> Unit,
     onAuri: () -> Unit,
     viewModel: ChatViewModel = hiltViewModel(),
@@ -164,7 +164,7 @@ fun ChatScreen(
     val isGone = (error as? AppError.Api)?.status == 404
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { ChatBar(thread, state.changing, viewModel, onBack, onUser, onGroupInfo, onCall) },
+        topBar = { ChatBar(thread, onBack, onUser, onDetails, onCall) },
         bottomBar = {
             when {
                 chat == null || isGone -> Unit
@@ -313,11 +313,9 @@ private fun TimeLabel(message: ChatMessage) {
 @Composable
 private fun ChatBar(
     thread: ChatThread,
-    changing: Boolean,
-    viewModel: ChatViewModel,
     onBack: () -> Unit,
     onUser: (String) -> Unit,
-    onGroupInfo: (String) -> Unit,
+    onDetails: (String) -> Unit,
     onCall: (chatId: String, video: Boolean) -> Unit,
 ) {
     val chat = thread.chat
@@ -329,10 +327,11 @@ private fun ChatBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // As on Instagram, the name opens the chat's details, for a person and a group alike.
                 modifier = when {
+                    chat.status == ChatStatus.ACTIVE ->
+                        Modifier.clickable(onClickLabel = stringResource(R.string.chat_details)) { onDetails(chat.id) }
                     person != null -> Modifier.clickable { onUser(person.username) }
-                    chat.isGroup && chat.status == ChatStatus.ACTIVE ->
-                        Modifier.clickable(onClickLabel = stringResource(R.string.group_info)) { onGroupInfo(chat.id) }
                     else -> Modifier
                 },
             ) {
@@ -377,67 +376,12 @@ private fun ChatBar(
                         Icon(Icons.Outlined.Videocam, contentDescription = stringResource(R.string.start_video_call))
                     }
                 }
-                ChatMenu(chat, changing, viewModel) { onGroupInfo(chat.id) }
+                IconButton(onClick = { onDetails(chat.id) }) {
+                    Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.chat_details))
+                }
             }
         },
     )
-}
-
-private enum class Question { LEAVE, BLOCK }
-
-@Composable
-private fun ChatMenu(chat: Chat, changing: Boolean, viewModel: ChatViewModel, onGroupInfo: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    var question by rememberSaveable { mutableStateOf<Question?>(null) }
-    val person = chat.person
-    IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(UiR.string.more_options)) }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        if (chat.isGroup) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.group_info)) },
-                onClick = {
-                    open = false
-                    onGroupInfo()
-                },
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(stringResource(if (chat.isMuted) R.string.unmute_chat else R.string.mute_chat)) },
-            onClick = {
-                open = false
-                viewModel.setMuted(!chat.isMuted)
-            },
-        )
-        if (person != null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.block)) },
-                enabled = !changing,
-                onClick = {
-                    open = false
-                    question = Question.BLOCK
-                },
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(stringResource(if (chat.isGroup) R.string.leave_group else R.string.delete_chat)) },
-            enabled = !changing,
-            onClick = {
-                open = false
-                question = Question.LEAVE
-            },
-        )
-    }
-    when (question) {
-        Question.LEAVE -> Confirm(
-            title = stringResource(if (chat.isGroup) R.string.leave_group_question else R.string.delete_chat_question),
-            body = stringResource(if (chat.isGroup) R.string.leave_group_body else R.string.delete_chat_body),
-            action = stringResource(if (chat.isGroup) R.string.leave else R.string.delete),
-            onConfirm = viewModel::leave,
-            onDismiss = { question = null },
-        )
-        Question.BLOCK -> if (person != null) BlockQuestion(person, viewModel) { question = null }
-        null -> Unit
-    }
 }
 
 @Composable

@@ -1,6 +1,29 @@
 package com.vyra.feature.settings
 
 import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.vyra.core.data.Account
+import com.vyra.core.data.AccountRepository
+import com.vyra.core.designsystem.Avatar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,10 +33,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Download
@@ -23,7 +44,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -58,16 +78,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class SettingsState(val theme: ThemeChoice = ThemeChoice.DARK, val signingOut: Boolean = false)
+data class SettingsState(
+    val theme: ThemeChoice = ThemeChoice.DARK,
+    val signingOut: Boolean = false,
+    /** Who is signed in, for the card at the top. */
+    val account: Account? = null,
+)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val auth: AuthRepository,
+    accounts: AccountRepository,
 ) : ViewModel() {
     private val signingOut = MutableStateFlow(false)
 
-    val state = combine(preferences.theme, signingOut, ::SettingsState)
+    val state = combine(preferences.theme, signingOut, accounts.account, ::SettingsState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     fun setTheme(choice: ThemeChoice) {
@@ -81,6 +107,15 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
+/** One row of the list; [value] is what it's set to, shown grey on the right. */
+private class Row(@StringRes val label: Int, val icon: ImageVector, val value: String? = null, val onClick: () -> Unit)
+
+private class Section(@StringRes val title: Int, val rows: List<Row>)
+
+/**
+ * Settings, laid out like Instagram's "Settings and activity": a search box, then short sections of rows with an
+ * icon, the name, what it's set to and an arrow. Log out and Delete account come last, in red.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -97,61 +132,76 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var choosingTheme by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val sections = listOf(
+        Section(
+            R.string.your_account,
+            listOf(
+                Row(R.string.password_entry, Icons.Outlined.Lock, onClick = onPassword),
+                Row(R.string.devices, Icons.Outlined.Devices, onClick = onDevices),
+            ),
+        ),
+        Section(
+            R.string.how_you_use,
+            listOf(
+                Row(R.string.notifications, Icons.Outlined.Notifications, onClick = onNotifications),
+                Row(R.string.theme, Icons.Outlined.DarkMode, stringResource(state.theme.label)) { choosingTheme = true },
+            ),
+        ),
+        Section(R.string.who_can_see, listOf(Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked))),
+        Section(R.string.your_data, listOf(Row(R.string.download_data, Icons.Outlined.Download, onClick = onDownloadData))),
+        Section(
+            R.string.more_info,
+            listOf(
+                Row(R.string.report_problem, Icons.Outlined.BugReport, onClick = onReportProblem),
+                Row(R.string.legal, Icons.Outlined.Description, onClick = onLegal),
+            ),
+        ),
+    )
+    // Rows are found by their name, as typed in any case.
+    val labels = sections.flatMap { it.rows }.associateWith { stringResource(it.label) }
+    val shown = sections
+        .map { section -> Section(section.title, section.rows.filter { labels.getValue(it).contains(query.trim(), ignoreCase = true) }) }
+        .filter { it.rows.isNotEmpty() }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
+                title = { Text(stringResource(R.string.settings_and_activity), fontWeight = FontWeight.Bold) },
                 navigationIcon = { BackButton(onBack) },
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            SectionTitle(stringResource(R.string.theme))
-            Column(Modifier.selectableGroup()) {
-                ThemeChoice.entries.forEach { choice ->
-                    val selected = state.theme == choice
-                    ListItem(
-                        headlineContent = { Text(stringResource(choice.label)) },
-                        leadingContent = { RadioButton(selected, onClick = null) },
-                        modifier = Modifier.selectable(selected, role = Role.RadioButton) { viewModel.setTheme(choice) },
-                    )
-                }
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())) {
+            SearchBox(query) { query = it }
+            if (query.isBlank()) state.account?.let { AccountCard(it) }
+            shown.forEach { section ->
+                SectionTitle(stringResource(section.title))
+                section.rows.forEach { row -> SettingsRow(labels.getValue(row), row.icon, row.value, onClick = row.onClick) }
+                HorizontalDivider(Modifier.padding(top = 8.dp), thickness = 6.dp, color = MaterialTheme.colorScheme.surfaceContainer)
             }
-            SectionTitle(stringResource(R.string.account))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.notifications)) },
-                leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onNotifications),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.blocked_accounts)) },
-                leadingContent = { Icon(Icons.Outlined.Block, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onBlocked),
-            )
-            Entry(R.string.devices, Icons.Outlined.Devices, onDevices)
-            Entry(R.string.password_entry, Icons.Outlined.Lock, onPassword)
-            Entry(R.string.download_data, Icons.Outlined.Download, onDownloadData)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.log_out)) },
-                leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
-                trailingContent = if (state.signingOut) {
-                    { CircularProgressIndicator() }
-                } else {
-                    null
-                },
-                modifier = Modifier.clickable(enabled = !state.signingOut) { confirming = true },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.delete_account), color = MaterialTheme.colorScheme.error) },
-                leadingContent = { Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                modifier = Modifier.clickable(onClick = onDeleteAccount),
-            )
-            SectionTitle(stringResource(R.string.help_and_legal))
-            Entry(R.string.report_problem, Icons.Outlined.BugReport, onReportProblem)
-            Entry(R.string.legal, Icons.Outlined.Description, onLegal)
+            if (shown.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_settings_found),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            if (query.isBlank()) {
+                SectionTitle(stringResource(R.string.login_section))
+                PlainRow(
+                    stringResource(R.string.log_out),
+                    MaterialTheme.colorScheme.error,
+                    busy = state.signingOut,
+                    enabled = !state.signingOut,
+                ) { confirming = true }
+                PlainRow(stringResource(R.string.delete_account), MaterialTheme.colorScheme.error, onClick = onDeleteAccount)
+            }
         }
     }
+    if (choosingTheme) ThemeSheet(state.theme, viewModel::setTheme) { choosingTheme = false }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -171,12 +221,114 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(label)) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
+private fun SearchBox(query: String, onQuery: (String) -> Unit) {
+    TextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = { Text(stringResource(R.string.search_settings)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+/** Who is signed in, as Instagram shows its account card at the top. */
+@Composable
+private fun AccountCard(account: Account) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(12.dp),
+    ) {
+        Avatar(account.avatarUrl, account.displayName.ifBlank { account.username }, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(account.displayName.ifBlank { account.username }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.signed_in_as, account.username),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(label: String, icon: ImageVector, value: String?, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+    ) {
+        Icon(icon, contentDescription = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        value?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** A row that's only words, like Instagram's Log out. */
+@Composable
+private fun PlainRow(label: String, color: Color, busy: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+    ) {
+        Text(label, color = color, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeSheet(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.selectableGroup().padding(bottom = 24.dp)) {
+            Text(
+                stringResource(R.string.theme),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+            )
+            ThemeChoice.entries.forEach { choice ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .selectable(selected == choice, role = Role.RadioButton) {
+                            onSelect(choice)
+                            onDismiss()
+                        }
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(choice.label), Modifier.weight(1f))
+                    RadioButton(selected == choice, onClick = null)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -184,8 +336,9 @@ private fun SectionTitle(text: String) {
     Text(
         text,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 

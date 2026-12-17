@@ -106,7 +106,6 @@
     <string name="voice_play">Cheza ujumbe wa sauti</string>
     <string name="voice_pause">Sitisha ujumbe wa sauti</string>
     <string name="voice_failed">Imeshindwa kucheza</string>
-    <string name="group_info">Maelezo ya kikundi</string>
     <string name="group_admin">Msimamizi</string>
     <string name="rename_group">Badilisha jina la kikundi</string>
     <string name="save">Hifadhi</string>
@@ -139,4 +138,10 @@
     <string name="messages_header">Jumbe</string>
     <string name="requests_link">Maombi</string>
     <string name="requests_link_count">Maombi (%1$d)</string>
+    <string name="details">Maelezo</string>
+    <string name="profile">Wasifu</string>
+    <string name="add">Ongeza</string>
+    <string name="audio">Sauti</string>
+    <string name="video">Video</string>
+    <string name="chat_details">Maelezo ya gumzo</string>
 </resources>

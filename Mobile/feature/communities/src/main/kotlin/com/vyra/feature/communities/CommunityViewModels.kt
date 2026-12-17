@@ -8,6 +8,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
+import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Community
 import com.vyra.core.data.CommunityComment
@@ -72,6 +73,38 @@ class CommunitiesViewModel @Inject constructor(private val communities: Communit
 
     /** After joining or leaving one, coming back. */
     fun refreshMine() = version.update { it + 1 }
+
+    /** Communities joined from the list, by address: the list itself only changes when it's loaded again. */
+    private val _joined = MutableStateFlow<Map<String, Community>>(emptyMap())
+    val joined: StateFlow<Map<String, Community>> = _joined.asStateFlow()
+
+    /** Addresses being joined, so their buttons wait. */
+    private val _joining = MutableStateFlow<Set<String>>(emptySet())
+    val joining: StateFlow<Set<String>> = _joining.asStateFlow()
+
+    private val _error = MutableStateFlow<AppError?>(null)
+    /** Something that didn't work, shown once. */
+    val error: StateFlow<AppError?> = _error.asStateFlow()
+
+    /** Instagram's Follow button, for a community: a private one gets a request instead. */
+    fun join(slug: String) {
+        if (slug in _joining.value) return
+        _joining.update { it + slug }
+        viewModelScope.launch {
+            when (val result = communities.join(slug)) {
+                is Outcome.Success -> {
+                    _joined.update { it + (slug to result.data) }
+                    refreshMine()
+                }
+                is Outcome.Failure -> _error.value = result.error
+            }
+            _joining.update { it - slug }
+        }
+    }
+
+    fun errorShown() {
+        _error.value = null
+    }
 }
 
 data class NewCommunityState(
@@ -170,6 +203,10 @@ class CommunityViewModel(
     val newPost: StateFlow<NewPostState> = _newPost.asStateFlow()
 
     val me: StateFlow<String?> = accounts.account.map { it?.username }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** For the photo next to "Write something…". */
+    val account: StateFlow<Account?> = accounts.account
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val version = MutableStateFlow(0)

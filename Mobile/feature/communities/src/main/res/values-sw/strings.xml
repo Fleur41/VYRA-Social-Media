@@ -77,4 +77,5 @@
     <string name="decline">Kataa</string>
     <string name="approved">Imeidhinishwa</string>
     <string name="declined">Imekataliwa</string>
+    <string name="write_something">Andika kitu…</string>
 </resources>

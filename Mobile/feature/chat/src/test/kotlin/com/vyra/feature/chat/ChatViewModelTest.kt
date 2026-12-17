@@ -183,7 +183,7 @@ class ChatViewModelTest {
     }
 
     @Test fun `group admins rename, remove and leave, and an error is shown`() = runTest {
-        val model = GroupInfoViewModel("c1", chats, accounts)
+        val model = ChatDetailsViewModel("c1", chats, people, accounts)
         model.rename("  ")
         model.rename("Trip")
         chats.result = offline
@@ -192,8 +192,17 @@ class ChatViewModelTest {
         assertFalse(model.state.value.changing)
         chats.result = ok
         model.leave()
-        assertTrue(model.state.value.left)
+        assertTrue(model.state.value.closed)
         assertEquals(listOf("open c1", "rename Trip", "remove ben", "leave"), chats.calls)
+    }
+
+    @Test fun `muting keeps the details open, blocking closes them`() = runTest {
+        val model = ChatDetailsViewModel("c1", chats, people, accounts)
+        model.setMuted(true)
+        assertFalse(model.state.value.closed)
+        model.block(user("ben"))
+        assertTrue(model.state.value.closed)
+        assertEquals(listOf("open c1", "block"), chats.calls)
     }
 
     @Test fun `adding people stops at the group's limit`() = runTest {

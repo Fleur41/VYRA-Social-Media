@@ -76,8 +76,8 @@ import com.vyra.feature.chat.ChatRequestsScreen
 import com.vyra.feature.chat.AddPeopleRoute
 import com.vyra.feature.chat.AddPeopleScreen
 import com.vyra.feature.chat.ChatRoute
-import com.vyra.feature.chat.GroupInfoRoute
-import com.vyra.feature.chat.GroupInfoScreen
+import com.vyra.feature.chat.ChatDetailsRoute
+import com.vyra.feature.chat.ChatDetailsScreen
 import com.vyra.feature.chat.ChatScreen
 import com.vyra.feature.chat.ChatsScreen
 import com.vyra.feature.chat.NewChatScreen
@@ -226,7 +226,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<HighlightEditorRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
-            !screen.hasRoute<GroupInfoRoute>() && !screen.hasRoute<AddPeopleRoute>() &&
+            !screen.hasRoute<ChatDetailsRoute>() && !screen.hasRoute<AddPeopleRoute>() &&
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
@@ -375,7 +375,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onUser = onUser,
                     onPost = onPost,
                     onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
-                    onGroupInfo = { nav.navigate(GroupInfoRoute(it)) { launchSingleTop = true } },
+                    onDetails = { nav.navigate(ChatDetailsRoute(it)) { launchSingleTop = true } },
                     onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
                     onAuri = { nav.openTab(Tab.AURI) },
                 )
@@ -388,13 +388,15 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
                 )
             }
-            composable<GroupInfoRoute> {
-                GroupInfoScreen(
+            composable<ChatDetailsRoute> {
+                ChatDetailsScreen(
                     onBack = onBack,
                     onUser = onUser,
                     onAddPeople = { nav.navigate(AddPeopleRoute(it)) { launchSingleTop = true } },
+                    onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
+                    onReportUser = { onReport(ReportTarget.USER, it, it) },
                     // The chat is gone too: back to the list.
-                    onLeft = { nav.popBackStack<ChatRoute>(inclusive = true) },
+                    onClosed = { nav.popBackStack<ChatRoute>(inclusive = true) },
                 )
             }
             composable<AddPeopleRoute> { AddPeopleScreen(onBack) }

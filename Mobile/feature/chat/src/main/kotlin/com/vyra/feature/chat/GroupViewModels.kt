@@ -24,32 +24,34 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class GroupInfoState(
+data class ChatDetailsState(
     val loadError: AppError? = null,
-    /** Renaming, removing someone or leaving. */
+    /** Renaming, removing someone, blocking, deleting or leaving. */
     val changing: Boolean = false,
     val error: AppError? = null,
-    /** You left: the group is gone from here. */
-    val left: Boolean = false,
+    /** The chat is gone from here: you left, deleted it or blocked the person. */
+    val closed: Boolean = false,
 )
 
+/** A chat's details, for a person or a group. Admins can rename a group and add or remove people. */
 @HiltViewModel
-class GroupInfoViewModel(
+class ChatDetailsViewModel(
     private val chatId: String,
     private val chats: ChatRepository,
+    private val people: PeopleRepository,
     accounts: AccountRepository,
 ) : ViewModel() {
 
-    @Inject constructor(handle: SavedStateHandle, chats: ChatRepository, accounts: AccountRepository) :
-        this(handle.toRoute<GroupInfoRoute>().id, chats, accounts)
+    @Inject constructor(handle: SavedStateHandle, chats: ChatRepository, people: PeopleRepository, accounts: AccountRepository) :
+        this(handle.toRoute<ChatDetailsRoute>().id, chats, people, accounts)
 
     val thread: StateFlow<ChatThread> =
         chats.thread(chatId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatThread())
 
     val me: StateFlow<Account?> = accounts.account.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _state = MutableStateFlow(GroupInfoState())
-    val state: StateFlow<GroupInfoState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(ChatDetailsState())
+    val state: StateFlow<ChatDetailsState> = _state.asStateFlow()
 
     init {
         // Who is in it may have changed since the chat was opened.
@@ -71,11 +73,17 @@ class GroupInfoViewModel(
 
     fun remove(user: User) = change { chats.removePerson(chatId, user.username) }
 
-    fun leave() = change(leaves = true) { chats.leave(chatId) }
+    fun setMuted(muted: Boolean) = change { chats.setMuted(chatId, muted) }
+
+    /** Blocking also ends the chat here, as in the chat's own menu before. */
+    fun block(user: User) = change(closes = true) { people.block(user.username) }
+
+    /** Leaves a group, or deletes a chat with one person. */
+    fun leave() = change(closes = true) { chats.leave(chatId) }
 
     fun errorShown() = _state.update { it.copy(error = null) }
 
-    private fun change(leaves: Boolean = false, action: suspend () -> Outcome<Unit>) {
+    private fun change(closes: Boolean = false, action: suspend () -> Outcome<Unit>) {
         if (_state.value.changing) return
         _state.update { it.copy(changing = true, error = null) }
         viewModelScope.launch {
@@ -84,7 +92,7 @@ class GroupInfoViewModel(
                 it.copy(
                     changing = false,
                     error = (result as? Outcome.Failure)?.error,
-                    left = leaves && result is Outcome.Success,
+                    closed = closes && result is Outcome.Success,
                 )
             }
         }

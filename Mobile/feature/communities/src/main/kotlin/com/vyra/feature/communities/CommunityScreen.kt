@@ -1,10 +1,18 @@
 package com.vyra.feature.communities
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PushPin
@@ -24,13 +31,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -101,6 +106,7 @@ fun CommunityScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me by viewModel.me.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
     var writing by rememberSaveable { mutableStateOf(false) }
@@ -129,22 +135,12 @@ fun CommunityScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(community?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Text(community?.name.orEmpty(), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = { BackButton(onBack) },
                 actions = { if (community != null) CommunityMenu(community, { leaving = true }, { onReportCommunity(community) }) },
             )
-        },
-        floatingActionButton = {
-            if (community?.isMember == true) {
-                val label = stringResource(R.string.new_post)
-                ExtendedFloatingActionButton(
-                    onClick = { writing = true },
-                    icon = { Icon(Icons.Filled.Edit, null) },
-                    text = { Text(label) },
-                    // Its text isn't exposed to TalkBack on its own.
-                    modifier = Modifier.semantics { contentDescription = label },
-                )
-            }
         },
     ) { padding ->
         when {
@@ -166,6 +162,9 @@ fun CommunityScreen(
                 val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned)
                 LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests) }
+                    if (community.isMember) {
+                        item(key = "write") { WriteRow(account?.avatarUrl, account?.displayName ?: account?.username.orEmpty()) { writing = true } }
+                    }
                     if (!community.canRead) {
                         item(key = "closed") {
                             Text(
@@ -193,8 +192,6 @@ fun CommunityScreen(
                             }
                         }
                         pagingFooter(posts)
-                        // Room for the button over the list.
-                        item(key = "end") { Spacer(Modifier.size(88.dp)) }
                     }
                 }
             }
@@ -231,52 +228,114 @@ private fun CommunityMenu(community: Community, onLeave: () -> Unit, onReport: (
     }
 }
 
+/** Laid out like an Instagram profile: picture and numbers, the about text, then the buttons. */
 @Composable
 private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLeave: () -> Unit, onRequests: (String) -> Unit) {
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            CommunityBadge(community.name, 64.dp)
-            Column(Modifier.weight(1f)) {
-                Text(community.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                Text(communityFacts(community), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            CommunityBadge(community.name, 80.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                Text(
+                    community.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    communityFacts(community),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
-        if (community.description.isNotBlank()) Text(community.description)
+        if (community.description.isNotBlank()) Text(community.description, style = MaterialTheme.typography.bodyMedium)
         if (community.topics.isNotEmpty()) {
-            Text(community.topics.joinToString("  ") { "#$it" }, color = MaterialTheme.colorScheme.secondary)
-        }
-        when {
-            community.isMember -> Unit
-            community.isPending -> OutlinedButton(onClick = onLeave, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.withdraw_request))
-            }
-            else -> VyraButton(
-                text = stringResource(if (community.isPrivate) R.string.ask_to_join else R.string.join),
-                onClick = onJoin,
-                loading = busy,
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                community.topics.joinToString("  ") { "#$it" },
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
             )
-        }
-        if (community.isPending) {
-            Text(stringResource(R.string.request_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
-        if (community.canModerate && community.isPrivate) {
-            OutlinedButton(onClick = { onRequests(community.slug) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.join_requests))
-            }
         }
         if (community.rules.isNotBlank()) {
             Text(
                 stringResource(if (rulesOpen) R.string.hide_rules else R.string.show_rules),
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clickable { rulesOpen = !rulesOpen }.padding(vertical = 4.dp),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { rulesOpen = !rulesOpen }.padding(vertical = 2.dp),
             )
             if (rulesOpen) Text(community.rules, style = MaterialTheme.typography.bodyMedium)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            val buttonModifier = Modifier.weight(1f).height(36.dp)
+            when {
+                // Like Following on Instagram: grey, and tapping it asks about leaving.
+                community.isMember -> GreyButton(
+                    stringResource(R.string.joined),
+                    enabled = !busy && community.canLeave,
+                    onClick = onLeave,
+                    modifier = buttonModifier,
+                )
+                community.isPending -> GreyButton(stringResource(R.string.requested), enabled = !busy, onClick = onLeave, modifier = buttonModifier)
+                else -> Button(
+                    onClick = onJoin,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = buttonModifier,
+                ) {
+                    Text(
+                        stringResource(if (community.isPrivate) R.string.ask_to_join else R.string.join),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            if (community.canModerate && community.isPrivate) {
+                GreyButton(stringResource(R.string.join_requests), onClick = { onRequests(community.slug) }, modifier = buttonModifier)
+            }
+        }
+        if (community.isPending) {
+            Text(stringResource(R.string.request_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
     }
-    HorizontalDivider()
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun GreyButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier,
+    ) { Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+/** Members start a post from here, with their picture next to it, instead of a floating button over the posts. */
+@Composable
+private fun WriteRow(avatarUrl: String?, name: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Avatar(avatarUrl, name, 36.dp)
+        Text(
+            stringResource(R.string.write_something),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(1f)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(20.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -318,7 +377,7 @@ internal fun CommunityPostItem(
             Text(post.commentCount.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
-    HorizontalDivider()
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -330,7 +389,7 @@ internal fun Author(user: User, time: Instant, edited: Boolean, onUser: (String)
     ) {
         Avatar(user.avatarUrl, user.name, 36.dp)
         Column {
-            Text(user.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(user.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val time = timeAgo(time)
             Text(
                 if (edited) "$time · ${stringResource(R.string.edited)}" else time,

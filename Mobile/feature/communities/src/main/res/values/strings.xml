@@ -77,4 +77,5 @@
     <string name="decline">Decline</string>
     <string name="approved">Approved</string>
     <string name="declined">Declined</string>
+    <string name="write_something">Write something…</string>
 </resources>

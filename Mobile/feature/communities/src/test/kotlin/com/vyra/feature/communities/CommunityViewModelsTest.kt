@@ -131,6 +131,19 @@ class CommunityViewModelsTest {
         assertNull(vm.state.value.error)
     }
 
+    @Test fun `joining from the list shows the new state there, and failures say why`() = runTest {
+        val vm = CommunitiesViewModel(communities)
+        vm.join("runners")
+        assertTrue(vm.joined.value.getValue("runners").isPending)
+        assertEquals(emptySet<String>(), vm.joining.value)
+        communities.join = offline
+        vm.join("walkers")
+        assertEquals(AppError.Offline, vm.error.value)
+        assertFalse("walkers" in vm.joined.value)
+        vm.errorShown()
+        assertNull(vm.error.value)
+    }
+
     @Test fun `only members can comment, and a sent comment is counted`() = runTest {
         val vm = CommunityPostViewModel("p1", communities, NoAccount)
         vm.onComment("Nice")

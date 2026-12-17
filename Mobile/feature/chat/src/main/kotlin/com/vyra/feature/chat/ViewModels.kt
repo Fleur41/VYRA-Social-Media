@@ -59,7 +59,8 @@ data class ChatRoute(val id: String = "", val username: String = "")
 data class SendPostRoute(val postId: String)
 
 @Serializable
-data class GroupInfoRoute(val id: String)
+/** A chat's details: the person or the group, and what you can do with the chat. */
+data class ChatDetailsRoute(val id: String)
 
 @Serializable
 data class AddPeopleRoute(val id: String)

@@ -1,10 +1,8 @@
 <resources>
-    <string name="settings">Settings</string>
     <string name="theme">Theme</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">Same as device</string>
-    <string name="account">Account</string>
     <string name="log_out">Log out</string>
     <string name="log_out_question">Log out of VYRA?</string>
     <string name="log_out_body">You can sign in again at any time.</string>
@@ -14,7 +12,6 @@
     <string name="notifications">Notifications</string>
     <string name="cancel">Cancel</string>
     <string name="not_loaded">Couldn\'t load this</string>
-    <string name="help_and_legal">Help and legal</string>
     <string name="devices">Where you\'re signed in</string>
     <string name="devices_note">If you don\'t recognise a device, sign it out and change your password.</string>
     <string name="devices_not_loaded">Couldn\'t load your devices</string>
@@ -92,4 +89,14 @@
     <string name="downloading">Downloading</string>
     <string name="download_title">Your VYRA data</string>
     <string name="download_started">It\'s saved to your Downloads folder. The progress is in your notifications.</string>
+    <string name="settings_and_activity">Settings and activity</string>
+    <string name="search_settings">Search</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="your_account">Your account</string>
+    <string name="how_you_use">How you use VYRA</string>
+    <string name="who_can_see">Who can see your content</string>
+    <string name="your_data">Your data</string>
+    <string name="more_info">More info and support</string>
+    <string name="login_section">Login</string>
+    <string name="no_settings_found">No settings match your search.</string>
 </resources>

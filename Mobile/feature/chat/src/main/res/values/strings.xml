@@ -106,7 +106,6 @@
     <string name="voice_play">Play voice note</string>
     <string name="voice_pause">Pause voice note</string>
     <string name="voice_failed">Couldn\'t play</string>
-    <string name="group_info">Group info</string>
     <string name="group_admin">Admin</string>
     <string name="rename_group">Rename group</string>
     <string name="save">Save</string>
@@ -139,4 +138,10 @@
     <string name="messages_header">Messages</string>
     <string name="requests_link">Requests</string>
     <string name="requests_link_count">Requests (%1$d)</string>
+    <string name="details">Details</string>
+    <string name="profile">Profile</string>
+    <string name="add">Add</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
+    <string name="chat_details">Chat details</string>
 </resources>
