@@ -17,8 +17,8 @@
     <string name="not_found_title">Account not found</string>
     <string name="not_found_body">Check the username, or try again later.</string>
     <string name="follow_requests">Follow requests</string>
-    <string name="accept">Confirm</string>
-    <string name="decline">Delete</string>
+    <string name="confirm_request">Confirm</string>
+    <string name="delete_request">Delete</string>
     <string name="nobody">Nobody here yet.</string>
     <string name="edit_profile">Edit profile</string>
     <string name="name">Name</string>

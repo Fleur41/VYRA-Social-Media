@@ -20,11 +20,14 @@
     <string name="reason_other">Jambo lingine</string>
     <string name="details">Kuna jambo lingine tunalopaswa kujua? (si lazima)</string>
     <string name="send_report">Tuma ripoti</string>
-    <string name="sent_title">Ripoti imetumwa</string>
+    <string name="sent_title">Asante kwa kutufahamisha</string>
     <string name="sent_body">Wasimamizi wetu wataiangalia. Asante kwa kutuambia.</string>
     <string name="block_user">Mzuie @%1$s</string>
     <string name="block_body">Hamtaona machapisho ya kila mmoja, na hataweza kuwasiliana nawe. Hataarifiwa.</string>
     <string name="blocked">@%1$s amezuiwa.</string>
     <string name="report_done">Sawa</string>
     <string name="report_live_why">Kwa nini unaripoti mubashara huu?</string>
+    <string name="back">Rudi</string>
+    <string name="close">Funga</string>
+    <string name="details_note">Ongeza chochote kitakachowasaidia wasimamizi wetu kuelewa. Unaweza pia kuituma ilivyo.</string>
 </resources>

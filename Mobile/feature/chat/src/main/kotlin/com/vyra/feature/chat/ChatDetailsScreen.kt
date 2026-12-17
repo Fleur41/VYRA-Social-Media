@@ -114,7 +114,7 @@ fun ChatDetailsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.details), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.details_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = { BackButton(onBack) },
             )
         },

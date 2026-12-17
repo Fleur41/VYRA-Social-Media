@@ -138,7 +138,7 @@
     <string name="messages_header">Messages</string>
     <string name="requests_link">Requests</string>
     <string name="requests_link_count">Requests (%1$d)</string>
-    <string name="details">Details</string>
+    <string name="details_title">Details</string>
     <string name="profile">Profile</string>
     <string name="add">Add</string>
     <string name="audio">Audio</string>

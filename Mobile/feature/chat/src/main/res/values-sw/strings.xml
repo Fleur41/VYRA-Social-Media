@@ -138,7 +138,7 @@
     <string name="messages_header">Jumbe</string>
     <string name="requests_link">Maombi</string>
     <string name="requests_link_count">Maombi (%1$d)</string>
-    <string name="details">Maelezo</string>
+    <string name="details_title">Maelezo</string>
     <string name="profile">Wasifu</string>
     <string name="add">Ongeza</string>
     <string name="audio">Sauti</string>

@@ -19,12 +19,15 @@
     <string name="reason_self_harm">Self-harm</string>
     <string name="reason_other">Something else</string>
     <string name="details">Anything else we should know? (optional)</string>
-    <string name="send_report">Send report</string>
-    <string name="sent_title">Report sent</string>
+    <string name="send_report">Submit report</string>
+    <string name="sent_title">Thanks for letting us know</string>
     <string name="sent_body">Our moderators will look at it. Thank you for telling us.</string>
     <string name="block_user">Block @%1$s</string>
     <string name="block_body">You won\'t see each other\'s posts, and they can\'t contact you. They aren\'t told.</string>
     <string name="blocked">@%1$s is blocked.</string>
     <string name="report_done">Done</string>
     <string name="report_live_why">Why are you reporting this live?</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="details_note">Add anything that helps our moderators understand. You can also submit it as it is.</string>
 </resources>

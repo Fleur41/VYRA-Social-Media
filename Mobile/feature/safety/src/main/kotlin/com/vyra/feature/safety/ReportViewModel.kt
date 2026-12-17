@@ -47,6 +47,9 @@ class ReportViewModel(
 
     fun onReason(reason: ReportReason) = _state.update { it.copy(reason = reason, error = null) }
 
+    /** Back from the details to the reasons; what was typed stays. */
+    fun changeReason() = _state.update { if (it.working || it.sent) it else it.copy(reason = null, error = null) }
+
     fun onDetails(value: String) = _state.update { it.copy(details = value.take(MAX_DETAILS)) }
 
     fun send() {

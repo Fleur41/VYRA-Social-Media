@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 object VyraColors {
     val Violet = Color(0xFF6C3AF3)
     val Verified = Color(0xFF2F8CFF)
+
+    /** Something that worked or is on: this device, a download that is ready. Readable on light and dark. */
+    val Success = Color(0xFF22B35E)
     val Action = Brush.horizontalGradient(listOf(Color(0xFF7C35F0), Color(0xFF501CEA)))
     val Night = Brush.verticalGradient(listOf(Color(0xFF151434), Color(0xFF05071A)))
 

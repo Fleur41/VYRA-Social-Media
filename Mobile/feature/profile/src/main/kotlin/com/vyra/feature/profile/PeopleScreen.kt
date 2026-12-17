@@ -276,9 +276,9 @@ private fun People(
                         viewModel.unblock(username)
                     }
                     list == PeopleList.REQUESTS -> {
-                        SmallButton(stringResource(R.string.accept), primary = true, enabled) { viewModel.answer(username, accept = true) }
+                        SmallButton(stringResource(R.string.confirm_request), primary = true, enabled) { viewModel.answer(username, accept = true) }
                         Spacer(Modifier.width(8.dp))
-                        SmallButton(stringResource(R.string.decline), primary = false, enabled) { viewModel.answer(username, accept = false) }
+                        SmallButton(stringResource(R.string.delete_request), primary = false, enabled) { viewModel.answer(username, accept = false) }
                     }
                     username == me -> Unit
                     ownFollowers -> SmallButton(stringResource(R.string.remove), primary = false, enabled) { onRemove(username) }
