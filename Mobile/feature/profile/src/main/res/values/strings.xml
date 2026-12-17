@@ -30,11 +30,8 @@
     <string name="location_hint">For example your city. Everyone who can open your profile sees it.</string>
     <string name="private_explained">Only followers you accept see your posts.</string>
     <string name="going_public">Everyone will see your posts, and people waiting to follow you are accepted.</string>
-    <string name="change_photo">Change photo</string>
     <string name="changing_photo">Changing photo…</string>
-    <string name="remove_photo">Remove photo</string>
     <string name="avatar_unreadable">This photo can\'t be opened. Choose another one.</string>
-    <string name="save">Save</string>
     <string name="discard_changes">Discard your changes?</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
@@ -54,4 +51,9 @@
     <string name="no_tagged_you">Photos and videos of you</string>
     <string name="share_profile">Share profile</string>
     <string name="share_profile_text">See @%1$s on VYRA: %2$s</string>
+    <string name="done">Done</string>
+    <string name="edit_picture">Edit picture</string>
+    <string name="new_picture">New profile picture</string>
+    <string name="remove_picture">Remove current picture</string>
+    <string name="account_privacy">Account privacy</string>
 </resources>

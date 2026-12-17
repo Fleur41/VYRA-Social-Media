@@ -30,11 +30,8 @@
     <string name="location_hint">Kwa mfano jiji lako. Kila anayeweza kufungua wasifu wako ataliona.</string>
     <string name="private_explained">Wafuasi uliowakubali pekee ndio wanaoona machapisho yako.</string>
     <string name="going_public">Kila mtu ataona machapisho yako, na wanaosubiri kukufuata watakubaliwa.</string>
-    <string name="change_photo">Badilisha picha</string>
     <string name="changing_photo">Inabadilisha picha…</string>
-    <string name="remove_photo">Ondoa picha</string>
     <string name="avatar_unreadable">Picha hii haiwezi kufunguka. Chagua nyingine.</string>
-    <string name="save">Hifadhi</string>
     <string name="discard_changes">Utupe mabadiliko yako?</string>
     <string name="discard">Tupa</string>
     <string name="keep_editing">Endelea kuhariri</string>
@@ -54,4 +51,9 @@
     <string name="no_tagged_you">Picha na video zako</string>
     <string name="share_profile">Shiriki wasifu</string>
     <string name="share_profile_text">Mwone @%1$s kwenye VYRA: %2$s</string>
+    <string name="done">Nimemaliza</string>
+    <string name="edit_picture">Hariri picha</string>
+    <string name="new_picture">Picha mpya ya wasifu</string>
+    <string name="remove_picture">Ondoa picha ya sasa</string>
+    <string name="account_privacy">Faragha ya akaunti</string>
 </resources>
