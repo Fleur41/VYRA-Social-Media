@@ -246,7 +246,12 @@ private fun CommentBar(state: CommunityPostState, viewModel: CommunityPostViewMo
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            // The text button beside the box brings its own space on the right; the join button doesn't.
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 12.dp, end = if (community.isMember) 4.dp else 12.dp, top = 8.dp, bottom = 8.dp),
         ) {
             if (community.isMember) {
                 // The rounded box with a bold word beside it, as under Instagram's posts.
