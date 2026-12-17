@@ -1,18 +1,23 @@
 package com.vyra.feature.opportunities
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -21,11 +26,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -40,8 +43,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +62,7 @@ import com.vyra.core.data.LocationType
 import com.vyra.core.data.Opportunity
 import com.vyra.core.data.OpportunityKind
 import com.vyra.core.data.OpportunityStatus
+import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
@@ -89,7 +97,7 @@ fun OpportunitiesScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.opportunities)) },
+                title = { Text(stringResource(R.string.opportunities), fontWeight = FontWeight.Bold) },
                 navigationIcon = { BackButton(onBack) },
                 actions = { IconButton(onClick = onNew) { Icon(Icons.Filled.Add, stringResource(R.string.new_listing)) } },
             )
@@ -103,26 +111,10 @@ fun OpportunitiesScreen(
             }
             when (tab) {
                 0 -> {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = viewModel::onQuery,
-                        placeholder = { Text(stringResource(R.string.search_opportunities)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.onQuery("") }) {
-                                    Icon(Icons.Filled.Close, stringResource(R.string.clear_search))
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = CircleShape,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    )
+                    SearchField(query, viewModel::onQuery, stringResource(R.string.search_opportunities))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
                     ) {
                         OpportunityKind.entries.forEach { option ->
                             FilterChip(
@@ -163,31 +155,76 @@ private fun OpportunityList(
 
 @Composable
 private fun OpportunityRow(opportunity: Opportunity, showStatus: Boolean, onClick: () -> Unit) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    // Who posted it first, as Instagram leads with the person.
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                kindText(opportunity.kind),
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (showStatus && opportunity.status != OpportunityStatus.OPEN) {
-                Text(stringResource(opportunity.status.label), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
+        Avatar(opportunity.organizer.avatarUrl, opportunity.organizer.name, 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KindPill(opportunity.kind)
+                if (showStatus && opportunity.status != OpportunityStatus.OPEN) {
+                    Text(stringResource(opportunity.status.label), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
+                }
             }
-            if (opportunity.isSaved) Icon(Icons.Filled.Bookmark, stringResource(R.string.saved), tint = MaterialTheme.colorScheme.secondary)
+            Text(opportunity.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                summary(opportunity),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+            )
         }
-        Text(opportunity.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(
-            summary(opportunity),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 2,
-        )
+        if (opportunity.isSaved) Icon(Icons.Filled.Bookmark, stringResource(R.string.saved))
     }
-    HorizontalDivider()
+}
+
+/** The kind of listing, as a small rounded label. */
+@Composable
+internal fun KindPill(kind: OpportunityKind?) {
+    Text(
+        kindText(kind),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+/** A filled, rounded search box, as on Instagram. */
+@Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit, hint: String) {
+    val colors = MaterialTheme.colorScheme
+    BasicTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = hint },
+        decorationBox = { field ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .background(colors.surfaceContainerHigh, RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp),
+            ) {
+                Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                    field()
+                }
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear_search)) }
+                }
+            }
+        },
+    )
 }
 
 /** "Sat 13 Dec 2026, 06:00 · Nairobi · Paid · by @ben". */

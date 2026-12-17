@@ -1,5 +1,6 @@
 package com.vyra.feature.auri
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -50,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -58,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vyra.core.data.AuriDraft
 import com.vyra.core.data.AuriDraftKind
@@ -108,13 +112,15 @@ internal fun Messages(state: AuriState, viewModel: AuriViewModel, onOpen: (Desti
 @Composable
 private fun Question(message: AuriMessage) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.widthIn(max = 320.dp),
+        // Your own words in a purple bubble, as your messages on Instagram.
+        Box(
+            Modifier
+                .widthIn(max = 300.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(VyraColors.Action),
         ) {
             SelectionContainer {
-                Text(message.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             }
         }
     }
@@ -132,8 +138,8 @@ private fun Reply(
     val writing = message.status == AuriReplyStatus.STREAMING
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VyraColors.Violet, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.auri), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Orb(24)
+            Text(stringResource(R.string.auri), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
         if (writing && message.text.isEmpty()) {
             val label = stringResource(R.string.writing)
@@ -242,13 +248,13 @@ private fun DraftCard(
     var editing by rememberSaveable { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(draft.icon(), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(draft.title(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(draft.title(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }
             if (draft.text.isNotEmpty()) {
                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {

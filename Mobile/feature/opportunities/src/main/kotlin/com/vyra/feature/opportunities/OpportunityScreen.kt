@@ -1,5 +1,6 @@
 package com.vyra.feature.opportunities
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -28,11 +31,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -58,7 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -109,7 +112,7 @@ fun OpportunityScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(opportunity?.let { kindText(it.kind) }.orEmpty()) },
+                title = {},
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     if (opportunity != null) {
@@ -121,7 +124,9 @@ fun OpportunityScreen(
         },
         bottomBar = {
             if (opportunity != null) {
-                Surface(tonalElevation = 3.dp) {
+                // A thin line above, not a raised panel, as Instagram's bottom actions.
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    HorizontalDivider()
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                         if (isMine) OrganizerActions(opportunity, state.busy, viewModel, onInterested) else Answer(opportunity, state.busy, viewModel)
                     }
@@ -162,9 +167,22 @@ private fun Details(opportunity: Opportunity, onUser: (String) -> Unit, onCommun
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        Text(opportunity.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        KindPill(opportunity.kind)
+        Text(
+            opportunity.title,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
+        )
         StatusNote(opportunity)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // When, where and pay together in one rounded box.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+        ) {
             opportunity.startsAt?.let { start ->
                 val text = dateText(start, opportunity.zone)
                 Fact(Icons.Outlined.Event, opportunity.endsAt?.let { stringResource(R.string.from_to, text, dateText(it, opportunity.zone)) } ?: text)
@@ -185,14 +203,18 @@ private fun Details(opportunity: Opportunity, onUser: (String) -> Unit, onCommun
         if (opportunity.topics.isNotEmpty()) Text(opportunity.topics.joinToString("  ") { "#$it" }, color = MaterialTheme.colorScheme.secondary)
         opportunity.link?.let { link ->
             // Where the link goes, before anyone opens it.
-            OutlinedButton(onClick = { runCatching { uris.openUri(link) } }, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(
+                onClick = { runCatching { uris.openUri(link) } },
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Icon(Icons.Outlined.Link, null, Modifier.padding(end = 8.dp))
                 Text(stringResource(R.string.open_link, opportunity.linkDomain ?: link), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         HorizontalDivider()
         Organizer(opportunity, onUser, onCommunity)
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(16.dp)) {
                 Icon(Icons.Outlined.Shield, null, tint = MaterialTheme.colorScheme.secondary)
                 Text(stringResource(R.string.safety_notice), style = MaterialTheme.typography.bodyMedium)
@@ -209,7 +231,7 @@ private fun StatusNote(opportunity: Opportunity) {
         OpportunityStatus.UNDER_REVIEW -> stringResource(R.string.under_review_note)
         OpportunityStatus.REMOVED -> listOf(stringResource(R.string.removed_note), opportunity.removalReason).filter(String::isNotBlank).joinToString(" ")
     }
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(16.dp)) {
         Text(text, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(12.dp))
     }
 }
@@ -234,7 +256,8 @@ private fun Organizer(opportunity: Opportunity, onUser: (String) -> Unit, onComm
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.posted_by),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Text(timeAgo(opportunity.createdAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -244,10 +267,10 @@ private fun Organizer(opportunity: Opportunity, onUser: (String) -> Unit, onComm
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().clickable { onUser(opportunity.organizer.username) },
         ) {
-            Avatar(opportunity.organizer.avatarUrl, opportunity.organizer.name, 40.dp)
+            Avatar(opportunity.organizer.avatarUrl, opportunity.organizer.name, 48.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(opportunity.organizer.name, style = MaterialTheme.typography.titleSmall)
+                    Text(opportunity.organizer.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     if (opportunity.organizerVerified) VerifiedBadge()
                 }
                 Text(
@@ -368,8 +391,8 @@ private fun Answer(opportunity: Opportunity, busy: Boolean, viewModel: Opportuni
 @Composable
 private fun OrganizerActions(opportunity: Opportunity, busy: Boolean, viewModel: OpportunityViewModel, onInterested: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { onInterested(opportunity.id) }, modifier = Modifier.weight(1f)) {
-            Text(pluralStringResource(R.plurals.interested_count, opportunity.responseCount, opportunity.responseCount))
+        FilledTonalButton(onClick = { onInterested(opportunity.id) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+            Text(pluralStringResource(R.plurals.interested_count, opportunity.responseCount, opportunity.responseCount), fontWeight = FontWeight.SemiBold)
         }
         when (opportunity.status) {
             OpportunityStatus.OPEN -> TextButton(onClick = { viewModel.setOpen(false) }, enabled = !busy) { Text(stringResource(R.string.close_listing)) }
@@ -383,7 +406,11 @@ private fun OrganizerActions(opportunity: Opportunity, busy: Boolean, viewModel:
 @Composable
 fun InterestedScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: InterestedViewModel = hiltViewModel()) {
     val people = viewModel.people.collectAsLazyPagingItems()
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.interested_people)) }, navigationIcon = { BackButton(onBack) }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.interested_people), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
+        },
+    ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item(key = "note") {
                 Text(

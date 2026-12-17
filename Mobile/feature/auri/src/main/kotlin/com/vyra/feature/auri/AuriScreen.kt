@@ -12,14 +12,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Stop
@@ -37,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,9 +59,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -169,7 +176,7 @@ private fun TopBar(
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.auri))
+                Text(stringResource(R.string.auri), fontWeight = FontWeight.Bold)
                 // Always visible: whether a real AI answers, and what it knows.
                 if (status != null && status.isAvailable) AiChip(status.isDemo) { onSheet(Sheet.ABOUT) }
             }
@@ -278,7 +285,8 @@ private fun Welcome(name: String, missionCard: @Composable () -> Unit, onSuggest
         Orb(112)
         Text(
             if (name.isEmpty()) stringResource(R.string.hello) else stringResource(R.string.hello_name, name),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -289,18 +297,25 @@ private fun Welcome(name: String, missionCard: @Composable () -> Unit, onSuggest
         )
         Spacer(Modifier.height(4.dp))
         suggestions.forEach { suggestion ->
+            // Rounded cards with an arrow, like Instagram's suggested prompts.
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button) { onSuggestion(suggestion) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onSuggestion(suggestion) },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Text(suggestion, style = MaterialTheme.typography.bodyMedium)
+                    Text(suggestion, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
         }
@@ -312,8 +327,8 @@ private fun Welcome(name: String, missionCard: @Composable () -> Unit, onSuggest
 @Composable
 private fun Composer(state: AuriState, viewModel: AuriViewModel) {
     val status = state.status ?: return
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.imePadding().padding(horizontal = 8.dp, vertical = 8.dp)) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
             if (status.requestsLeft <= 0) {
                 val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(status.resetsAt)
                 Text(
@@ -323,18 +338,36 @@ private fun Composer(state: AuriState, viewModel: AuriViewModel) {
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+            // One rounded pill holding the words and the send button, as in Instagram messages.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(26.dp))
+                    .padding(start = 6.dp, end = 6.dp),
+            ) {
+                Orb(36)
+                val hint = stringResource(R.string.ask_anything)
+                val enabled = status.requestsLeft > 0
+                BasicTextField(
                     value = state.input,
                     onValueChange = viewModel::onInput,
-                    placeholder = { Text(stringResource(R.string.ask_anything)) },
-                    enabled = status.requestsLeft > 0,
+                    enabled = enabled,
                     maxLines = 5,
-                    shape = MaterialTheme.shapes.large,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 14.dp).semantics { contentDescription = hint },
+                    decorationBox = { field ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (state.input.isEmpty()) {
+                                Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            field()
+                        }
+                    },
                 )
-                Spacer(Modifier.size(8.dp))
                 if (state.writing) {
                     FilledIconButton(onClick = viewModel::stop) { Icon(Icons.Filled.Stop, stringResource(R.string.stop)) }
                 } else {

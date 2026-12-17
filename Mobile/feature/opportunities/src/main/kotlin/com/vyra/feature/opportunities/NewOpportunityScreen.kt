@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,7 +76,7 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.new_listing)) },
+                title = { Text(stringResource(R.string.new_listing), fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } },
             )
         },
