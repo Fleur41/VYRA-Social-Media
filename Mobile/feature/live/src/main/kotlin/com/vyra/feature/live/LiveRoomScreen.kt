@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -43,8 +45,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +69,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -151,6 +156,15 @@ fun LiveRoomScreen(
             if (media == MediaState.RECONNECTING) {
                 Message(stringResource(R.string.reconnecting), Modifier.align(Alignment.Center), busy = true)
             }
+            // Soft dark edges instead of a box behind each comment, as Instagram keeps a live readable.
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(160.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent))),
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.45f)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)))),
+            )
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             TopRow(state, onClose = leave, onUser = onUser, onViewers = onViewers, onReport = onReportLive, onChat = viewModel::setChat)
@@ -390,11 +404,11 @@ private fun Chat(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .background(Scrim, RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .combinedClickable(onClick = { onUser(comment.author.username) }, onLongClick = { menu = true })
-                        .padding(6.dp),
+                        .padding(4.dp),
                 ) {
-                    Avatar(comment.author.avatarUrl, comment.author.name, 24.dp)
+                    Avatar(comment.author.avatarUrl, comment.author.name, 28.dp)
                     Text(
                         buildAnnotatedString {
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(comment.author.username) }
@@ -402,7 +416,8 @@ private fun Chat(
                             append(comment.body)
                         },
                         color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium,
+                        // A light shadow keeps the words readable where the picture is bright.
+                        style = MaterialTheme.typography.bodyMedium.copy(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f)),
                     )
                 }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {

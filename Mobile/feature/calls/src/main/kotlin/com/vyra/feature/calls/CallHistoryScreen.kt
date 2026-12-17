@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -93,7 +94,7 @@ fun CallHistoryScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = { BackButton(onBack) },
-                title = { Text(stringResource(R.string.call_history)) },
+                title = { Text(stringResource(R.string.call_history), fontWeight = FontWeight.Bold) },
             )
         },
     ) { padding ->
@@ -120,13 +121,14 @@ private fun PastCall(call: Call, me: String?, onChat: (String) -> Unit, onCall: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable { onChat(call.chatId) }.padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        if (first != null) Avatar(first.avatarUrl, first.name, 48.dp)
+        if (first != null) Avatar(first.avatarUrl, first.name, 52.dp)
         Column(Modifier.weight(1f)) {
             val name = first?.name.orEmpty()
             Text(
                 if (others.size <= 1) name else (others.size - 1).let { pluralStringResource(R.plurals.call_and_others, it, name, it) },
                 color = if (missed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

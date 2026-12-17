@@ -1,30 +1,38 @@
 package com.vyra.feature.live
 
+import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
@@ -48,27 +56,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import com.vyra.core.data.Live
 import com.vyra.core.data.LiveAudience
 import com.vyra.core.data.LiveStatus
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
+import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
@@ -96,7 +110,7 @@ fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: () -> Un
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.lives)) },
+                title = { Text(stringResource(R.string.lives), fontWeight = FontWeight.Bold) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     IconButton(onClick = viewModel::refresh) { Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }
@@ -127,41 +141,99 @@ fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: () -> Un
     }
 }
 
+/** Two tall cards a row, as Instagram shows lives, inside a list so loading more works as everywhere else. */
 @Composable
 private fun LiveList(lives: LazyPagingItems<Live>, empty: String, onLive: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
         pagingStatus(lives) {
-            Text(empty, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
+            Text(empty, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
         }
-        items(lives.itemCount, key = lives.itemKey { it.id }) { index ->
-            lives[index]?.let { live -> LiveRow(live) { onLive(live.id) } }
+        items((lives.itemCount + 1) / 2, key = { row -> lives.peek(row * 2)?.id ?: "row-$row" }) { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (index in row * 2 until minOf(row * 2 + 2, lives.itemCount)) {
+                    val live = lives[index]
+                    Box(Modifier.weight(1f)) { if (live != null) LiveCard(live) { onLive(live.id) } }
+                }
+                // An odd last card keeps its half width.
+                if (row * 2 + 1 >= lives.itemCount) Spacer(Modifier.weight(1f))
+            }
         }
         pagingFooter(lives)
     }
 }
 
 @Composable
-private fun LiveRow(live: Live, onClick: () -> Unit) {
-    val details = listOfNotNull(
-        "@${live.host.username}",
-        live.communityName,
-        if (live.status == LiveStatus.LIVE) {
-            pluralStringResource(R.plurals.watching, live.viewerCount, live.viewerCount)
-        } else {
-            live.scheduledFor?.let { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(it.atZone(ZoneId.systemDefault())) }
-        },
-    ).joinToString(" · ")
-    ListItem(
-        headlineContent = { Text(live.title, maxLines = 2) },
-        supportingContent = { Text(details) },
-        leadingContent = { Avatar(live.host.avatarUrl, live.host.name, 48.dp) },
-        trailingContent = if (live.status == LiveStatus.LIVE) {
-            { LiveBadge() }
-        } else {
-            null
-        },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+private fun LiveCard(live: Live, onClick: () -> Unit) {
+    val onAir = live.status == LiveStatus.LIVE
+    // On air, the count is already on the badge; coming up, when it starts.
+    val details = if (onAir) {
+        null
+    } else {
+        live.scheduledFor?.let { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(it.atZone(ZoneId.systemDefault())) }
+    }
+    val watching = pluralStringResource(R.plurals.watching, live.viewerCount, live.viewerCount)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(9f / 14f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(VyraColors.Night)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        // No picture of the live itself until it's watched: the host's photo, blurred, stands in.
+        val photo = live.host.avatarUrl
+        if (photo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            RemoteImage(photo, contentDescription = null, modifier = Modifier.fillMaxSize().blur(32.dp))
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.75f))),
+            ),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+        ) {
+            if (onAir) {
+                LiveBadge()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                        // Read out as "42 watching", not a bare number.
+                        .clearAndSetSemantics { contentDescription = watching }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Text(" ${live.viewerCount}", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        // A ring in the live colour, like a live story ring on Instagram.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.align(Alignment.Center).size(84.dp).border(3.dp, if (onAir) LiveRed else Color.White.copy(alpha = 0.6f), CircleShape),
+        ) { Avatar(live.host.avatarUrl, live.host.name, 72.dp) }
+        Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+            Text(live.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull("@${live.host.username}", live.communityName).joinToString(" · "),
+                color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (details != null) {
+                Text(details, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable
@@ -190,7 +262,9 @@ fun GoLiveScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: GoL
     }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.go_live)) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.go_live), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(

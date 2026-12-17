@@ -3,6 +3,7 @@ package com.vyra.feature.missions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,14 +16,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -36,6 +44,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,7 +72,9 @@ fun MissionsScreen(
     val mine by viewModel.mine.collectAsStateWithLifecycle()
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.missions)) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.missions), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
+        },
     ) { padding ->
         val nothing = mine.isEmpty() && state.suggestions == null && state.more.isEmpty()
         when {
@@ -114,38 +125,35 @@ fun MissionsScreen(
 
 @Composable
 private fun Points(points: Int?) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.padding(16.dp).fillMaxWidth().brand().padding(16.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    points?.let { pluralStringResource(R.plurals.points, it, it) } ?: stringResource(R.string.points_unknown),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.points_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(48.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
+        ) { Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = Color.White) }
+        Column(Modifier.weight(1f)) {
+            Text(
+                points?.let { pluralStringResource(R.plurals.points, it, it) } ?: stringResource(R.string.points_unknown),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+            Text(stringResource(R.string.points_note), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
         }
     }
 }
 
 @Composable
-internal fun Heading(text: String) {
+internal fun Heading(text: String, inset: Boolean = true) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+        fontWeight = FontWeight.Bold,
+        // Inside an already padded column, no side padding of its own.
+        modifier = Modifier.padding(horizontal = if (inset) 16.dp else 0.dp).padding(top = 20.dp, bottom = 6.dp).semantics { heading() },
     )
 }
 
@@ -156,9 +164,9 @@ private fun MissionRow(mission: MissionSummary, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        CategoryDot(mission.category)
+        CategoryTile(mission.category)
         Column(Modifier.weight(1f)) {
-            Text(mission.title, style = MaterialTheme.typography.titleSmall)
+            Text(mission.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 mission.summary,
                 style = MaterialTheme.typography.bodyMedium,
@@ -168,6 +176,7 @@ private fun MissionRow(mission: MissionSummary, onClick: () -> Unit) {
             )
             Text(missionFacts(mission), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -175,9 +184,9 @@ private fun MissionRow(mission: MissionSummary, onClick: () -> Unit) {
 private fun EnrollmentRow(enrollment: Enrollment, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CategoryDot(enrollment.mission.category)
+            CategoryTile(enrollment.mission.category)
             Column(Modifier.weight(1f)) {
-                Text(enrollment.mission.title, style = MaterialTheme.typography.titleSmall)
+                Text(enrollment.mission.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     "${statusText(enrollment)} · " +
                         pluralStringResource(R.plurals.steps_done, enrollment.steps.size, enrollment.doneSteps, enrollment.steps.size),
@@ -186,8 +195,9 @@ private fun EnrollmentRow(enrollment: Enrollment, onClick: () -> Unit) {
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Progress(enrollment.percent)
+        Spacer(Modifier.height(10.dp))
+        // Lined up under the words, not under the tile.
+        Progress(enrollment.percent, Modifier.padding(start = 56.dp))
     }
 }
 
@@ -206,8 +216,9 @@ internal fun Progress(
     )
 }
 
+/** The category's colour and picture in a rounded square, as Instagram marks kinds of things. */
 @Composable
-internal fun CategoryDot(category: MissionCategory?) {
+internal fun CategoryTile(category: MissionCategory?) {
     val color = when (category) {
         MissionCategory.CREATE -> Color(0xFFE14BD0)
         MissionCategory.LEARN -> Color(0xFF2F8CFF)
@@ -216,7 +227,18 @@ internal fun CategoryDot(category: MissionCategory?) {
         MissionCategory.CAREER -> VyraColors.Violet
         null -> MaterialTheme.colorScheme.outline
     }
-    Surface(color = color, shape = CircleShape, modifier = Modifier.size(12.dp)) {}
+    val icon = when (category) {
+        MissionCategory.CREATE -> Icons.Outlined.Brush
+        MissionCategory.LEARN -> Icons.Outlined.School
+        MissionCategory.LANGUAGE -> Icons.Outlined.Translate
+        MissionCategory.COMMUNITY -> Icons.Outlined.Groups
+        MissionCategory.CAREER -> Icons.Outlined.WorkOutline
+        null -> Icons.Outlined.Flag
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.18f)),
+    ) { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp)) }
 }
 
 @Composable

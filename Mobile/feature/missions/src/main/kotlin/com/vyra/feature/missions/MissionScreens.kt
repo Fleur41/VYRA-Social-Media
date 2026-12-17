@@ -1,5 +1,7 @@
 package com.vyra.feature.missions
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,21 +14,23 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -50,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +66,7 @@ import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 
@@ -102,9 +108,9 @@ fun MissionScreen(
             mission != null -> Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(missionFacts(mission.summary), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(mission.summary.title, style = MaterialTheme.typography.headlineSmall)
+                    Text(mission.summary.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text(mission.summary.summary, style = MaterialTheme.typography.bodyLarge)
-                    Heading(stringResource(R.string.goal))
+                    Heading(stringResource(R.string.goal), inset = false)
                     Text(mission.goal, style = MaterialTheme.typography.bodyMedium)
                     if (mission.summary.rewardBadge.isNotBlank()) Reward(mission.summary.rewardBadge, mission.summary.rewardPoints)
                 }
@@ -182,16 +188,20 @@ fun EnrollmentScreen(
                         modifier = Modifier.padding(16.dp),
                     ) {
                         val paused = current.status == EnrollmentStatus.PAUSED
-                        OutlinedButton(
+                        // Grey pill buttons as on Instagram; stopping in red.
+                        FilledTonalButton(
                             onClick = { viewModel.change(if (paused) EnrollmentChange.RESUME else EnrollmentChange.PAUSE) },
                             enabled = !state.busy,
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(if (paused) R.string.resume else R.string.pause)) }
-                        OutlinedButton(
+                        ) { Text(stringResource(if (paused) R.string.resume else R.string.pause), fontWeight = FontWeight.SemiBold) }
+                        FilledTonalButton(
                             onClick = { stopping = true },
                             enabled = !state.busy,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.stop_mission)) }
+                        ) { Text(stringResource(R.string.stop_mission), fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -210,10 +220,13 @@ fun EnrollmentScreen(
             title = { Text(stringResource(R.string.stop_mission_title)) },
             text = { Text(stringResource(R.string.stop_mission_body)) },
             confirmButton = {
-                TextButton(onClick = {
-                    stopping = false
-                    viewModel.change(EnrollmentChange.CANCEL)
-                }) { Text(stringResource(R.string.stop_mission)) }
+                TextButton(
+                    onClick = {
+                        stopping = false
+                        viewModel.change(EnrollmentChange.CANCEL)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.stop_mission)) }
             },
             dismissButton = { TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.keep_going)) } },
         )
@@ -226,7 +239,8 @@ private fun Summary(enrollment: Enrollment, onMission: (String) -> Unit) {
         Text(statusText(enrollment), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(
             enrollment.mission.title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onMission(enrollment.mission.slug) },
         )
         Progress(enrollment.percent)
@@ -238,7 +252,7 @@ private fun Summary(enrollment: Enrollment, onMission: (String) -> Unit) {
         if (enrollment.status == EnrollmentStatus.COMPLETED) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(stringResource(R.string.completed_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.completed_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         pluralStringResource(R.plurals.completed_body, enrollment.mission.rewardPoints, enrollment.mission.rewardBadge, enrollment.mission.rewardPoints),
                         style = MaterialTheme.typography.bodyMedium,
@@ -271,15 +285,28 @@ private fun StepRow(number: Int, step: MissionStep, done: Boolean, count: Int, o
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Box(Modifier.semantics { contentDescription = if (done) doneText else todoText }) {
+        // The step's number in a ring, filled green with a tick once it's done.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(28.dp)
+                .then(
+                    if (done) {
+                        Modifier.background(VyraColors.Success, CircleShape)
+                    } else {
+                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    },
+                )
+                .semantics { contentDescription = if (done) doneText else todoText },
+        ) {
             if (done) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Color(0xFF14B88A))
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
             } else {
-                Icon(Icons.Outlined.Circle, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                Text("$number", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("$number. ${step.title}", style = MaterialTheme.typography.titleSmall)
+            Text(step.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             if (step.description.isNotBlank()) {
                 Text(step.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -302,7 +329,9 @@ private fun StepRow(number: Int, step: MissionStep, done: Boolean, count: Int, o
                 }
             }
             if (onDone != null) {
-                OutlinedButton(onClick = onDone) { Text(stringResource(R.string.mark_done)) }
+                FilledTonalButton(onClick = onDone, shape = RoundedCornerShape(10.dp)) {
+                    Text(stringResource(R.string.mark_done), fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

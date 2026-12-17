@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyra.core.data.CallPerson
 import com.vyra.core.data.CallerState
 import com.vyra.core.designsystem.Avatar
+import com.vyra.core.designsystem.RemoteImage
+import com.vyra.core.designsystem.VyraColors
 import kotlinx.coroutines.delay
 
 private val Backdrop = Color(0xFF0E0B16)
@@ -127,6 +131,10 @@ fun CallScreen(onBack: () -> Unit, viewModel: CallViewModel = hiltViewModel()) {
     Box(Modifier.fillMaxSize().background(Backdrop)) {
         val joined = state.others.filter { it.state == CallerState.JOINED }
         val showVideo = state.isVideo && phase != CallPhase.ENDED && phase != CallPhase.RINGING
+        // Instagram fills a call without video with the other person's photo, blurred.
+        if (!(showVideo && (joined.isNotEmpty() || state.cameraOn))) {
+            PhotoBackdrop(state.present.ifEmpty { state.others }.firstOrNull()?.user?.avatarUrl)
+        }
         if (showVideo && joined.isNotEmpty() && phase != CallPhase.CALLING) {
             Tiles(joined, state, viewModel, Modifier.fillMaxSize())
         } else if (showVideo && state.cameraOn) {
@@ -179,7 +187,8 @@ private fun Header(state: CallState, phase: CallPhase, compact: Boolean, modifie
         Text(
             names(people),
             color = Color.White,
-            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -273,7 +282,14 @@ private fun Tiles(people: List<CallPerson>, state: CallState, viewModel: CallVie
 
 @Composable
 private fun Controls(state: CallState, viewModel: CallViewModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    // One dark bar holds the buttons, as on Instagram, so they read over any picture.
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(40.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
         Round(
             if (state.microphoneOn) Icons.Filled.Mic else Icons.Filled.MicOff,
             stringResource(if (state.microphoneOn) R.string.call_mute else R.string.call_unmute),
@@ -349,6 +365,18 @@ private fun Refused(onClose: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.call_needs_microphone), color = Color.White, textAlign = TextAlign.Center)
         OutlinedButton(onClick = onClose) { Text(stringResource(R.string.call_close), color = Color.White) }
+    }
+}
+
+/** The other person's photo, large and blurred, darkened so the name and buttons stay readable. */
+@Composable
+private fun PhotoBackdrop(url: String?) {
+    Box(Modifier.fillMaxSize().background(VyraColors.Night)) {
+        // Blurring needs Android 12; older phones keep the plain dark background.
+        if (url != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            RemoteImage(url, contentDescription = null, modifier = Modifier.fillMaxSize().blur(48.dp))
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+        }
     }
 }
 
