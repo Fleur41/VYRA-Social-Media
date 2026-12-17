@@ -37,7 +37,11 @@ data class ProfileDto(
 )
 
 @JsonClass(generateAdapter = true)
-data class EdgeDto(val user: UserDto)
+data class EdgeDto(
+    val user: UserDto,
+    /** Whether you follow them: only in followers and following lists. */
+    @Json(name = "follow_status") val followStatus: String? = null,
+)
 
 @JsonClass(generateAdapter = true)
 data class FollowStatusDto(@Json(name = "follow_status") val followStatus: String)
@@ -81,6 +85,9 @@ interface PeopleApi {
 
     @POST("api/v1/reports/")
     suspend fun report(@Body body: NewReportDto): ReportDto
+
+    @DELETE("api/v1/me/followers/{username}/")
+    suspend fun removeFollower(@Path("username") username: String)
 
     @POST("api/v1/me/follow-requests/{username}/accept/")
     suspend fun acceptRequest(@Path("username") username: String)

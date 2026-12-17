@@ -135,6 +135,9 @@ data class Profile(
     val canViewContent: Boolean,
 )
 
+/** Someone in a list of people. [followStatus] is whether you follow them, when the list says: `null` when it doesn't. */
+data class Connection(val user: User, val followStatus: FollowStatus?)
+
 /** Part of a navigation route, which finds it by name, so its name must survive shrinking. */
 @Keep
 enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED }

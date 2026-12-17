@@ -65,6 +65,31 @@ def test_followers_and_following_lists(make_user, client_for):
     assert [f["user"]["username"] for f in following] == ["c"]
 
 
+def test_lists_say_whether_the_viewer_follows_each_person(make_user, client_for):
+    a, b, c, d = make_user("a"), make_user("b"), make_user("c"), make_user("d", is_private=True)
+    for fan in (b, c, d):
+        client_for(fan).post("/api/v1/users/a/follow/")
+    client_for(a).post("/api/v1/users/d/follow/")  # private: a request
+    viewer = client_for(b)
+    viewer.post("/api/v1/users/c/follow/")
+    followers = viewer.get("/api/v1/users/a/followers/").json()["results"]
+    assert {f["user"]["username"]: f["follow_status"] for f in followers} == {
+        "b": "none",
+        "c": "following",
+        "d": "none",
+    }
+    following = client_for(a).get("/api/v1/users/a/following/").json()["results"]
+    assert [(f["user"]["username"], f["follow_status"]) for f in following] == []
+    assert {
+        f["user"]["username"]: f["follow_status"]
+        for f in client_for(a).get("/api/v1/users/a/followers/").json()["results"]
+    } == {
+        "b": "none",
+        "c": "none",
+        "d": "pending",
+    }
+
+
 def test_remove_follower(make_user, client_for):
     a, b = make_user("a"), make_user("b")
     client_for(b).post("/api/v1/users/a/follow/")

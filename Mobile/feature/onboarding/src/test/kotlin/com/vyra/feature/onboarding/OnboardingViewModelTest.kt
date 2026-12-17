@@ -5,6 +5,7 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.FollowStatus
 import com.vyra.core.data.OnboardingRepository
+import com.vyra.core.data.Connection
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Profile
@@ -55,6 +56,8 @@ private class FakePeople : PeopleRepository {
     override suspend fun answerRequest(username: String, accept: Boolean) = Outcome.Success(Unit)
     override suspend fun block(username: String) = Outcome.Success(Unit)
     override suspend fun unblock(username: String) = Outcome.Success(Unit)
+    override fun connections(list: PeopleList, username: String): Flow<PagingData<Connection>> = flowOf(PagingData.empty())
+    override suspend fun removeFollower(username: String) = Outcome.Success(Unit)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

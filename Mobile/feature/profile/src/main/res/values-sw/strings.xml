@@ -17,8 +17,8 @@
     <string name="not_found_title">Akaunti haikupatikana</string>
     <string name="not_found_body">Angalia jina la mtumiaji, au ujaribu tena baadaye.</string>
     <string name="follow_requests">Maombi ya kufuata</string>
-    <string name="accept">Kubali</string>
-    <string name="decline">Kataa</string>
+    <string name="accept">Thibitisha</string>
+    <string name="decline">Futa</string>
     <string name="nobody">Bado hakuna mtu hapa.</string>
     <string name="edit_profile">Hariri wasifu</string>
     <string name="name">Jina</string>
@@ -56,4 +56,15 @@
     <string name="new_picture">Picha mpya ya wasifu</string>
     <string name="remove_picture">Ondoa picha ya sasa</string>
     <string name="account_privacy">Faragha ya akaunti</string>
+    <string name="remove">Ondoa</string>
+    <string name="remove_follower_question">Ondoa mfuasi?</string>
+    <string name="remove_follower_body">Hatutamwambia @%1$s kwamba ameondolewa kwenye wafuasi wako.</string>
+    <plurals name="followers_tab">
+        <item quantity="one">Mfuasi %d</item>
+        <item quantity="other">Wafuasi %d</item>
+    </plurals>
+    <plurals name="following_tab">
+        <item quantity="one">Unaofuata %d</item>
+        <item quantity="other">Unaofuata %d</item>
+    </plurals>
 </resources>

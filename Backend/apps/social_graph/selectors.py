@@ -40,6 +40,17 @@ def follow_status(follower, following):
     return "none"
 
 
+def follow_statuses(follower, user_ids):
+    """follow_status for many people at once: {user id: 'none' | 'pending' | 'following'}."""
+    statuses = {user_id: "none" for user_id in user_ids}
+    if not follower or not follower.is_authenticated or not statuses:
+        return statuses
+    edges = Follow.objects.filter(follower=follower, following_id__in=statuses).values_list("following_id", "status")
+    for user_id, status in edges:
+        statuses[user_id] = "following" if status == Follow.Status.ACCEPTED else "pending"
+    return statuses
+
+
 def is_close_friend(owner, viewer):
     return CloseFriend.objects.filter(owner=owner, friend=viewer).exists()
 

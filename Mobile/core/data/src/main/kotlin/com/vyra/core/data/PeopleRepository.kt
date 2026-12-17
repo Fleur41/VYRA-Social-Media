@@ -27,6 +27,12 @@ interface PeopleRepository {
     /** [username] is ignored for [PeopleList.REQUESTS] and [PeopleList.BLOCKED], which are always your own. */
     fun people(list: PeopleList, username: String): Flow<PagingData<User>>
 
+    /** [people], with whether you follow each of them where the list says so: followers and following. */
+    fun connections(list: PeopleList, username: String): Flow<PagingData<Connection>>
+
+    /** Takes someone out of your followers. They aren't told. */
+    suspend fun removeFollower(username: String): Outcome<Unit>
+
     /** Following a private account only asks, so the answer may be [FollowStatus.PENDING]. */
     suspend fun setFollowing(username: String, follow: Boolean): Outcome<FollowStatus>
     suspend fun answerRequest(username: String, accept: Boolean): Outcome<Unit>
@@ -51,14 +57,23 @@ internal class DefaultPeopleRepository @Inject constructor(
         ApiPagingSource(caller, first = { api.search(query) }, next = api::searchPage, map = UserDto::toUser)
     }.flow
 
-    override fun people(list: PeopleList, username: String): Flow<PagingData<User>> {
-        val path = when (list) {
-            PeopleList.FOLLOWERS -> Paths.followers(username)
-            PeopleList.FOLLOWING -> Paths.following(username)
-            PeopleList.REQUESTS -> Paths.FOLLOW_REQUESTS
-            PeopleList.BLOCKED -> Paths.BLOCKED
+    override fun people(list: PeopleList, username: String): Flow<PagingData<User>> =
+        apiPager(caller, list.path(username), api::edges) { it.user.toUser() }
+
+    override fun connections(list: PeopleList, username: String): Flow<PagingData<Connection>> =
+        apiPager(caller, list.path(username), api::edges) { edge ->
+            Connection(edge.user.toUser(), edge.followStatus?.let(FollowStatus::of))
         }
-        return apiPager(caller, path, api::edges) { it.user.toUser() }
+
+    override suspend fun removeFollower(username: String) = caller.call { api.removeFollower(username) }.map {
+        _followChanges.update { count -> count + 1 }
+    }
+
+    private fun PeopleList.path(username: String) = when (this) {
+        PeopleList.FOLLOWERS -> Paths.followers(username)
+        PeopleList.FOLLOWING -> Paths.following(username)
+        PeopleList.REQUESTS -> Paths.FOLLOW_REQUESTS
+        PeopleList.BLOCKED -> Paths.BLOCKED
     }
 
     override suspend fun setFollowing(username: String, follow: Boolean) =

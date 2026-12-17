@@ -17,8 +17,8 @@
     <string name="not_found_title">Account not found</string>
     <string name="not_found_body">Check the username, or try again later.</string>
     <string name="follow_requests">Follow requests</string>
-    <string name="accept">Accept</string>
-    <string name="decline">Decline</string>
+    <string name="accept">Confirm</string>
+    <string name="decline">Delete</string>
     <string name="nobody">Nobody here yet.</string>
     <string name="edit_profile">Edit profile</string>
     <string name="name">Name</string>
@@ -56,4 +56,15 @@
     <string name="new_picture">New profile picture</string>
     <string name="remove_picture">Remove current picture</string>
     <string name="account_privacy">Account privacy</string>
+    <string name="remove">Remove</string>
+    <string name="remove_follower_question">Remove follower?</string>
+    <string name="remove_follower_body">We won\'t tell @%1$s they were removed from your followers.</string>
+    <plurals name="followers_tab">
+        <item quantity="one">%d follower</item>
+        <item quantity="other">%d followers</item>
+    </plurals>
+    <plurals name="following_tab">
+        <item quantity="one">%d following</item>
+        <item quantity="other">%d following</item>
+    </plurals>
 </resources>
