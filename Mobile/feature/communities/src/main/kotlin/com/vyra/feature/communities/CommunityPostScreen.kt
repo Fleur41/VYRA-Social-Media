@@ -1,32 +1,42 @@
 package com.vyra.feature.communities
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +47,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -46,6 +59,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.CommunityComment
 import com.vyra.core.data.CommunityPost
+import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.text
@@ -53,6 +67,7 @@ import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.PersonRow
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
+import com.vyra.core.ui.timeAgo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +99,7 @@ fun CommunityPostScreen(
                 title = {
                     Text(
                         post?.communityName.orEmpty(),
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -155,10 +171,39 @@ private fun CommentItem(
     var open by remember { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Author(comment.author, comment.createdAt, edited = false, onUser, Modifier.weight(1f))
-            IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
+    // Instagram's comment: photo, then the username and time on one line with the words under them.
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
+    ) {
+        Avatar(comment.author.avatarUrl, comment.author.name, 34.dp, Modifier.clickable { onUser(comment.author.username) })
+        Column(Modifier.weight(1f).padding(top = 2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    comment.author.username,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).clickable { onUser(comment.author.username) },
+                )
+                Text(
+                    timeAgo(comment.createdAt),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            Text(comment.body, style = MaterialTheme.typography.bodyMedium)
+        }
+        Box {
+            IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    stringResource(R.string.more_options),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 if (isOwn) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { open = false; deleting = true })
@@ -170,7 +215,6 @@ private fun CommentItem(
                 }
             }
         }
-        Text(comment.body, modifier = Modifier.padding(start = 46.dp, end = 12.dp))
     }
     if (deleting) {
         AlertDialog(
@@ -197,23 +241,32 @@ private fun CommentItem(
 @Composable
 private fun CommentBar(state: CommunityPostState, viewModel: CommunityPostViewModel, onJoin: () -> Unit) {
     val community = state.community ?: return
-    Surface(tonalElevation = 3.dp) {
+    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         ) {
             if (community.isMember) {
-                OutlinedTextField(
+                // The rounded box with a bold word beside it, as under Instagram's posts.
+                TextField(
                     value = state.comment,
                     onValueChange = viewModel::onComment,
                     placeholder = { Text(stringResource(R.string.write_comment)) },
                     maxLines = 4,
                     enabled = !state.sending,
+                    shape = RoundedCornerShape(22.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                    ),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = viewModel::send, enabled = state.canSend) {
-                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+                TextButton(onClick = viewModel::send, enabled = state.canSend) {
+                    Text(stringResource(R.string.send), fontWeight = FontWeight.Bold)
                 }
             } else {
                 Text(
@@ -221,7 +274,7 @@ private fun CommentBar(state: CommunityPostState, viewModel: CommunityPostViewMo
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.open_community)) }
+                FilledTonalButton(onClick = onJoin) { Text(stringResource(R.string.open_community), fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -242,7 +295,7 @@ fun JoinRequestsScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: 
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.join_requests)) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.join_requests), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             pagingStatus(requests) {
@@ -259,9 +312,9 @@ fun JoinRequestsScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: 
                         when (state.decided[username]) {
                             true -> Text(stringResource(R.string.approved), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             false -> Text(stringResource(R.string.declined), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            null -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(onClick = { viewModel.decide(username, approve = false) }) { Text(stringResource(R.string.decline)) }
-                                OutlinedButton(onClick = { viewModel.decide(username, approve = true) }) { Text(stringResource(R.string.approve)) }
+                            null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SmallButton(stringResource(R.string.approve), primary = true) { viewModel.decide(username, approve = true) }
+                                SmallButton(stringResource(R.string.decline), primary = false) { viewModel.decide(username, approve = false) }
                             }
                         }
                     }
@@ -269,5 +322,27 @@ fun JoinRequestsScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: 
             }
             pagingFooter(requests)
         }
+    }
+}
+
+/** Instagram's small request buttons: the brand colour to accept, grey to turn down. */
+@Composable
+private fun SmallButton(text: String, primary: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    val padding = PaddingValues(horizontal = 16.dp)
+    val modifier = Modifier.height(32.dp)
+    val label: @Composable () -> Unit = {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+    if (primary) {
+        Button(onClick, modifier, shape = shape, contentPadding = padding) { label() }
+    } else {
+        FilledTonalButton(
+            onClick,
+            modifier,
+            shape = shape,
+            contentPadding = padding,
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) { label() }
     }
 }

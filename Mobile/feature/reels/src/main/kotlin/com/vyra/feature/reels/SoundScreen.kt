@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -33,11 +37,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -58,12 +66,14 @@ import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.Sound
 import com.vyra.core.data.SoundRepository
+import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
-import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.ScreenMessage
-import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.VyraColors
+import com.vyra.core.designsystem.VyraIcons
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
+import com.vyra.core.ui.PostTile
 import com.vyra.core.ui.appError
 import com.vyra.core.ui.compactNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -180,8 +190,16 @@ fun SoundScreen(
         }
     }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.sound)) }, navigationIcon = { BackButton(onBack) }) },
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.sound), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
+        },
         snackbarHost = { SnackbarHost(snackbar) },
+        // Instagram's "Use audio": a pill floating over the reels.
+        floatingActionButton = {
+            val sound = state.sound
+            if (sound != null && sound.allowReuse) UseSoundButton { onUseSound(sound.id) }
+        },
+        floatingActionButtonPosition = FabPosition.Center,
     ) { padding ->
         val sound = state.sound
         val error = state.error
@@ -191,13 +209,15 @@ fun SoundScreen(
                 ScreenMessage(stringResource(R.string.sound_unavailable), error.text(), modifier, viewModel::load)
             sound == null -> LoadingRow(modifier)
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 110.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+                // Room under the last row for the floating button.
+                contentPadding = PaddingValues(bottom = 88.dp),
                 modifier = modifier,
             ) {
                 item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    Header(sound, state.isMine, viewModel, onUser, onUseSound)
+                    Header(sound, state.isMine, viewModel, onUser)
                 }
                 val refresh = reels.loadState.refresh
                 refresh.appError?.let { problem ->
@@ -209,7 +229,9 @@ fun SoundScreen(
                     item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { LoadingRow() }
                 }
                 items(reels.itemCount, key = reels.itemKey { it.id }) { index ->
-                    reels[index]?.let { reel -> ReelTile(reel) { onPost(reel.id) } }
+                    reels[index]?.let { reel ->
+                        PostTile(reel, onClick = { onPost(reel.id) }, modifier = Modifier.aspectRatio(9f / 16f), showViews = true, markReels = false)
+                    }
                 }
             }
         }
@@ -222,45 +244,75 @@ private fun Header(
     isMine: Boolean,
     viewModel: SoundViewModel,
     onUser: (String) -> Unit,
-    onUseSound: (String) -> Unit,
 ) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(
                 Modifier
-                    .size(72.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)),
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(VyraColors.Action),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.MusicNote, contentDescription = null, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
             }
-            Column(Modifier.weight(1f)) {
-                Text(sound.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "@${sound.creator.username}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    sound.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .clickable(role = Role.Button) { onUser(sound.creator.username) }
-                        .heightIn(min = 32.dp)
-                        .padding(vertical = 4.dp),
-                )
+                        .heightIn(min = 32.dp),
+                ) {
+                    Avatar(sound.creator.avatarUrl, sound.creator.name, 20.dp)
+                    Text(sound.creator.username, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                }
                 Text(
                     pluralStringResource(R.plurals.sound_reel_count, sound.useCount, compactNumber(sound.useCount)),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        if (sound.allowReuse) {
-            VyraButton(text = stringResource(R.string.use_sound), onClick = { onUseSound(sound.id) }, modifier = Modifier.fillMaxWidth())
-        } else if (!isMine) {
+        if (!sound.allowReuse && !isMine) {
             Text(stringResource(R.string.sound_not_shared), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (isMine) {
-            SwitchLine(stringResource(R.string.sound_allow_reuse), sound.allowReuse, viewModel::setAllowReuse)
-            SwitchLine(stringResource(R.string.sound_allow_download), sound.allowDownload, viewModel::setAllowDownload)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                SwitchLine(stringResource(R.string.sound_allow_reuse), sound.allowReuse, viewModel::setAllowReuse)
+                HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SwitchLine(stringResource(R.string.sound_allow_download), sound.allowDownload, viewModel::setAllowDownload)
+            }
         }
+    }
+}
+
+@Composable
+private fun UseSoundButton(onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .shadow(6.dp, CircleShape)
+            .clip(CircleShape)
+            .background(VyraColors.Action)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 24.dp),
+    ) {
+        Icon(VyraIcons.Reels, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.use_sound), color = Color.White, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -270,24 +322,11 @@ private fun SwitchLine(label: String, checked: Boolean, onChange: (Boolean) -> U
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Switch) { onChange(!checked) },
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Switch) { onChange(!checked) }
+            .padding(horizontal = 16.dp),
     ) {
         Text(label, Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun ReelTile(reel: Post, onClick: () -> Unit) {
-    val media = reel.media.firstOrNull()
-    val label = stringResource(R.string.reel_by, reel.author.username)
-    Box(
-        Modifier
-            .aspectRatio(9f / 16f)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClickLabel = null, onClick = onClick),
-    ) {
-        RemoteImage(media?.imageUrl, media?.altText?.ifBlank { null } ?: label, Modifier.fillMaxSize())
     }
 }

@@ -1,31 +1,42 @@
 package com.vyra.feature.chat
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -34,13 +45,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,9 +62,11 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.User
+import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTextField
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.PersonRow
@@ -69,7 +84,7 @@ fun NewChatScreen(onBack: () -> Unit, onChat: (String) -> Unit, viewModel: NewCh
     LaunchedEffect(state.chatId) { state.chatId?.let(onChat) }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.new_chat)) }, navigationIcon = { BackButton(onBack) })
+            TopAppBar(title = { Text(stringResource(R.string.new_chat), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
         },
         bottomBar = { if (state.chosen.isNotEmpty()) CreateBar(state, viewModel) },
     ) { padding ->
@@ -92,29 +107,70 @@ fun NewChatScreen(onBack: () -> Unit, onChat: (String) -> Unit, viewModel: NewCh
                         role = Role.Checkbox
                         toggleableState = ToggleableState(chosen)
                     },
-                ) { Checkbox(checked = chosen, onCheckedChange = null, Modifier.clearAndSetSemantics { }) }
+                ) { RoundCheck(chosen) }
             }
         }
     }
 }
 
+/** Instagram's round tick: an empty ring, filled with the brand colours once chosen. */
+@Composable
+private fun RoundCheck(chosen: Boolean) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .then(
+                if (chosen) {
+                    Modifier.background(VyraColors.Action)
+                } else {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                },
+            ),
+    ) {
+        if (chosen) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+    }
+}
+
 @Composable
 private fun CreateBar(state: NewChatState, viewModel: NewChatViewModel) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.navigationBarsPadding().imePadding().padding(16.dp),
         ) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The people chosen so far, each with a small cross to take them off.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(state.chosen, key = { it.id }) { user ->
-                    InputChip(
-                        selected = true,
-                        onClick = { viewModel.toggle(user) },
-                        label = { Text(user.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        trailingIcon = {
-                            Icon(Icons.Filled.Close, stringResource(R.string.remove_person, user.name), Modifier.size(18.dp))
-                        },
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.remove_person, user.name)) {
+                                viewModel.toggle(user)
+                            },
+                    ) {
+                        Box {
+                            Avatar(user.avatarUrl, user.name, 52.dp)
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(20.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                            ) { Icon(Icons.Filled.Close, null, Modifier.size(12.dp)) }
+                        }
+                        Text(
+                            user.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
             if (state.isGroup) VyraTextField(state.title, viewModel::onTitle, stringResource(R.string.group_name))
@@ -149,7 +205,7 @@ fun SendPostScreen(onBack: () -> Unit, viewModel: SendPostViewModel = hiltViewMo
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.send_to)) }, navigationIcon = { BackButton(onBack) })
+            TopAppBar(title = { Text(stringResource(R.string.send_to), fontWeight = FontWeight.Bold) }, navigationIcon = { BackButton(onBack) })
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding()) {
@@ -164,6 +220,7 @@ fun SendPostScreen(onBack: () -> Unit, viewModel: SendPostViewModel = hiltViewMo
                     Text(
                         chat.name(),
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -181,14 +238,38 @@ fun SendPostScreen(onBack: () -> Unit, viewModel: SendPostViewModel = hiltViewMo
     }
 }
 
+/** Instagram's small Send, which turns grey once sent. */
 @Composable
 private fun SendButton(delivery: Delivery?, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = delivery == null) {
+    val shape = RoundedCornerShape(8.dp)
+    val padding = PaddingValues(horizontal = 16.dp)
+    val modifier = Modifier.height(32.dp).widthIn(min = 72.dp)
+    val content: @Composable () -> Unit = {
         if (delivery == Delivery.SENDING) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         } else {
-            Text(stringResource(if (delivery == Delivery.SENT) R.string.sent_to else R.string.send))
+            Text(
+                stringResource(if (delivery == Delivery.SENT) R.string.sent_to else R.string.send),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
+    }
+    if (delivery == null) {
+        Button(onClick, modifier, shape = shape, contentPadding = padding) { content() }
+    } else {
+        FilledTonalButton(
+            onClick = {},
+            modifier = modifier,
+            enabled = false,
+            shape = shape,
+            contentPadding = padding,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) { content() }
     }
 }
 
