@@ -348,7 +348,8 @@ private fun Ended(live: Live?, isHost: Boolean, onBack: () -> Unit, modifier: Mo
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.padding(32.dp)) {
         Text(stringResource(R.string.live_ended), color = Color.White, style = MaterialTheme.typography.titleLarge)
         why?.let { Text(stringResource(it), color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center) }
-        if (isHost && live != null && live.endReason == LiveEndReason.HOST) {
+        // "At most 0 people" says nothing worth saying.
+        if (isHost && live != null && live.endReason == LiveEndReason.HOST && live.peakViewers > 0) {
             Text(pluralStringResource(R.plurals.peak_viewers, live.peakViewers, live.peakViewers), color = Color.White.copy(alpha = 0.8f))
         }
         OutlinedButton(onClick = onBack) { Text(stringResource(R.string.leave_ended_live), color = Color.White) }

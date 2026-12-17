@@ -1,6 +1,7 @@
 package com.vyra.core.data
 
 import com.squareup.moshi.Moshi
+import com.vyra.core.common.AppConfig
 import com.vyra.core.common.Outcome
 import com.vyra.core.database.AccountDao
 import com.vyra.core.database.AccountEntity
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,7 +82,16 @@ class CallRepositoryTest {
     private val socket = FakeCallSocket()
 
     private fun repository(scope: CoroutineScope) =
-        DefaultCallRepository(api, ApiCaller(Moshi.Builder().build()), socket, MeDao, scope)
+        DefaultCallRepository(api, ApiCaller(Moshi.Builder().build()), socket, MeDao, scope, AppConfig("http://localhost:8000/", "1", "", false))
+
+    @Test fun `photos without the server's name are completed`() = runTest {
+        // The server sends "/media/..." when it has no request to take its address from.
+        val relative = callDto().copy(participants = listOf(CallParticipantDto(dan.copy(avatarUrl = "/media/a/dan.jpg"), "joined")))
+        val full = callDto().copy(participants = listOf(CallParticipantDto(dan.copy(avatarUrl = "https://cdn.test/dan.jpg"), "joined")))
+        val base = "http://localhost:8000/".toHttpUrl()
+        assertEquals("http://localhost:8000/media/a/dan.jpg", relative.toCall(base).people.single().user.avatarUrl)
+        assertEquals("https://cdn.test/dan.jpg", full.toCall(base).people.single().user.avatarUrl)
+    }
 
     @Test fun `a call maps with who is in it`() = runTest {
         val repository = repository(this)

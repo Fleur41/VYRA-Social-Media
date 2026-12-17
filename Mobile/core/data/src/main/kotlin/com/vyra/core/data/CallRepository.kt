@@ -1,5 +1,7 @@
 package com.vyra.core.data
 
+import androidx.paging.PagingData
+import com.vyra.core.common.AppConfig
 import com.vyra.core.common.AppScope
 import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
@@ -10,7 +12,7 @@ import com.vyra.core.network.CallDto
 import com.vyra.core.network.CallEvent
 import com.vyra.core.network.ChatSocket
 import com.vyra.core.network.NewCallDto
-import androidx.paging.PagingData
+import com.vyra.core.network.UserDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -121,19 +125,22 @@ internal class DefaultCallRepository @Inject constructor(
     private val socket: ChatSocket,
     private val accounts: AccountDao,
     @AppScope private val scope: CoroutineScope,
+    config: AppConfig,
 ) : CallRepository {
+    private val base = config.baseUrl.toHttpUrl()
+
     private val _ongoing = MutableStateFlow<String?>(null)
     override val ongoing = _ongoing.asStateFlow()
 
     override val incoming = socket.callEvents.filterIsInstance<CallEvent.Incoming>()
-        .map { it.call.toCall() }
+        .map { it.call.toCall(base) }
         .filter { call ->
             val busy = _ongoing.value.let { it != null && it != call.id }
             if (busy) scope.launch { decline(call.id) }
             !busy
         }
 
-    override val updates = socket.callEvents.filterIsInstance<CallEvent.Updated>().map { it.call.toCall() }
+    override val updates = socket.callEvents.filterIsInstance<CallEvent.Updated>().map { it.call.toCall(base) }
 
     override val signals = socket.callEvents.filterIsInstance<CallEvent.Signal>().mapNotNull { event ->
         SignalKind.entries.find { it.wire == event.signal }?.let { CallSignal(event.callId, event.from, it, event.payload) }
@@ -143,18 +150,18 @@ internal class DefaultCallRepository @Inject constructor(
         _ongoing.value = callId
     }
 
-    override fun history() = apiPager(caller, HISTORY, api::history) { it.toCall() }
+    override fun history() = apiPager(caller, HISTORY, api::history) { it.toCall(base) }
 
     override suspend fun start(chatId: String, video: Boolean) =
-        caller.call { api.start(chatId, NewCallDto(if (video) "video" else "audio")) }.map { it.toCall() }
+        caller.call { api.start(chatId, NewCallDto(if (video) "video" else "audio")) }.map { it.toCall(base) }
 
-    override suspend fun call(id: String) = caller.call { api.call(id) }.map { it.toCall() }
+    override suspend fun call(id: String) = caller.call { api.call(id) }.map { it.toCall(base) }
 
-    override suspend fun accept(id: String) = caller.call { api.accept(id) }.map { it.toCall() }
+    override suspend fun accept(id: String) = caller.call { api.accept(id) }.map { it.toCall(base) }
 
-    override suspend fun decline(id: String) = caller.call { api.decline(id) }.map { it.toCall() }
+    override suspend fun decline(id: String) = caller.call { api.decline(id) }.map { it.toCall(base) }
 
-    override suspend fun leave(id: String) = caller.call { api.leave(id) }.map { it.toCall() }
+    override suspend fun leave(id: String) = caller.call { api.leave(id) }.map { it.toCall(base) }
 
     override fun leaveSoon(id: String) {
         scope.launch { leave(id) }
@@ -170,18 +177,27 @@ internal class DefaultCallRepository @Inject constructor(
     override suspend fun me() = accounts.observe().first()?.id
 }
 
-internal fun CallDto.toCall() = Call(
+/**
+ * [base] completes photo addresses that come without our server's name, as calls and their live
+ * events send them.
+ */
+internal fun CallDto.toCall(base: HttpUrl? = null): Call {
+    fun UserDto.mapped() = toUser().let { user ->
+        user.copy(avatarUrl = user.avatarUrl?.let { url -> base?.resolve(url)?.toString() ?: url })
+    }
+    return Call(
     id = id,
     chatId = conversationId,
     isVideo = kind == "video",
     // Unknown words from a newer server count as over, so nothing rings forever.
     status = CallStatus.entries.find { it.name.equals(status, ignoreCase = true) } ?: CallStatus.ENDED,
-    caller = initiator?.toUser(),
+    caller = initiator?.mapped(),
     people = participants.map { p ->
-        CallPerson(p.user.toUser(), CallerState.entries.find { it.name.equals(p.state, ignoreCase = true) } ?: CallerState.LEFT)
+        CallPerson(p.user.mapped(), CallerState.entries.find { it.name.equals(p.state, ignoreCase = true) } ?: CallerState.LEFT)
     },
     createdAt = runCatching { Instant.parse(createdAt) }.getOrDefault(Instant.EPOCH),
     durationSeconds = durationSeconds,
-)
+    )
+}
 
 private const val HISTORY = "api/v1/calls/"
