@@ -40,4 +40,7 @@
     <string name="confirm_email">Confirm email</string>
     <string name="confirm_email_done">Your email is confirmed.</string>
     <string name="done">Done</string>
+    <string name="create_new_account">Create new account</string>
+    <string name="have_account">Already have an account?</string>
+    <string name="sign_up_body">Share photos, reels and stories with your people.</string>
 </resources>

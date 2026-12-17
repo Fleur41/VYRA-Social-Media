@@ -35,10 +35,14 @@ fun AuthNavHost(google: GoogleSignIn) {
             SignInScreen(
                 onBack = { nav.popBackStack() },
                 onForgotPassword = { nav.navigate(Reset) },
+                // Swapping one form for the other, so Back still goes to the welcome screen.
+                onCreateAccount = { nav.navigate(SignUp) { popUpTo(Welcome) } },
                 onNext = onNext,
             )
         }
-        composable<SignUp> { SignUpScreen(onBack = { nav.popBackStack() }) }
+        composable<SignUp> {
+            SignUpScreen(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(SignIn) { popUpTo(Welcome) } })
+        }
         composable<TwoFactor> { TwoFactorScreen(onBack = { nav.popBackStack() }) }
         composable<Reset> { ResetScreen(onBack = { nav.popBackStack() }) }
     }

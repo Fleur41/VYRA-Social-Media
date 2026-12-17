@@ -40,4 +40,7 @@
     <string name="confirm_email">Thibitisha barua pepe</string>
     <string name="confirm_email_done">Barua pepe yako imethibitishwa.</string>
     <string name="done">Nimemaliza</string>
+    <string name="create_new_account">Fungua akaunti mpya</string>
+    <string name="have_account">Tayari una akaunti?</string>
+    <string name="sign_up_body">Shiriki picha, reels na hadithi na watu wako.</string>
 </resources>

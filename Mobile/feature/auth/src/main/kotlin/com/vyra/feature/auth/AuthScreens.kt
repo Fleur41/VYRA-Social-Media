@@ -4,6 +4,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -168,9 +180,20 @@ private fun BrandOutlinedButton(
     }
 }
 
+/**
+ * A form for people who aren't signed in: a bold title, what it's for, the fields, and [footer] kept at the bottom,
+ * as on Instagram's sign-in screens. With [logo] the title is centred under the VYRA logo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FormScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FormScreen(
+    title: String,
+    onBack: () -> Unit,
+    subtitle: String? = null,
+    logo: Boolean = false,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val autofill = LocalAutofillManager.current
     // Leaving unfinished: without this, password managers offer to save what was typed.
     val leave = {
@@ -181,22 +204,62 @@ internal fun FormScreen(title: String, onBack: () -> Unit, content: @Composable 
     Scaffold(topBar = { TopAppBar(title = {}, navigationIcon = { BackButton(leave) }) }) { padding ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                content()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = if (logo) Alignment.CenterHorizontally else Alignment.Start,
+                    modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                ) {
+                    if (logo) VyraLogo(width = 88.dp, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = if (logo) TextAlign.Center else TextAlign.Start,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = if (logo) TextAlign.Center else TextAlign.Start,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    // The fields stay full width even under a centred title.
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth(), content = content)
+                }
+            }
+            if (footer != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(max = 468.dp).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+                    content = footer,
+                )
             }
         }
     }
+}
+
+/** Instagram's outlined "Create new account" at the bottom of signing in. */
+@Composable
+private fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) { Text(text, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
 }
 
 private fun emailKeyboard(action: ImeAction) = KeyboardOptions(
@@ -210,6 +273,7 @@ private fun emailKeyboard(action: ImeAction) = KeyboardOptions(
 internal fun SignInScreen(
     onBack: () -> Unit,
     onForgotPassword: () -> Unit,
+    onCreateAccount: () -> Unit,
     onNext: (NextStep) -> Unit,
     viewModel: SignInViewModel = hiltViewModel(),
 ) {
@@ -220,7 +284,12 @@ internal fun SignInScreen(
             onNext(it)
         }
     }
-    FormScreen(stringResource(R.string.welcome_back), onBack) {
+    FormScreen(
+        stringResource(R.string.welcome_back),
+        onBack,
+        logo = true,
+        footer = { SecondaryButton(stringResource(R.string.create_new_account), onCreateAccount) },
+    ) {
         VyraTextField(
             value = state.login,
             onValueChange = viewModel::onLogin,
@@ -243,9 +312,10 @@ internal fun SignInScreen(
             onClick = viewModel::submit,
             enabled = state.canSubmit || state.loading,
             loading = state.loading,
+            modifier = Modifier.fillMaxWidth(),
         )
         TextButton(onClick = onForgotPassword, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.forgot_password))
+            Text(stringResource(R.string.forgot_password), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -254,8 +324,7 @@ internal fun SignInScreen(
 internal fun TwoFactorScreen(onBack: () -> Unit, viewModel: TwoFactorViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { if (!viewModel.hasChallenge) onBack() }
-    FormScreen(stringResource(R.string.two_factor_title), onBack) {
-        Text(stringResource(R.string.two_factor_body))
+    FormScreen(stringResource(R.string.two_factor_title), onBack, subtitle = stringResource(R.string.two_factor_body)) {
         VyraTextField(
             value = state.code,
             onValueChange = viewModel::onCode,
@@ -274,20 +343,31 @@ internal fun TwoFactorScreen(onBack: () -> Unit, viewModel: TwoFactorViewModel =
             onClick = viewModel::submit,
             enabled = state.canSubmit || state.loading,
             loading = state.loading,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
 @Composable
-internal fun SignUpScreen(onBack: () -> Unit, viewModel: SignUpViewModel = hiltViewModel()) {
+internal fun SignUpScreen(onBack: () -> Unit, onSignIn: () -> Unit, viewModel: SignUpViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = state.fieldErrors
     val googleEmail = state.googleEmail
     FormScreen(
         stringResource(if (googleEmail != null) R.string.finish_sign_up else R.string.join_vyra),
         onBack,
+        subtitle = if (googleEmail != null) stringResource(R.string.signing_up_as, googleEmail) else stringResource(R.string.sign_up_body),
+        // Someone finishing a Google sign-up already has a way in.
+        footer = if (googleEmail != null) null else {
+            {
+                TextButton(onClick = onSignIn) {
+                    Text(stringResource(R.string.have_account), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.sign_in), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        },
     ) {
-        if (googleEmail != null) Text(stringResource(R.string.signing_up_as, googleEmail))
         VyraTextField(
             value = state.name,
             onValueChange = viewModel::onName,
@@ -347,10 +427,12 @@ internal fun SignUpScreen(onBack: () -> Unit, viewModel: SignUpViewModel = hiltV
             onClick = viewModel::submit,
             enabled = state.canSubmit || state.loading,
             loading = state.loading,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TermsRow(state: SignUpState, onChange: (Boolean) -> Unit) {
     val uris = LocalUriHandler.current
@@ -364,9 +446,11 @@ private fun TermsRow(state: SignUpState, onChange: (Boolean) -> Unit) {
         Checkbox(checked = state.acceptTerms, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
         Text(stringResource(R.string.accept_terms), style = MaterialTheme.typography.bodyMedium)
     }
-    Column {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         state.documents.forEach { document ->
-            TextButton(onClick = { runCatching { uris.openUri(document.url) } }) { Text(document.title) }
+            TextButton(onClick = { runCatching { uris.openUri(document.url) } }) {
+                Text(document.title, style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -427,8 +511,7 @@ private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOff
 @Composable
 internal fun ResetScreen(onBack: () -> Unit, viewModel: ResetViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    FormScreen(stringResource(R.string.reset_title), onBack) {
-        Text(stringResource(R.string.reset_body))
+    FormScreen(stringResource(R.string.reset_title), onBack, subtitle = stringResource(R.string.reset_body)) {
         VyraTextField(
             value = state.email,
             onValueChange = viewModel::onEmail,
@@ -439,12 +522,27 @@ internal fun ResetScreen(onBack: () -> Unit, viewModel: ResetViewModel = hiltVie
             keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
         )
         state.error?.let { if ((it as? AppError.Api)?.fields.isNullOrEmpty()) ErrorMessage(it.text()) }
-        state.sentTo?.let { Text(stringResource(R.string.reset_sent, it)) }
+        state.sentTo?.let { email ->
+            // Plainly done, as Instagram shows a sent link, rather than one more line under the field.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+                    .padding(16.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Icon(Icons.Outlined.MarkEmailRead, null, tint = VyraColors.Success)
+                Text(stringResource(R.string.reset_sent, email))
+            }
+        }
         VyraButton(
             text = stringResource(R.string.send_link),
             onClick = viewModel::submit,
             enabled = state.canSubmit || state.loading,
             loading = state.loading,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
