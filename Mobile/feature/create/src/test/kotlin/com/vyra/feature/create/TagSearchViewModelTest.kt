@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.PendingTag
+import com.vyra.core.data.PostTag
 import com.vyra.core.data.TagRepository
 import com.vyra.core.data.User
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ class TagSearchViewModelTest {
     private var answer: Outcome<List<User>> = Outcome.Success(listOf(User("1", "amina", "Amina", null, false)))
     private val tags = object : TagRepository {
         override fun pending() = flowOf(PagingData.empty<PendingTag>())
+        override suspend fun tagsOf(postId: String) = Outcome.Success(emptyList<PostTag>())
         override suspend fun suggest(query: String) = answer.also { asked += query }
         override suspend fun approve(postId: String) = Outcome.Success(Unit)
         override suspend fun remove(postId: String) = Outcome.Success(Unit)

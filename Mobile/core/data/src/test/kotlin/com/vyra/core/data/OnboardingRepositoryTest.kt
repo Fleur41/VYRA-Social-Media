@@ -22,6 +22,7 @@ import com.vyra.core.network.PostApi
 import com.vyra.core.network.SoundChangeDto
 import com.vyra.core.network.SoundDto
 import com.vyra.core.network.PostDto
+import com.vyra.core.network.PostEditDto
 import com.vyra.core.network.TrendingHashtagDto
 import com.vyra.core.network.UserDto
 import com.vyra.core.network.ViewsDto
@@ -72,6 +73,7 @@ private class TrendingPosts : PostApi {
     override suspend fun repost(id: String): PostDto = error("unused")
     override suspend fun unrepost(id: String): RepostStateDto = error("unused")
     override suspend fun create(body: NewPostDto): PostDto = error("unused")
+    override suspend fun edit(id: String, body: PostEditDto): PostDto = error("unused")
     override suspend fun sound(id: String): SoundDto = error("unused")
     override suspend fun changeSound(id: String, body: SoundChangeDto): SoundDto = error("unused")
     override suspend fun createReel(body: NewReelDto): PostDto = error("unused")

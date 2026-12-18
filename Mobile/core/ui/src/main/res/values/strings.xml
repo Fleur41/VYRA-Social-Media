@@ -100,4 +100,5 @@
         <item quantity="one">With %1$s and %2$d other</item>
         <item quantity="other">With %1$s and %2$d others</item>
     </plurals>
+    <string name="edit_post">Edit post</string>
 </resources>

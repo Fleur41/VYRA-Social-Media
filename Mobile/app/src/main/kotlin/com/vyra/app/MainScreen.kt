@@ -94,6 +94,8 @@ import com.vyra.feature.communities.JoinRequestsScreen
 import com.vyra.feature.communities.NewCommunityRoute
 import com.vyra.feature.communities.NewCommunityScreen
 import com.vyra.feature.create.CreateScreen
+import com.vyra.feature.create.EditPostRoute
+import com.vyra.feature.create.EditPostScreen
 import com.vyra.feature.create.CreateSheet
 import com.vyra.feature.create.NewReelRoute
 import com.vyra.feature.create.NewReelScreen
@@ -233,7 +235,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     val entry by nav.currentBackStackEntryAsState()
     // Screens with their own bar at the bottom, or a form to finish, use the whole height.
     val showTabs = entry?.destination?.let { screen ->
-        !screen.hasRoute<PostRoute>() && !screen.hasRoute<CreateRoute>() &&
+        !screen.hasRoute<PostRoute>() && !screen.hasRoute<CreateRoute>() && !screen.hasRoute<EditPostRoute>() &&
             !screen.hasRoute<NewStoryRoute>() && !screen.hasRoute<NewReelRoute>() && !screen.hasRoute<StoriesRoute>() &&
             !screen.hasRoute<HighlightEditorRoute>() &&
             !screen.hasRoute<EditProfileRoute>() && !screen.hasRoute<ReportRoute>() &&
@@ -271,6 +273,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         }
         val onSendPost = { post: Post -> nav.navigate(SendPostRoute(post.id)) { launchSingleTop = true } }
         val onChat = { id: String -> nav.navigate(ChatRoute(id = id)) { launchSingleTop = true } }
+        val onEditPost = { post: Post -> nav.navigate(EditPostRoute(post.id)) { launchSingleTop = true } }
         val onReportPost = { post: Post -> onReport(ReportTarget.POST, post.id, post.author.username) }
         commentsFor?.let { postId ->
             val sheet = @Composable {
@@ -343,6 +346,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onFindPeople = { nav.openTab(Tab.SEARCH) },
                     onReport = onReportPost,
                     onSend = onSendPost,
+                    onEdit = onEditPost,
                     storyTray = {
                         StoryTray(
                             onOpen = { nav.navigate(StoriesRoute(it)) { launchSingleTop = true } },
@@ -359,6 +363,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onUser = onUser,
                     onReport = onReportPost,
                     onSend = onSendPost,
+                    onEdit = onEditPost,
                     onSimilar = { nav.navigate(SimilarRoute(it)) { launchSingleTop = true } },
                     onSound = { nav.navigate(SoundRoute(it)) { launchSingleTop = true } },
                 )
@@ -604,6 +609,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<ProblemsRoute> { ProblemsScreen(onBack) }
             composable<CreateRoute> { CreateScreen(onClose = onBack) }
+            composable<EditPostRoute> { EditPostScreen(onClose = onBack) }
             composable<NewStoryRoute> { NewStoryScreen(onClose = onBack) }
             composable<NewReelRoute> { NewReelScreen(onClose = onBack) }
             composable<StoriesRoute> {
@@ -623,6 +629,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onPost = onPost,
                     onReportPost = onReportPost,
                     onSendPost = onSendPost,
+                    onEditPost = onEditPost,
                     onReportComment = { onReport(ReportTarget.COMMENT, it.id, it.author.username) },
                 )
             }

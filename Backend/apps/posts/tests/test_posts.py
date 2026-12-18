@@ -60,6 +60,14 @@ def test_upload_rejects_fake_image_and_bad_video(make_user, client_for):
     assert ok.json()["media_type"] == "video"
 
 
+def test_editing_cant_leave_a_post_empty(make_user, client_for, create_post):
+    author = make_user("author")
+    url = f"/api/v1/posts/{create_post(author, 'just words')['id']}/"
+    res = client_for(author).patch(url, {"caption": "  "}, format="json")
+    assert res.status_code == 400 and "caption" in res.json()["error"]["details"]
+    assert client_for(author).get(url).json()["caption"] == "just words"
+
+
 def test_only_author_can_edit_or_delete(make_user, client_for, create_post):
     author, other = make_user("author"), make_user("other")
     post = create_post(author, "original #old")

@@ -31,7 +31,25 @@ data class Photo(
 )
 
 /** Someone to tag, at a point (0–1) on the photo [photo], or on the whole post when there's none. */
-data class TaggedPerson(val user: User, val photo: String? = null, val x: Float? = null, val y: Float? = null)
+data class TaggedPerson(
+    val user: User,
+    val photo: String? = null,
+    val x: Float? = null,
+    val y: Float? = null,
+    /** Tagged already, but they haven't approved it yet. */
+    val isPending: Boolean = false,
+)
+
+/** Tagging someone again moves them: each person is tagged once. */
+internal fun List<TaggedPerson>.tagging(person: TaggedPerson): List<TaggedPerson> {
+    val before = find { it.user.id == person.user.id }
+    if (before == null && size >= CreateViewModel.MAX_TAGS) return this
+    return filter { it != before } + person.copy(isPending = before?.isPending == true)
+}
+
+internal fun List<TaggedPerson>.toNewTags(photos: List<Photo>) = map { tag ->
+    NewTag(tag.user.username, photos.find { it.uri == tag.photo }?.mediaId, tag.x, tag.y)
+}
 
 data class CreateState(
     val caption: String = "",
@@ -73,11 +91,7 @@ class CreateViewModel @Inject constructor(
 
     fun onLocation(value: String) = edit { it.copy(location = value.take(MAX_LOCATION)) }
 
-    /** Tagging someone again moves them: each person is tagged once. */
-    fun tag(person: TaggedPerson) = edit { state ->
-        val others = state.tags.filter { it.user.id != person.user.id }
-        if (others.size < MAX_TAGS) state.copy(tags = others + person) else state
-    }
+    fun tag(person: TaggedPerson) = edit { it.copy(tags = it.tags.tagging(person)) }
 
     fun untag(userId: String) = edit { state -> state.copy(tags = state.tags.filter { it.user.id != userId }) }
 
@@ -120,7 +134,7 @@ class CreateViewModel @Inject constructor(
             val ids = uploadPhotos()
             if (ids != null) {
                 val form = _state.value
-                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location, form.newTags())
+                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location, form.tags.toNewTags(form.photos))
                 when (val result = posts.create(form.caption, ids, options)) {
                     is Outcome.Success -> _state.update { it.copy(shared = true) }
                     is Outcome.Failure -> _state.update { it.copy(error = result.error) }
@@ -128,10 +142,6 @@ class CreateViewModel @Inject constructor(
             }
             _state.update { it.copy(sharing = it.shared, uploading = null) }
         }
-    }
-
-    private fun CreateState.newTags() = tags.map { tag ->
-        NewTag(tag.user.username, photos.find { it.uri == tag.photo }?.mediaId, tag.x, tag.y)
     }
 
     /**
@@ -183,7 +193,7 @@ class CreateViewModel @Inject constructor(
         const val MAX_PHOTOS = 10
         /** As on the server. */
         const val MAX_TAGS = 20
-        private const val MAX_CAPTION = 2200
+        const val MAX_CAPTION = 2200
         private const val MAX_ALT_TEXT = 500
         /** As on the server (`Post.location_name`). */
         const val MAX_LOCATION = 80

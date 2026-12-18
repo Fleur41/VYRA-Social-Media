@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.PendingTag
+import com.vyra.core.data.PostTag
 import com.vyra.core.data.TagRepository
 import com.vyra.core.data.User
 import kotlinx.coroutines.CompletableDeferred
@@ -26,6 +27,7 @@ private class FakeTags : TagRepository {
     var gate: CompletableDeferred<Unit>? = null
 
     override fun pending() = flowOf(PagingData.empty<PendingTag>())
+    override suspend fun tagsOf(postId: String) = Outcome.Success(emptyList<PostTag>())
     override suspend fun suggest(query: String) = Outcome.Success(emptyList<User>())
     override suspend fun approve(postId: String) = reply("approve $postId")
     override suspend fun remove(postId: String) = reply("remove $postId")

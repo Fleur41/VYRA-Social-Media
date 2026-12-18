@@ -99,4 +99,5 @@
         <item quantity="one">Pamoja na %1$s na mwingine %2$d</item>
         <item quantity="other">Pamoja na %1$s na wengine %2$d</item>
     </plurals>
+    <string name="edit_post">Hariri chapisho</string>
 </resources>

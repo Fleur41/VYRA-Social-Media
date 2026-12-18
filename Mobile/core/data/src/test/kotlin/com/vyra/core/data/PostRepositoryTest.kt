@@ -21,6 +21,7 @@ import com.vyra.core.network.PostApi
 import com.vyra.core.network.SoundChangeDto
 import com.vyra.core.network.SoundDto
 import com.vyra.core.network.PostDto
+import com.vyra.core.network.PostEditDto
 import com.vyra.core.network.RenditionDto
 import com.vyra.core.network.UserDto
 import com.vyra.core.network.ViewsDto
@@ -75,6 +76,8 @@ private class FakePostApi : PostApi {
     override suspend fun describe(id: String, body: AltTextEditDto): MediaDto = error("unused")
     override suspend fun repost(id: String): PostDto = error("unused")
     override suspend fun unrepost(id: String): RepostStateDto = error("unused")
+    var edited: PostEditDto? = null
+    override suspend fun edit(id: String, body: PostEditDto) = post(id).copy(caption = body.caption ?: "kept", isOwn = true).also { edited = body }
     var created: NewPostDto? = null
     override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true).also { created = body }
     override suspend fun sound(id: String): SoundDto = error("unused")
@@ -129,6 +132,17 @@ class PostRepositoryTest {
         }
         assertEquals(listOf("a", "b", "c"), home())
         assertEquals(setOf("api/v1/feed/?refresh=1", "/api/v1/feed/?page=2"), api.requested.toSet())
+    }
+
+    @Test fun `an edit sends only what changed, shows everywhere, and keeps a reel's sound`() = runBlocking {
+        val sound = SoundDto("s", "Song", UserDto("1", "amina", "Amina", null, false), allowReuse = true, allowDownload = false, useCount = 1)
+        api.pages = { PageDto(null, listOf(post("a").copy(kind = "reel", audio = sound))) }
+        home()
+        posts.edit("a", PostChanges(caption = " New "))
+        assertEquals(PostEditDto("New", null, null, null, null, null), api.edited)
+        val shown = posts.post("a").first()
+        assertEquals("New", shown?.caption)
+        assertEquals("s", shown?.sound?.id)
     }
 
     @Test fun `a list we may no longer see leaves the cache`() = runBlocking {

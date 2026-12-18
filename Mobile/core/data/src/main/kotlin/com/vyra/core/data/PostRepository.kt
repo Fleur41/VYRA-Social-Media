@@ -18,6 +18,7 @@ import com.vyra.core.network.NewTagDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.PostDto
+import com.vyra.core.network.PostEditDto
 import com.vyra.core.network.ViewsDto
 import com.vyra.core.network.jpegUpload
 import com.vyra.core.network.videoUpload
@@ -46,6 +47,17 @@ data class PostOptions(
     /** A place name the person typed; never coordinates. */
     val location: String = "",
     val tags: List<NewTag> = emptyList(),
+)
+
+/** `null` leaves something as it is. */
+data class PostChanges(
+    val caption: String? = null,
+    val audience: Audience? = null,
+    val commentsEnabled: Boolean? = null,
+    val allowDownloads: Boolean? = null,
+    val location: String? = null,
+    /** Everyone who should be tagged from now on. */
+    val tags: List<NewTag>? = null,
 )
 
 /** How a new reel is shared. */
@@ -91,6 +103,7 @@ interface PostRepository {
     /** "Not interested": removes it here and shows less like it. */
     suspend fun hide(id: String): Outcome<Unit>
     suspend fun delete(id: String): Outcome<Unit>
+    suspend fun edit(id: String, changes: PostChanges): Outcome<Unit>
 
     /** Returns the id to use in [create]. */
     suspend fun uploadPhoto(jpeg: ByteArray, altText: String): Outcome<String>
@@ -153,13 +166,33 @@ internal class DefaultPostRepository @Inject constructor(
     override suspend fun refresh(id: String): Outcome<Unit> = when (val result = caller.call { api.post(id) }) {
         is Outcome.Success -> {
             // A list of its own keeps the post cached while its screen is open.
-            Outcome.Success(dao.savePage("post:$id", listOf(toEntity(result.data)), next = null, replace = false))
+            Outcome.Success(save(result.data))
         }
         is Outcome.Failure -> {
             if (result.error.isRefusal) dao.delete(id)
             result
         }
     }
+
+    private suspend fun save(dto: PostDto) {
+        // The server sends a reel's sound only with the reels themselves, so a single post keeps the one known here.
+        val sound = dto.audio ?: dao.get(dto.id)?.let { json.fromJson(it.payload) }?.audio
+        dao.savePage("post:${dto.id}", listOf(toEntity(dto.copy(audio = sound))), next = null, replace = false)
+    }
+
+    override suspend fun edit(id: String, changes: PostChanges) = finishing {
+        val body = PostEditDto(
+            caption = changes.caption?.trim(),
+            visibility = changes.audience?.value,
+            commentsEnabled = changes.commentsEnabled,
+            allowDownloads = changes.allowDownloads,
+            locationName = changes.location?.trim(),
+            tags = changes.tags?.map { it.toDto() },
+        )
+        caller.call { api.edit(id, body) }.map { save(it) }
+    }
+
+    private fun NewTag.toDto() = NewTagDto(username, mediaId, x, y)
 
     override suspend fun setLiked(id: String, liked: Boolean) = finishing {
         dao.setLiked(id, liked)
@@ -214,7 +247,7 @@ internal class DefaultPostRepository @Inject constructor(
             commentsEnabled = options.commentsEnabled,
             allowDownloads = options.allowDownloads,
             locationName = options.location.trim(),
-            tags = options.tags.map { NewTagDto(it.username, it.mediaId, it.x, it.y) },
+            tags = options.tags.map { it.toDto() },
         )
         caller.call { api.create(body) }
             .map { dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username))) }

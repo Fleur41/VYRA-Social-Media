@@ -152,30 +152,14 @@ fun CreateScreen(
         )
         Box(Modifier.padding(horizontal = 16.dp)) { AuriCaptionHelp(state.caption, enabled, viewModel::onCaption, auri) }
         HorizontalDivider(Modifier.padding(top = 12.dp))
-        OptionRow(
-            icon = Icons.Outlined.PersonOutline,
-            label = stringResource(R.string.tag_people),
-            value = when (state.tags.size) {
-                0 -> null
-                1 -> state.tags.first().user.username
-                else -> pluralStringResource(R.plurals.tag_people_count, state.tags.size, state.tags.size)
-            },
+        PostOptionRows(
+            tags = state.tags,
+            location = state.location,
+            audience = state.audience,
             enabled = enabled,
-            onClick = { tagging = true },
-        )
-        OptionRow(
-            icon = Icons.Outlined.LocationOn,
-            label = state.location.ifBlank { stringResource(R.string.add_location) },
-            value = null,
-            enabled = enabled,
-            onClick = { sheet = Sheet.LOCATION },
-        )
-        OptionRow(
-            icon = state.audience.icon,
-            label = stringResource(R.string.audience),
-            value = stringResource(state.audience.label),
-            enabled = enabled,
-            onClick = { sheet = Sheet.AUDIENCE },
+            onTags = { tagging = true },
+            onLocation = { sheet = Sheet.LOCATION },
+            onAudience = { sheet = Sheet.AUDIENCE },
         )
         HorizontalDivider()
         Text(
@@ -200,7 +184,7 @@ fun CreateScreen(
     }
 }
 
-private enum class Sheet { LOCATION, AUDIENCE }
+internal enum class Sheet { LOCATION, AUDIENCE }
 
 private val TILE_WIDTH = 224.dp
 private val TILE_HEIGHT = 280.dp // 4:5, the shape most posts are shown in
@@ -272,6 +256,44 @@ private fun PhotoTile(photo: Photo, enabled: Boolean, onRemove: (String) -> Unit
     }
 }
 
+/** The people, place and audience of a post, the same when making and when editing one. */
+@Composable
+internal fun PostOptionRows(
+    tags: List<TaggedPerson>,
+    location: String,
+    audience: Audience,
+    enabled: Boolean,
+    onTags: () -> Unit,
+    onLocation: () -> Unit,
+    onAudience: () -> Unit,
+) {
+    OptionRow(
+        icon = Icons.Outlined.PersonOutline,
+        label = stringResource(R.string.tag_people),
+        value = when (tags.size) {
+            0 -> null
+            1 -> tags.first().user.username
+            else -> pluralStringResource(R.plurals.tag_people_count, tags.size, tags.size)
+        },
+        enabled = enabled,
+        onClick = onTags,
+    )
+    OptionRow(
+        icon = Icons.Outlined.LocationOn,
+        label = location.ifBlank { stringResource(R.string.add_location) },
+        value = null,
+        enabled = enabled,
+        onClick = onLocation,
+    )
+    OptionRow(
+        icon = audience.icon,
+        label = stringResource(R.string.audience),
+        value = stringResource(audience.label),
+        enabled = enabled,
+        onClick = onAudience,
+    )
+}
+
 @Composable
 internal fun OptionRow(icon: ImageVector, label: String, value: String?, enabled: Boolean, onClick: () -> Unit) {
     Row(
@@ -292,7 +314,7 @@ internal fun OptionRow(icon: ImageVector, label: String, value: String?, enabled
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LocationSheet(current: String, onChange: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun LocationSheet(current: String, onChange: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(current) }
     val save = {
         onChange(text.trim())

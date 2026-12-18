@@ -88,6 +88,7 @@ fun HomeScreen(
     onFindPeople: () -> Unit,
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
+    onEdit: (Post) -> Unit,
     storyTray: @Composable () -> Unit,
     bell: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -139,6 +140,7 @@ fun HomeScreen(
                             onOpen = onPost,
                             onReport = onReport,
                             onSend = onSend,
+                            onEdit = onEdit,
                         )
                         Spacer(Modifier.height(12.dp))
                     }

@@ -14,6 +14,7 @@ import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.ExploreFeed
 import com.vyra.core.data.Post
 import com.vyra.core.data.ProfileGrid
+import com.vyra.core.data.PostChanges
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostOptions
 import com.vyra.core.data.ReelOptions
@@ -78,7 +79,11 @@ internal class FakePosts : PostRepository {
     override fun explore(feed: ExploreFeed): Flow<PagingData<Post>> = flowOf()
     override fun search(query: String): Flow<PagingData<Post>> = flowOf()
     override fun hashtag(name: String): Flow<PagingData<Post>> = flowOf()
-    override fun post(id: String): Flow<Post?> = flowOf(null)
+    var stored: Post? = null
+    override fun post(id: String): Flow<Post?> = flowOf(stored)
+    var editResult: Outcome<Unit> = Outcome.Success(Unit)
+    var edited: PostChanges? = null
+    override suspend fun edit(id: String, changes: PostChanges) = editResult.also { edited = changes }
     override suspend fun refresh(id: String) = Outcome.Success(Unit)
     override suspend fun setLiked(id: String, liked: Boolean) = Outcome.Success(Unit)
     override suspend fun setSaved(id: String, saved: Boolean) = Outcome.Success(Unit)

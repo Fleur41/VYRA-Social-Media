@@ -61,6 +61,7 @@ fun PostScreen(
     onPost: (String) -> Unit,
     onReportPost: (Post) -> Unit,
     onSendPost: (Post) -> Unit,
+    onEditPost: (Post) -> Unit,
     onReportComment: (Comment) -> Unit,
     viewModel: PostViewModel = hiltViewModel(),
 ) {
@@ -104,6 +105,7 @@ fun PostScreen(
                         onOpen = null,
                         onReport = onReportPost,
                         onSend = onSendPost,
+                        onEdit = onEditPost,
                     )
                     post.original?.let { original ->
                         TextButton(onClick = { onPost(original.id) }, Modifier.padding(horizontal = 8.dp)) {

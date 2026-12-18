@@ -118,6 +118,8 @@ data class PostDto(
     val audio: SoundDto? = null,
     /** People tagged, once they allow it. */
     val tags: List<PostTagDto> = emptyList(),
+    val visibility: String = "public",
+    @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)
@@ -147,6 +149,18 @@ data class NewPostDto(
     @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
     @Json(name = "location_name") val locationName: String = "",
     val tags: List<NewTagDto> = emptyList(),
+)
+
+/** Null fields aren't sent and stay as they are. */
+@JsonClass(generateAdapter = true)
+data class PostEditDto(
+    val caption: String?,
+    val visibility: String?,
+    @Json(name = "comments_enabled") val commentsEnabled: Boolean?,
+    @Json(name = "allow_downloads") val allowDownloads: Boolean?,
+    @Json(name = "location_name") val locationName: String?,
+    /** Replaces everyone tagged, people who haven't approved yet included. */
+    val tags: List<NewTagDto>?,
 )
 
 @JsonClass(generateAdapter = true)
@@ -200,6 +214,9 @@ interface PostApi {
 
     @GET("api/v1/posts/{id}/")
     suspend fun post(@Path("id") id: String): PostDto
+
+    @PATCH("api/v1/posts/{id}/")
+    suspend fun edit(@Path("id") id: String, @Body body: PostEditDto): PostDto
 
     @DELETE("api/v1/posts/{id}/")
     suspend fun delete(@Path("id") id: String)

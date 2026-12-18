@@ -23,6 +23,9 @@ data class PendingTag(
 interface TagRepository {
     fun pending(): Flow<PagingData<PendingTag>>
 
+    /** Everyone tagged in this person's own post, with those who haven't approved it yet. */
+    suspend fun tagsOf(postId: String): Outcome<List<PostTag>>
+
     /** People this person may tag whose name or username starts with [query], people they follow first. */
     suspend fun suggest(query: String): Outcome<List<User>>
 
@@ -38,6 +41,10 @@ internal class DefaultTagRepository @Inject constructor(
     private val caller: ApiCaller,
 ) : TagRepository {
     override fun pending() = apiPager(caller, Paths.PENDING_TAGS, api::pending, PendingTagDto::toPendingTag)
+
+    override suspend fun tagsOf(postId: String) = caller.call { api.tagsOf(postId) }.map { tags ->
+        tags.map { PostTag(it.user.toUser(), it.mediaId, it.x, it.y, isPending = it.status == "pending") }
+    }
 
     override suspend fun suggest(query: String) = caller.call { api.suggest(query.trim()) }.map { all -> all.map { it.toUser() } }
 

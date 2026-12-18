@@ -161,11 +161,17 @@ internal fun SwitchRow(@StringRes label: Int, checked: Boolean, enabled: Boolean
 
 /** Share, kept above the keyboard at the bottom, with [status] (upload progress) above it. */
 @Composable
-internal fun ShareBar(canShare: Boolean, sharing: Boolean, onShare: () -> Unit, status: @Composable () -> Unit = {}) {
+internal fun ShareBar(
+    canShare: Boolean,
+    sharing: Boolean,
+    onShare: () -> Unit,
+    @StringRes label: Int = R.string.share,
+    status: @Composable () -> Unit = {},
+) {
     Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         status()
         VyraButton(
-            text = stringResource(R.string.share),
+            text = stringResource(label),
             onClick = onShare,
             enabled = canShare || sharing,
             loading = sharing,

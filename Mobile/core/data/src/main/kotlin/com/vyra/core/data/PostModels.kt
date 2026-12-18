@@ -43,7 +43,14 @@ data class Media(
 )
 
 /** Someone tagged in a post, at a point (0–1) on the photo [mediaId] if one was chosen. */
-data class PostTag(val user: User, val mediaId: String?, val x: Float?, val y: Float?)
+data class PostTag(
+    val user: User,
+    val mediaId: String?,
+    val x: Float?,
+    val y: Float?,
+    /** Waiting for the person to approve it; only the post's author and that person know. */
+    val isPending: Boolean = false,
+)
 
 data class OriginalPost(val id: String, val author: User, val caption: String, val media: List<Media>)
 
@@ -77,6 +84,8 @@ data class Post(
     val sound: Sound? = null,
     /** Only tags the people allow others to see. */
     val tags: List<PostTag> = emptyList(),
+    val audience: Audience = Audience.PUBLIC,
+    val allowDownloads: Boolean = false,
 )
 
 /** A reel's soundtrack, which other reels may use. */
@@ -108,6 +117,11 @@ enum class Audience(internal val value: String) {
     PUBLIC("public"),
     FOLLOWERS("followers"),
     CLOSE_FRIENDS("close_friends"),
+    ;
+
+    internal companion object {
+        fun of(value: String) = entries.find { it.value == value } ?: PUBLIC
+    }
 }
 
 enum class FollowStatus {

@@ -106,6 +106,8 @@ def update_post(post, *, tags=None, **fields):
     if caption_changed:
         from apps.antispam.checks import screen
 
+        if not fields["caption"].strip() and not post.repost_of_id and not post.media.exists():
+            raise ValidationError({"caption": ["A post needs a caption or at least one media item."]})
         screen(post.author, fields["caption"], "post")
     audience_changed = "visibility" in fields and fields["visibility"] != post.visibility
     for key, value in fields.items():

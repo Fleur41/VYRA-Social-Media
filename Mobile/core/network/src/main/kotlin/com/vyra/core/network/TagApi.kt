@@ -20,7 +20,20 @@ data class PendingTagDto(
     @Json(name = "created_at") val createdAt: String,
 )
 
+/** A tag as the post's author sees it: [status] is "pending" until the person approves it. */
+@JsonClass(generateAdapter = true)
+data class TagDetailDto(
+    val user: UserDto,
+    @Json(name = "media_id") val mediaId: String?,
+    val x: Float?,
+    val y: Float?,
+    val status: String,
+)
+
 interface TagApi {
+    @GET("api/v1/posts/{post}/tags/")
+    suspend fun tagsOf(@Path("post") postId: String): List<TagDetailDto>
+
     @GET
     suspend fun pending(@Url path: String): PageDto<PendingTagDto>
 

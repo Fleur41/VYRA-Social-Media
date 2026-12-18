@@ -6,6 +6,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.PendingTag
+import com.vyra.core.data.PostTag
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.TagRepository
 import com.vyra.core.data.User
@@ -28,6 +29,7 @@ class TaggedViewModelTest {
     private var answer: Outcome<Unit> = Outcome.Success(Unit)
     private val tags = object : TagRepository {
         override fun pending() = flowOf(PagingData.empty<PendingTag>())
+        override suspend fun tagsOf(postId: String) = Outcome.Success(emptyList<PostTag>())
         override suspend fun suggest(query: String) = Outcome.Success(emptyList<User>())
         override suspend fun approve(postId: String) = Outcome.Success(Unit)
         override suspend fun remove(postId: String) = answer.also { calls += "remove $postId" }

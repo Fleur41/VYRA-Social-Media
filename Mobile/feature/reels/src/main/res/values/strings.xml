@@ -46,4 +46,5 @@
     <string name="sound_not_shared">The creator doesn\'t let others use this sound.</string>
     <string name="sound_allow_reuse">Let others use this sound</string>
     <string name="sound_allow_download">Let others download this sound</string>
+    <string name="edit_reel">Edit reel</string>
 </resources>

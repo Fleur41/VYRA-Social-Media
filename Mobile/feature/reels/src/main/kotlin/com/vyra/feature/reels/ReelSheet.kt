@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -78,6 +79,7 @@ internal fun ReelSheet(
     onSimilar: (String) -> Unit,
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
+    onEdit: (Post) -> Unit,
 ) {
     val reel = sheet.post
     val context = LocalContext.current
@@ -106,6 +108,10 @@ internal fun ReelSheet(
             }
             if (reel.isOwn) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                SheetItem(Icons.Outlined.Edit, stringResource(R.string.edit_reel)) {
+                    close()
+                    onEdit(reel)
+                }
                 SheetItem(Icons.Outlined.Delete, stringResource(R.string.delete_reel), danger = true) {
                     confirmingDelete = true
                 }

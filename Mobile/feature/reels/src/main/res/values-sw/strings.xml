@@ -46,4 +46,5 @@
     <string name="sound_not_shared">Mtayarishi haruhusu wengine kutumia sauti hii.</string>
     <string name="sound_allow_reuse">Waruhusu wengine watumie sauti hii</string>
     <string name="sound_allow_download">Waruhusu wengine wapakue sauti hii</string>
+    <string name="edit_reel">Hariri reel</string>
 </resources>

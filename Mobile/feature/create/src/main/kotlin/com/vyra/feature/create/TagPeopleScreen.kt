@@ -183,6 +183,13 @@ internal fun TagPeopleScreen(
             }
             items(tags, key = { it.user.id }) { tag ->
                 PersonRow(tag.user, onClick = null) {
+                    if (tag.isPending) {
+                        Text(
+                            stringResource(R.string.tag_people_pending),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     IconButton(onClick = { onUntag(tag.user.id) }) {
                         Icon(Icons.Filled.Close, stringResource(R.string.tag_people_remove, tag.user.username))
                     }

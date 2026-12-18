@@ -78,11 +78,12 @@ fun PostCard(
     onOpen: ((String) -> Unit)?,
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
+    onEdit: (Post) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showTagged by rememberSaveable(post.id) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Header(post, actions, onUser, onReport)
+        Header(post, actions, onUser, onReport, onEdit)
         // With a photo or video, the caption explains it underneath, as on Instagram; text alone is the post.
         val textOnly = post.media.isEmpty() && post.original == null
         if (textOnly && post.caption.isNotBlank()) {
@@ -154,7 +155,7 @@ private fun With(tags: List<PostTag>, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, onReport: (Post) -> Unit) {
+private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, onReport: (Post) -> Unit, onEdit: (Post) -> Unit) {
     val separator = stringResource(R.string.separator)
     val details = listOfNotNull(
         timeAgo(post.createdAt),
@@ -177,7 +178,7 @@ private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, o
                 )
             }
         }
-        PostMenu(post, actions, onReport)
+        PostMenu(post, actions, onReport, onEdit)
     }
 }
 
@@ -195,14 +196,24 @@ internal fun PersonName(user: User) {
     }
 }
 
-/** Delete for your own posts; "Not interested" and report for others. */
+/** Edit and delete for your own posts; "Not interested" and report for others. */
 @Composable
-fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit) {
+fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit, onEdit: (Post) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            // A repost is someone else's post: there's nothing of your own in it to change.
+            if (post.isOwn && post.original == null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.edit_post)) },
+                    onClick = {
+                        open = false
+                        onEdit(post)
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(if (post.isOwn) R.string.delete_post else R.string.not_interested)) },
                 onClick = {
