@@ -194,7 +194,8 @@ class CreateViewModel @Inject constructor(
         /** As on the server. */
         const val MAX_TAGS = 20
         const val MAX_CAPTION = 2200
-        private const val MAX_ALT_TEXT = 500
+        /** As on the server. */
+        const val MAX_ALT_TEXT = 500
         /** As on the server (`Post.location_name`). */
         const val MAX_LOCATION = 80
     }

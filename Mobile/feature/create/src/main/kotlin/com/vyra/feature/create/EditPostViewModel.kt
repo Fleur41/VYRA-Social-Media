@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.AuriTools
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostChanges
 import com.vyra.core.data.PostRepository
@@ -33,6 +34,8 @@ data class PostForm(
     val allowDownloads: Boolean,
     val location: String,
     val tags: List<TaggedPerson>,
+    /** What screen readers say for each photo or video, by its id. */
+    val altTexts: Map<String, String> = emptyMap(),
 )
 
 data class EditPostState(
@@ -42,6 +45,10 @@ data class EditPostState(
     /** As the server has it. */
     val saved: PostForm? = null,
     val form: PostForm? = null,
+    /** The photo AURI is describing. */
+    val describing: String? = null,
+    /** Photos whose description AURI wrote and nobody has changed since. */
+    val byAuri: Set<String> = emptySet(),
     val saving: Boolean = false,
     val done: Boolean = false,
     val error: AppError? = null,
@@ -62,7 +69,13 @@ data class EditPostState(
             return changes.takeIf { it != PostChanges() }
         }
 
-    val canSave get() = !saving && changes != null && (form?.caption?.isNotBlank() == true || post?.media?.isNotEmpty() == true)
+    /** Saved one by one: they belong to the photos, not to the post. */
+    val newAltTexts: Map<String, String>
+        get() = form?.altTexts.orEmpty().mapValues { it.value.trim() }.filter { it.value != saved?.altTexts?.get(it.key) }
+
+    val hasChanges get() = changes != null || newAltTexts.isNotEmpty()
+
+    val canSave get() = !saving && describing == null && hasChanges && (form?.caption?.isNotBlank() == true || post?.media?.isNotEmpty() == true)
 }
 
 /** Edits a shared post or reel. It's loaded fresh, so nothing changed elsewhere is put back by accident. */
@@ -71,9 +84,10 @@ class EditPostViewModel(
     private val id: String,
     private val posts: PostRepository,
     private val tags: TagRepository,
+    private val tools: AuriTools,
 ) : ViewModel() {
-    @Inject constructor(handle: SavedStateHandle, posts: PostRepository, tags: TagRepository) :
-        this(handle.toRoute<EditPostRoute>().id, posts, tags)
+    @Inject constructor(handle: SavedStateHandle, posts: PostRepository, tags: TagRepository, tools: AuriTools) :
+        this(handle.toRoute<EditPostRoute>().id, posts, tags, tools)
 
     private val _state = MutableStateFlow(EditPostState())
     val state: StateFlow<EditPostState> = _state.asStateFlow()
@@ -108,6 +122,7 @@ class EditPostViewModel(
                     val photo = photos.find { it.mediaId == tag.mediaId }?.uri
                     TaggedPerson(tag.user, photo, tag.x, tag.y, tag.isPending)
                 },
+                altTexts = post.media.associate { it.id to it.altText },
             )
             _state.update { it.copy(post = post, photos = photos, saved = form, form = form) }
         }
@@ -127,17 +142,48 @@ class EditPostViewModel(
 
     fun untag(userId: String) = edit { form -> form.copy(tags = form.tags.filter { it.user.id != userId }) }
 
+    fun onAltText(mediaId: String, value: String) {
+        edit { it.copy(altTexts = it.altTexts + (mediaId to value.take(CreateViewModel.MAX_ALT_TEXT))) }
+        _state.update { it.copy(byAuri = it.byAuri - mediaId) }
+    }
+
+    /** The description is AURI's suggestion to check; nothing is saved until Save. */
+    fun describe(mediaId: String) {
+        val current = _state.value
+        if (current.form == null || current.saving || current.describing != null) return
+        _state.update { it.copy(describing = mediaId, error = null) }
+        viewModelScope.launch {
+            val result = tools.altText(mediaId)
+            if (result is Outcome.Success) {
+                onAltText(mediaId, result.data)
+                _state.update { it.copy(byAuri = it.byAuri + mediaId) }
+            }
+            _state.update { it.copy(describing = null, error = (result as? Outcome.Failure)?.error) }
+        }
+    }
+
     fun save() {
         val current = _state.value
-        val changes = current.changes ?: return
         if (!current.canSave) return
         _state.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
-            when (val result = posts.edit(id, changes)) {
-                is Outcome.Success -> _state.update { it.copy(done = true) }
-                is Outcome.Failure -> _state.update { it.copy(saving = false, error = result.error) }
+            val error = saveAltTexts(current.newAltTexts) ?: when (val changes = current.changes) {
+                // Loads the post again, so its new descriptions show everywhere. They're saved even if this fails.
+                null -> null.also { posts.refresh(id) }
+                else -> (posts.edit(id, changes) as? Outcome.Failure)?.error
             }
+            _state.update { if (error == null) it.copy(done = true) else it.copy(saving = false, error = error) }
         }
+    }
+
+    /** Stops at the first that fails; those before it are saved and not sent again. */
+    private suspend fun saveAltTexts(altTexts: Map<String, String>): AppError? {
+        for ((mediaId, altText) in altTexts) {
+            val result = posts.describe(mediaId, altText)
+            if (result is Outcome.Failure) return result.error
+            _state.update { state -> state.copy(saved = state.saved?.let { it.copy(altTexts = it.altTexts + (mediaId to altText)) }) }
+        }
+        return null
     }
 
     /** What's being saved can't change on the way. */

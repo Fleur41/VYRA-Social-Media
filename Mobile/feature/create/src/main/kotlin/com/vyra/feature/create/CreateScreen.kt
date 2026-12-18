@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.vyra.core.common.AppError
 import com.vyra.core.data.Audience
 import com.vyra.core.designsystem.ErrorMessage
 
@@ -180,7 +181,18 @@ fun CreateScreen(
         null -> Unit
     }
     state.photos.firstOrNull { it.uri == describing }?.let { photo ->
-        AltTextSheet(photo, state.describing, enabled, auriOn, viewModel) { describing = null }
+        AltTextSheet(
+            image = photo.uri,
+            isVideo = false,
+            altText = photo.altText,
+            byAuri = photo.byAuri,
+            busy = state.describing == photo.uri,
+            enabled = enabled && state.describing == null,
+            error = state.error,
+            onChange = { viewModel.onAltText(photo.uri, it) },
+            onAskAuri = if (auriOn) ({ viewModel.describe(photo.uri) }) else null,
+            onDismiss = { describing = null },
+        )
     }
 }
 
@@ -236,24 +248,36 @@ private fun PhotoTile(photo: Photo, enabled: Boolean, onRemove: (String) -> Unit
                 Icon(Icons.Filled.Close, stringResource(R.string.remove_photo), Modifier.size(18.dp), tint = Color.White)
             }
         }
-        // Instagram's "ALT" badge: filled once the photo has a description.
-        val described = photo.altText.isNotBlank()
-        val badge = stringResource(if (described) R.string.alt_text_edit else R.string.alt_text_label)
-        Text(
-            stringResource(R.string.alt_badge),
-            color = if (described) Color.Black else Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (described) Color.White else Color.Black.copy(alpha = 0.6f))
-                .clickable(enabled = enabled, role = Role.Button) { onDescribe(photo.uri) }
-                .semantics { contentDescription = badge }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+        AltBadge(
+            described = photo.altText.isNotBlank(),
+            isVideo = false,
+            enabled = enabled,
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+        ) { onDescribe(photo.uri) }
     }
+}
+
+/** Instagram's "ALT" badge: filled once the photo or video has a description. */
+@Composable
+internal fun AltBadge(described: Boolean, isVideo: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val badge = stringResource(
+        when {
+            isVideo -> if (described) R.string.alt_text_video_edit else R.string.alt_text_video
+            else -> if (described) R.string.alt_text_edit else R.string.alt_text_label
+        },
+    )
+    Text(
+        stringResource(R.string.alt_badge),
+        color = if (described) Color.Black else Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (described) Color.White else Color.Black.copy(alpha = 0.6f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = badge }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }
 
 /** The people, place and audience of a post, the same when making and when editing one. */
@@ -383,26 +407,33 @@ internal fun AudienceSheet(selected: Audience, onSelect: (Audience) -> Unit, onD
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AltTextSheet(
-    photo: Photo,
-    describing: String?,
+internal fun AltTextSheet(
+    image: String?,
+    isVideo: Boolean,
+    altText: String,
+    byAuri: Boolean,
+    /** AURI is writing. */
+    busy: Boolean,
     enabled: Boolean,
-    auriOn: Boolean,
-    viewModel: CreateViewModel,
+    error: AppError?,
+    onChange: (String) -> Unit,
+    /** `null` when AURI can't help here. */
+    onAskAuri: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    val busy = describing == photo.uri
+    // Only what went wrong in here: an error from sharing shows beside its own button.
+    var asked by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
-                    model = photo.uri,
+                    model = image,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
                 )
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.alt_text_label), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(if (isVideo) R.string.alt_text_video else R.string.alt_text_label), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(R.string.alt_text_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -411,21 +442,28 @@ private fun AltTextSheet(
                 }
             }
             OutlinedTextField(
-                value = photo.altText,
-                onValueChange = { viewModel.onAltText(photo.uri, it) },
-                supportingText = if (photo.byAuri) ({ Text(stringResource(R.string.alt_text_by_auri)) }) else null,
+                value = altText,
+                onValueChange = onChange,
+                supportingText = if (byAuri) ({ Text(stringResource(R.string.alt_text_by_auri)) }) else null,
                 enabled = enabled && !busy,
                 minLines = 3,
                 maxLines = 6,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (asked && !busy) error?.let { FormError(it) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                if (auriOn) {
+                if (onAskAuri != null) {
                     if (busy) {
                         CircularProgressIndicator(Modifier.padding(start = 12.dp).size(24.dp), strokeWidth = 2.dp)
                     } else {
-                        TextButton(onClick = { viewModel.describe(photo.uri) }, enabled = enabled && describing == null) {
+                        TextButton(
+                            onClick = {
+                                asked = true
+                                onAskAuri()
+                            },
+                            enabled = enabled,
+                        ) {
                             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.alt_text_ask_auri))

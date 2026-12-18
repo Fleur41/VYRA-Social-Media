@@ -51,7 +51,8 @@ class EditPostViewModelTest {
         override suspend fun approve(postId: String) = Outcome.Success(Unit)
         override suspend fun remove(postId: String) = Outcome.Success(Unit)
     }
-    private val model by lazy { EditPostViewModel("p", posts, tags) }
+    private val tools = FakeTools()
+    private val model by lazy { EditPostViewModel("p", posts, tags, tools) }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -81,7 +82,7 @@ class EditPostViewModelTest {
         assertTrue(model.state.value.canSave)
 
         posts.stored = post(emptyList())
-        val words = EditPostViewModel("p", posts, tags)
+        val words = EditPostViewModel("p", posts, tags, tools)
         words.onCaption(" ")
         assertFalse(words.state.value.canSave)
     }
@@ -100,6 +101,49 @@ class EditPostViewModelTest {
         model.onCaption("New")
         model.save()
         assertEquals("New", model.state.value.form?.caption)
+        assertEquals(AppError.Offline, model.state.value.error)
+        assertTrue(model.state.value.canSave)
+    }
+
+    @Test fun `new descriptions alone are saved without editing the post, then it loads again`() {
+        model.onAltText("m1", " ")
+        assertFalse(model.state.value.hasChanges)
+        model.onAltText("m1", "A beach ")
+        val loads = posts.refreshed
+        model.save()
+        assertEquals(listOf("m1:A beach"), posts.described)
+        assertNull(posts.edited)
+        assertEquals(loads + 1, posts.refreshed)
+        assertTrue(model.state.value.done)
+    }
+
+    @Test fun `a description that failed is tried again, without sending the saved ones twice`() {
+        posts.stored = post(listOf(photo, photo.copy(id = "m2", imageUrl = "https://x/2.jpg")))
+        posts.refuses = "m2"
+        model.onAltText("m1", "One")
+        model.onAltText("m2", "Two")
+        model.onCaption("New")
+        model.save()
+        assertEquals(AppError.Offline, model.state.value.error)
+        assertNull(posts.edited)
+        posts.refuses = null
+        model.save()
+        assertEquals(listOf("m1:One", "m2:Two"), posts.described)
+        assertEquals(PostChanges(caption = "New"), posts.edited)
+        assertTrue(model.state.value.done)
+    }
+
+    @Test fun `AURI's description is a suggestion until it's saved`() {
+        model.describe("m1")
+        assertEquals("A cat on a red sofa", model.state.value.form?.altTexts?.get("m1"))
+        assertTrue("m1" in model.state.value.byAuri)
+        assertTrue(posts.described.isEmpty())
+        model.onAltText("m1", "A cat")
+        assertFalse("m1" in model.state.value.byAuri)
+
+        tools.result = Outcome.Failure(AppError.Offline)
+        model.describe("m1")
+        assertEquals("A cat", model.state.value.form?.altTexts?.get("m1"))
         assertEquals(AppError.Offline, model.state.value.error)
         assertTrue(model.state.value.canSave)
     }

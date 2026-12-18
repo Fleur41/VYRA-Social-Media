@@ -47,7 +47,10 @@ internal class FakePosts : PostRepository {
     }
 
     val described = mutableListOf<String>()
+    var refuses: String? = null
+    var refreshed = 0
     override suspend fun describe(mediaId: String, altText: String): Outcome<Unit> {
+        if (mediaId == refuses) return Outcome.Failure(AppError.Offline)
         described += "$mediaId:$altText"
         return Outcome.Success(Unit)
     }
@@ -84,7 +87,7 @@ internal class FakePosts : PostRepository {
     var editResult: Outcome<Unit> = Outcome.Success(Unit)
     var edited: PostChanges? = null
     override suspend fun edit(id: String, changes: PostChanges) = editResult.also { edited = changes }
-    override suspend fun refresh(id: String) = Outcome.Success(Unit)
+    override suspend fun refresh(id: String) = Outcome.Success(Unit).also { refreshed++ }
     override suspend fun setLiked(id: String, liked: Boolean) = Outcome.Success(Unit)
     override suspend fun setSaved(id: String, saved: Boolean) = Outcome.Success(Unit)
     override suspend fun setReposted(id: String, reposted: Boolean) = Outcome.Success(Unit)

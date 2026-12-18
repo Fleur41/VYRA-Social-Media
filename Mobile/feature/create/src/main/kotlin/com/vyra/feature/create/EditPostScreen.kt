@@ -1,6 +1,7 @@
 package com.vyra.feature.create
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -31,9 +33,16 @@ import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
 
-/** Changes a shared post: everything but its photos or video. Laid out like the screen it was made on. */
+/** Changes a shared post: its photos or video stay, but their descriptions can change. Laid out like the screen it was made on. */
 @Composable
-fun EditPostScreen(onClose: () -> Unit, viewModel: EditPostViewModel = hiltViewModel()) {
+fun EditPostScreen(
+    onClose: () -> Unit,
+    viewModel: EditPostViewModel = hiltViewModel(),
+    auri: AuriHelpViewModel = hiltViewModel(),
+) {
+    val auriOn = auri.state.collectAsStateWithLifecycle().value.available
+    // The photo or video whose description is open.
+    var describing by rememberSaveable { mutableStateOf<String?>(null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tagging by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -46,7 +55,7 @@ fun EditPostScreen(onClose: () -> Unit, viewModel: EditPostViewModel = hiltViewM
     }
     FormScreen(
         title = R.string.edit_post_title,
-        isEmpty = state.changes == null,
+        isEmpty = !state.hasChanges,
         sharing = state.saving,
         shared = state.done,
         onClose = onClose,
@@ -68,11 +77,16 @@ fun EditPostScreen(onClose: () -> Unit, viewModel: EditPostViewModel = hiltViewM
         if (media.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(media, key = { it.id }) {
-                    RemoteImage(
-                        it.imageUrl,
-                        it.altText.ifBlank { null },
-                        Modifier.size(128.dp, 160.dp).clip(RoundedCornerShape(12.dp)),
-                    )
+                    val altText = form.altTexts[it.id].orEmpty()
+                    Box(Modifier.size(128.dp, 160.dp).clip(RoundedCornerShape(12.dp))) {
+                        RemoteImage(it.imageUrl, altText.ifBlank { null }, Modifier.matchParentSize())
+                        AltBadge(
+                            described = altText.isNotBlank(),
+                            isVideo = it.isVideo,
+                            enabled = enabled,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                        ) { describing = it.id }
+                    }
                 }
             }
         }
@@ -103,6 +117,21 @@ fun EditPostScreen(onClose: () -> Unit, viewModel: EditPostViewModel = hiltViewM
         Spacer(Modifier.size(16.dp))
     }
     if (form == null) return
+    state.post?.media?.find { it.id == describing }?.let { media ->
+        AltTextSheet(
+            image = media.imageUrl,
+            isVideo = media.isVideo,
+            altText = form.altTexts[media.id].orEmpty(),
+            byAuri = media.id in state.byAuri,
+            busy = state.describing == media.id,
+            enabled = enabled && state.describing == null,
+            error = state.error,
+            onChange = { viewModel.onAltText(media.id, it) },
+            // AURI looks at photos, not videos.
+            onAskAuri = if (auriOn && !media.isVideo) ({ viewModel.describe(media.id) }) else null,
+            onDismiss = { describing = null },
+        )
+    }
     when (sheet) {
         Sheet.LOCATION -> LocationSheet(form.location, viewModel::onLocation) { sheet = null }
         Sheet.AUDIENCE -> AudienceSheet(form.audience, { viewModel.onAudience(it); sheet = null }) { sheet = null }

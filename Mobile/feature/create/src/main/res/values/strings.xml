@@ -88,4 +88,5 @@
     <string name="edit_post_save">Save changes</string>
     <string name="tag_people_pending">Not approved yet</string>
     <string name="tag_someone">Tag someone</string>
+    <string name="alt_text_video_edit">Edit the video\'s description</string>
 </resources>
