@@ -329,6 +329,14 @@ Decided by the product owner on 2026-12-06.
 - Data-only messages are sent at high priority so they arrive in Doze. Android may lower that for an app whose pushes rarely show anything; the app shows something for every one except when it is open, signed out, or for calls (not built yet).
 - Checked on 2026-12-10 against the real "VYRA Dev" Firebase project on an emulator: follow, message request and message pushes arrived and opened the right screen.
 
+## ADR-049: A new email address takes over only once it's confirmed
+- Password resets go to the email, so whoever changes it can take the account. A change needs the password (two-factor isn't asked again), and the old address stays in use until the link sent to the new one is confirmed, so a typo can't lock anyone out.
+- The waiting address is a row (`EmailChange`, one per person) and the signed link carries only its id. A new request, cancelling, or changing or resetting the password deletes the row, which ends the link. Rows are removed after `EMAIL_VERIFY_DAYS`.
+- The old address gets an email when the change is asked for, while it can still be stopped, and again when it happens. The first doesn't name the new address. There is no undo link in the second; it points to support.
+- The link uses the same address and endpoint as sign-up confirmation, so the app and the web page need nothing new. Sessions stay signed in.
+- An address in use is refused by name, as at sign-up, but only after the password is checked. If someone takes the address while the link waits, confirming it fails and nothing changes.
+- A linked Google or Apple account is not affected: it is matched by the provider's id, not the email (ADR-043).
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

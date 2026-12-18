@@ -29,6 +29,7 @@
 | Restrict: the restricted person isn't told, and their hidden comments and receipts are handled server-side | ✅ |
 | Where you're signed in: each device's name, platform, app version and last IP are shown only to you; you can sign any device out. Signed-out or unused sessions are deleted after 30 days | ✅ |
 | Email confirmation links are signed, expire after 3 days and stop working if the address changes | ✅ |
+| Changing the email needs the password and a confirmation from the new address; the old one is told; addresses never confirmed are deleted after 3 days; a waiting one is in the data export | ✅ |
 | Acceptance of each Terms/Privacy version is recorded (version, time, IP) for as long as the account exists, and included in the data export | ✅ |
 | Message reports send only the reported message to moderators, never the rest of the chat | ✅ |
 | Problem reports: screenshots have metadata removed; the support email carries no details; closed reports are deleted after a year | ✅ |

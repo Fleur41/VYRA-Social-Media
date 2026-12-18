@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from common.models import TimeStampedModel
 
@@ -142,6 +143,18 @@ class UserSettings(models.Model):
         return f"Settings({self.user_id})"
 
 
+class EmailChange(models.Model):
+    """A new address waiting for its link to be opened. The link carries the id, so deleting the row ends it."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_change")
+    email = models.EmailField()
+    requested_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self):
+        return f"EmailChange({self.user_id})"
+
+
 class LoginSession(TimeStampedModel):
     """
     One signed-in device: created at sign-in, carried in every token as the `sid` claim and
@@ -184,6 +197,8 @@ class SecurityEvent(TimeStampedModel):
         DATA_EXPORT_REQUESTED = "data_export_requested", "Data export requested"
         SESSION_REVOKED = "session_revoked", "Signed out a device"
         EMAIL_VERIFIED = "email_verified", "Email verified"
+        EMAIL_CHANGE_REQUESTED = "email_change_requested", "Email change requested"
+        EMAIL_CHANGED = "email_changed", "Email changed"
         TWO_FACTOR_ENABLED = "two_factor_enabled", "Two-factor authentication turned on"
         TWO_FACTOR_DISABLED = "two_factor_disabled", "Two-factor authentication turned off"
         TWO_FACTOR_FAILED = "two_factor_failed", "Wrong two-factor code"

@@ -124,6 +124,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun emailApi(@SignedIn retrofit: Retrofit): EmailApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun liveApi(@SignedIn retrofit: Retrofit): LiveApi = retrofit.create()
 
     @Provides

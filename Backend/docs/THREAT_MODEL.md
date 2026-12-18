@@ -48,7 +48,7 @@ private data.
 | A2b | Stolen staff or moderator password | two-factor authentication required for the admin and staff API endpoints; codes single-use and rate-limited; secrets encrypted; optional network allowlist for the admin | `twofactor`, ADR-042 |
 | A2c | Forged client IP (`X-Forwarded-For`) to dodge per-IP limits or the admin allowlist | the header is trusted only for `TRUSTED_PROXY_COUNT` proxies | `common/net.py` |
 | A3 | Account discovery through reset | reset always returns 202; login errors don't say which part was wrong | `accounts/views.py` |
-| A4 | Email takeover of the reset channel | email verification with signed links bound to the address | `accounts/verification.py` |
+| A4 | Email takeover of the reset channel | email verification with signed links bound to the address; changing it needs the password and a confirmation from the new address, the old one is warned first, and a new password cancels it | `accounts/verification.py`, `accounts/email_change.py`, ADR-049 |
 | A5 | Suspended person evades | suspension bumps the session version and blocks login; content hidden | `moderation` |
 | **Authorization and privacy** ||||
 | B1 | Reading private posts, stories, chats by id | every query goes through visibility selectors; hidden objects return 404, not 403; an automated test hits every route anonymously | `*/selectors.py`, `common/tests/test_access_control.py` |

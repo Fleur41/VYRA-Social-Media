@@ -35,14 +35,20 @@ def send(user):
 
 @transaction.atomic
 def confirm(token, request=None):
-    """The verified user, or None for a bad, expired or outdated token."""
+    """
+    The verified user, or None for a bad, expired or outdated token. Links for a changed address
+    come here too, so the app and the web page need only one kind of link.
+    """
+    from . import email_change
     from .models import SecurityEvent, User
     from .services import record_event
 
     try:
         data = signing.loads(token, salt=SALT, max_age=settings.EMAIL_VERIFY_DAYS * 86400)
-    except signing.BadSignature:
+    except signing.SignatureExpired:
         return None
+    except signing.BadSignature:
+        return email_change.confirm(token, request)
     user = User.objects.filter(pk=data.get("u"), is_active=True).first()
     if user is None or user.email.lower() != data.get("e"):
         return None

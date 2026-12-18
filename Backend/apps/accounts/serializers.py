@@ -249,6 +249,36 @@ class EmailVerifyConfirmSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=500)
 
 
+class PendingEmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    expires_at = serializers.DateTimeField()
+
+
+class EmailStateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    email_verified = serializers.BooleanField()
+    pending = PendingEmailSerializer(allow_null=True, help_text="A new address waiting for its link to be opened")
+
+
+class EmailChangeSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Password is incorrect.")
+        return value
+
+    def validate(self, attrs):
+        # After the password, so a stolen session alone can't try out addresses.
+        email = attrs["email"].strip().lower()
+        if email == self.context["request"].user.email.lower():
+            raise serializers.ValidationError({"email": ["This is already your email."]})
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError({"email": ["An account with this email already exists."]})
+        return {**attrs, "email": email}
+
+
 class LoginSessionSerializer(serializers.ModelSerializer):
     is_current = serializers.SerializerMethodField(help_text="The device making this request")
 

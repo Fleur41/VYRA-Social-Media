@@ -41,7 +41,7 @@ Each resource lives in its own app under `Backend/apps/<resource>/` (`models.py`
 | POST | `auth/password/reset/` | `email` | **public**, always 202 |
 | POST | `auth/password/reset/confirm/` | `uid, token, new_password` | **public** |
 | POST | `auth/email/verify/` | – | email a new confirmation link → 202; 204 if already verified. 5/hour |
-| POST | `auth/email/verify/confirm/` | `token` | **public**; the app opens `EMAIL_VERIFY_URL?token=…` and posts it. 400 for a bad, expired (3 days) or outdated link. Also a web page at `/account/verify-email/?token=…` (confirms on a button press) |
+| POST | `auth/email/verify/confirm/` | `token` | **public**; the app opens `EMAIL_VERIFY_URL?token=…` and posts it. Also confirms a new address from `me/email/`. 400 for a bad, expired (3 days) or outdated link. Also a web page at `/account/verify-email/?token=…` (confirms on a button press) |
 
 Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`/`ios`/`web`) and `X-App-Version` on login and register so the device list can name the device. Every token carries the session id (`sid`); refreshing keeps the same session.
 
@@ -51,6 +51,10 @@ Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`
 | GET / PATCH | `me/` | profile incl. counts and `age_group` (`teen`, `adult`, `unknown`); PATCH `username, display_name, bio, website, location, is_private`, and `birth_date` once for accounts without one (never returned or shown to others) |
 | PUT / DELETE | `me/avatar/` | multipart `avatar`; EXIF stripped |
 | GET / PATCH | `me/settings/` | theme, app_language, translation_target_language, auto_translate, interests, notify_* , personalization_enabled, onboarding_completed, `allow_mentions_from` / `allow_tags_from` (`everyone` · `following` · `nobody`), `review_tags`, `home_feed_order` (`ranked` · `latest`), `archive_stories` (default off), `daily_limit_minutes` (5–1440) and `break_reminder_minutes` (5–180), both null = off and enforced by the app; `notify_communities`, `notify_live`, `notify_opportunities`, `notify_missions` (all default on); `recommendations_reset_at` is read-only |
+| GET | `me/email/` | `{email, email_verified, pending: {email, expires_at} or null}` |
+| POST | `me/email/` | `email`, `password` → 202 with the same body: a link goes to the new address, which takes over once it's confirmed (`auth/email/verify/confirm/` or the web page); the old address is told. 400 on `password` or `email` (in use, or already yours). Replaces an earlier request. Accounts without a password set one first. 10/hour |
+| DELETE | `me/email/` | cancel the change: its link stops working. Changing or resetting the password does the same |
+| POST | `me/email/resend/` | send the link again → 202; 404 when no change is waiting. Shares the 5/hour limit of `auth/email/verify/` |
 | GET | `me/security-events/` | login/logout/password audit trail |
 | GET | `me/2fa/` | `{enabled, required, confirmed_at, recovery_codes_left}`; `required` is true for staff and moderators |
 | POST | `me/2fa/setup/` | `password` → `{secret, otpauth_uri}` (show the URI as a QR code). Restarts an unfinished setup; 409 when already on |

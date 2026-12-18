@@ -274,6 +274,7 @@ REST_FRAMEWORK = {
         "live_comments": env("THROTTLE_LIVE_COMMENTS", default="30/min"),
         "search": env("THROTTLE_SEARCH", default="120/min"),
         "email_verify": env("THROTTLE_EMAIL_VERIFY", default="5/hour"),
+        "email_change": env("THROTTLE_EMAIL_CHANGE", default="10/hour"),
         "support": env("THROTTLE_SUPPORT", default="10/hour"),
         "views": env("THROTTLE_VIEWS", default="240/min"),
         "shares": env("THROTTLE_SHARES", default="60/min"),
@@ -375,6 +376,10 @@ CELERY_BEAT_SCHEDULE = {
     "purge-old-sessions": {
         "task": "apps.accounts.tasks.purge_old_sessions",
         "schedule": crontab(hour=4, minute=0),
+    },
+    "purge-expired-email-changes": {
+        "task": "apps.accounts.tasks.purge_expired_email_changes",
+        "schedule": crontab(hour=4, minute=5),
     },
     "purge-daily-usage": {
         "task": "apps.activity.tasks.purge_daily_usage",

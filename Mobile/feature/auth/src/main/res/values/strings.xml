@@ -36,7 +36,7 @@
     <string name="save_password">Save password</string>
     <string name="new_password_done">Your password is changed. Use it the next time you sign in.</string>
     <string name="confirm_email_title">Confirm your email</string>
-    <string name="confirm_email_body">This shows that the email address on your VYRA account is yours.</string>
+    <string name="confirm_email_body">This shows that the address is yours, and uses it for your VYRA account.</string>
     <string name="confirm_email">Confirm email</string>
     <string name="confirm_email_done">Your email is confirmed.</string>
     <string name="done">Done</string>

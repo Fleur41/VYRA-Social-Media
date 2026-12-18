@@ -9,7 +9,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, serializers, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import CursorPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -28,6 +28,8 @@ from .serializers import (
     AccountDeleteSerializer,
     AuthResponseSerializer,
     AvatarSerializer,
+    EmailChangeSerializer,
+    EmailStateSerializer,
     EmailVerifyConfirmSerializer,
     LoginSerializer,
     LoginSessionSerializer,
@@ -440,3 +442,56 @@ class EmailVerifyConfirmView(APIView):
         if verification.confirm(ser.validated_data["token"], request) is None:
             raise ValidationError({"token": ["This link is invalid or has expired. Ask for a new one in the app."]})
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _email_state(user):
+    from . import email_change
+
+    change = email_change.pending(user)
+    waiting = {"email": change.email, "expires_at": email_change.expires_at(change)} if change else None
+    state = {"email": user.email, "email_verified": user.email_verified, "pending": waiting}
+    return EmailStateSerializer(state).data
+
+
+@extend_schema(tags=["account"])
+class EmailView(APIView):
+    """Your email address, and changing it. The new one takes over once the link sent to it is opened."""
+
+    def get_throttles(self):
+        self.throttle_scope = "email_change" if self.request.method == "POST" else None
+        return super().get_throttles()
+
+    @extend_schema(responses=EmailStateSerializer)
+    def get(self, request):
+        return Response(_email_state(request.user))
+
+    @extend_schema(request=EmailChangeSerializer, responses={202: EmailStateSerializer})
+    def post(self, request):
+        from . import email_change
+
+        ser = EmailChangeSerializer(data=request.data, context={"request": request})
+        ser.is_valid(raise_exception=True)
+        email_change.request_change(request.user, ser.validated_data["email"], request)
+        return Response(_email_state(request.user), status=status.HTTP_202_ACCEPTED)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request):
+        """Forget the new address: its link stops working."""
+        from . import email_change
+
+        email_change.cancel(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(tags=["account"], request=None, responses={202: EmailStateSerializer})
+class EmailResendView(APIView):
+    """Send the link to the new address again. 404 when no change is waiting."""
+
+    throttle_scope = "email_verify"
+
+    def post(self, request):
+        from . import email_change
+
+        if email_change.resend(request.user) is None:
+            raise NotFound("No email change is waiting. Enter the new address again.")
+        return Response(_email_state(request.user), status=status.HTTP_202_ACCEPTED)

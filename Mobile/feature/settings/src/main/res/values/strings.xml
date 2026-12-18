@@ -162,4 +162,17 @@
     <string name="language_translate">Translate into</string>
     <string name="language_translate_note">When you tap Translate, the text is shown in this language.</string>
     <string name="save">Save</string>
+    <string name="email">Email</string>
+    <string name="email_body">For signing in, resetting your password and messages about your account. Nobody else sees it.</string>
+    <string name="email_confirmed">Confirmed</string>
+    <string name="email_not_confirmed">Not confirmed yet. Confirm it, so a password reset is sure to reach you.</string>
+    <string name="email_send_link">Send link</string>
+    <string name="email_waiting">Open the link we sent to this address to start using it. Until then, your current email stays.</string>
+    <string name="email_send_again">Send again</string>
+    <string name="email_cancel_change">Cancel change</string>
+    <string name="email_change">Change your email</string>
+    <string name="email_new">New email</string>
+    <string name="email_new_hint">We\'ll send it a link. Your email changes once you confirm it there.</string>
+    <string name="email_needs_password">To change the email of an account made with Google, set a password first. It\'s used to check it\'s really you.</string>
+    <string name="email_sent_to">Link sent to %1$s</string>
 </resources>

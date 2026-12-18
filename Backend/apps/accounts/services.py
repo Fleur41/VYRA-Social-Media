@@ -93,6 +93,9 @@ def revoke_all_sessions(user):
 
 @transaction.atomic
 def change_password(user, new_password, request=None):
+    from . import email_change
+
+    email_change.cancel(user)  # it may be a thief's
     user.set_password(new_password)
     user.save(update_fields=["password"])
     revoke_all_sessions(user)
@@ -140,6 +143,9 @@ def delete_account(user):
 
 def reset_password(user, new_password, request):
     """A reset from an email link: the new password, every device signed out, and a security event."""
+    from . import email_change
+
+    email_change.cancel(user)
     user.set_password(new_password)
     user.save(update_fields=["password"])
     revoke_all_sessions(user)

@@ -154,6 +154,8 @@ import com.vyra.feature.settings.DevicesScreen
 import com.vyra.feature.settings.LegalRoute
 import com.vyra.feature.settings.LegalScreen
 import com.vyra.feature.settings.NewTermsDialog
+import com.vyra.feature.settings.EmailRoute
+import com.vyra.feature.settings.EmailScreen
 import com.vyra.feature.settings.InterestsRoute
 import com.vyra.feature.settings.InterestsScreen
 import com.vyra.feature.settings.LanguageRoute
@@ -239,7 +241,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
             !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<TwoFactorSettingsRoute>() &&
-            !screen.hasRoute<InterestsRoute>() &&
+            !screen.hasRoute<InterestsRoute>() && !screen.hasRoute<EmailRoute>() &&
             !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>() &&
             !screen.hasRoute<CallRoute>()
     } ?: true
@@ -555,6 +557,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
                     onLanguage = { nav.navigate(LanguageRoute) { launchSingleTop = true } },
                     onPrivacy = { nav.navigate(PrivacyRoute) { launchSingleTop = true } },
+                    onEmail = { nav.navigate(EmailRoute) { launchSingleTop = true } },
                     onTwoFactor = { nav.navigate(TwoFactorSettingsRoute) { launchSingleTop = true } },
                     onDeleteAccount = { nav.navigate(DeleteAccountRoute) { launchSingleTop = true } },
                     onDownloadData = { nav.navigate(DataExportRoute) { launchSingleTop = true } },
@@ -567,6 +570,12 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<PrivacyRoute> { PrivacyScreen(onBack) }
             composable<InterestsRoute> { InterestsScreen(onBack) }
             composable<LanguageRoute> { LanguageScreen(onBack) }
+            composable<EmailRoute> {
+                EmailScreen(
+                    onBack = onBack,
+                    onSetPassword = { nav.navigate(PasswordRoute) { popUpTo<EmailRoute> { inclusive = true } } },
+                )
+            }
             composable<TwoFactorSettingsRoute> {
                 TwoFactorSettingsScreen(
                     onBack = onBack,

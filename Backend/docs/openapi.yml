@@ -3996,6 +3996,74 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/me/email/:
+    get:
+      operationId: me_email_retrieve
+      description: Your email address, and changing it. The new one takes over once
+        the link sent to it is opened.
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
+    post:
+      operationId: me_email_create
+      description: Your email address, and changing it. The new one takes over once
+        the link sent to it is opened.
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
+    delete:
+      operationId: me_email_destroy
+      description: 'Forget the new address: its link stops working.'
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/me/email/resend/:
+    post:
+      operationId: me_email_resend_create
+      description: Send the link to the new address again. 404 when no change is waiting.
+      tags:
+      - account
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
   /api/v1/me/export/:
     get:
       operationId: me_export_retrieve
@@ -7420,7 +7488,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedEdgeFollowerList'
+                $ref: '#/components/schemas/PaginatedProfileEdgeFollowerList'
           description: ''
   /api/v1/users/{username}/following/:
     get:
@@ -7454,7 +7522,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedEdgeFollowingList'
+                $ref: '#/components/schemas/PaginatedProfileEdgeFollowingList'
           description: ''
   /api/v1/users/{username}/hide-story/:
     post:
@@ -9211,17 +9279,6 @@ components:
       required:
       - since
       - user
-    EdgeFollowing:
-      type: object
-      properties:
-        user:
-          $ref: '#/components/schemas/UserSummary'
-        since:
-          type: string
-          format: date-time
-      required:
-      - since
-      - user
     EdgeFriend:
       type: object
       properties:
@@ -9266,6 +9323,38 @@ components:
       required:
       - since
       - user
+    EmailChangeRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    EmailState:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        email_verified:
+          type: boolean
+        pending:
+          allOf:
+          - $ref: '#/components/schemas/PendingEmail'
+          nullable: true
+          description: A new address waiting for its link to be opened
+      required:
+      - email
+      - email_verified
+      - pending
     EmailVerifyConfirmRequest:
       type: object
       properties:
@@ -11374,25 +11463,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdgeFollower'
-    PaginatedEdgeFollowingList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/EdgeFollowing'
     PaginatedEdgeFriendList:
       type: object
       required:
@@ -11771,6 +11841,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProblemReport'
+    PaginatedProfileEdgeFollowerList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileEdgeFollower'
+    PaginatedProfileEdgeFollowingList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileEdgeFollowing'
     PaginatedQueueItemList:
       type: object
       required:
@@ -12334,6 +12442,18 @@ components:
           type: boolean
         auri_save_history:
           type: boolean
+    PendingEmail:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
     PendingTag:
       type: object
       description: 'For the post''s author and the tagged person: includes approval
@@ -12985,6 +13105,36 @@ components:
       - relationship
       - username
       - website
+    ProfileEdgeFollower:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        since:
+          type: string
+          format: date-time
+        follow_status:
+          type: string
+          readOnly: true
+      required:
+      - follow_status
+      - since
+      - user
+    ProfileEdgeFollowing:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        since:
+          type: string
+          format: date-time
+        follow_status:
+          type: string
+          readOnly: true
+      required:
+      - follow_status
+      - since
+      - user
     Provenance:
       type: object
       properties:

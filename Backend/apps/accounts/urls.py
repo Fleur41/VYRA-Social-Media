@@ -22,6 +22,8 @@ account_urlpatterns = [
     path("security-events/", views.SecurityEventListView.as_view(), name="me-security-events"),
     path("sessions/", views.SessionListView.as_view(), name="me-sessions"),
     path("sessions/<uuid:session_id>/", views.SessionDetailView.as_view(), name="me-session"),
+    path("email/", views.EmailView.as_view(), name="me-email"),
+    path("email/resend/", views.EmailResendView.as_view(), name="me-email-resend"),
     path("delete/", views.AccountDeleteView.as_view(), name="me-delete"),
 ]
 

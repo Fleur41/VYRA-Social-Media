@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private val ACCOUNT = Account(
+internal val ACCOUNT = Account(
     id = "me", username = "me", email = "me@vyra.example", emailVerified = true, displayName = "Me", avatarUrl = null, isVerified = false,
     bio = "", website = "", location = "", isPrivate = false, postsCount = 0, followersCount = 0, followingCount = 0,
 )
@@ -51,10 +51,11 @@ private class FakePreferences(var saved: AccountPreferences = AccountPreferences
     override suspend fun languages() = Outcome.Success(listOf(Language("en", "English"), Language("sw", "Kiswahili")))
 }
 
-private class FakeAccounts(private val stored: Account) : AccountRepository {
+internal class FakeAccounts(private val stored: Account) : AccountRepository {
     val changes = mutableListOf<ProfileChanges>()
     override val account = MutableStateFlow<Account?>(stored)
-    override suspend fun refresh() = Outcome.Success(Unit)
+    var refreshed = 0
+    override suspend fun refresh() = Outcome.Success(Unit).also { refreshed++ }
     override suspend fun update(changes: ProfileChanges): Outcome<Unit> {
         this.changes += changes
         account.value = stored.copy(isPrivate = changes.isPrivate ?: stored.isPrivate)

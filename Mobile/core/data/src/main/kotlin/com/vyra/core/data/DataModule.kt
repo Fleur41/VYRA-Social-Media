@@ -46,6 +46,8 @@ internal interface DataModule {
 
     @Binds fun preferences(repository: DefaultPreferencesRepository): PreferencesRepository
 
+    @Binds fun email(repository: DefaultEmailRepository): EmailRepository
+
     @Binds fun lives(repository: DefaultLiveRepository): LiveRepository
 
     @Binds fun onboarding(repository: DefaultOnboardingRepository): OnboardingRepository

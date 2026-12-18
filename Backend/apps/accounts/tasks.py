@@ -14,3 +14,11 @@ def purge_old_sessions():
     from .sessions import purge_old
 
     return purge_old()
+
+
+@shared_task
+def purge_expired_email_changes():
+    """Forget new addresses whose link was never opened."""
+    from .email_change import purge_expired
+
+    return purge_expired()

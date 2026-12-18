@@ -22,7 +22,7 @@ def _files(prefix, items):
 
 
 def account(user):
-    from apps.accounts.models import SecurityEvent, UserSettings
+    from apps.accounts.models import EmailChange, SecurityEvent, UserSettings
     from apps.notifications.models import Device
     from apps.social_login.models import SocialIdentity
 
@@ -46,6 +46,7 @@ def account(user):
     data = {
         "profile": profile,
         "settings": settings_row,
+        "pending_email_change": _rows(EmailChange.objects.filter(user=user), "email", "requested_at"),
         "security_events": _rows(
             SecurityEvent.objects.filter(user=user).order_by("created_at"),
             "event_type",

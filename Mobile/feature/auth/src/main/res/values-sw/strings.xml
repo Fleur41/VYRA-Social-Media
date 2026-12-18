@@ -36,7 +36,7 @@
     <string name="save_password">Hifadhi nenosiri</string>
     <string name="new_password_done">Nenosiri lako limebadilishwa. Litumie utakapoingia tena.</string>
     <string name="confirm_email_title">Thibitisha barua pepe yako</string>
-    <string name="confirm_email_body">Hii inaonyesha kuwa barua pepe ya akaunti yako ya VYRA ni yako.</string>
+    <string name="confirm_email_body">Hii inaonyesha kuwa anwani hii ni yako, na itatumika kwa akaunti yako ya VYRA.</string>
     <string name="confirm_email">Thibitisha barua pepe</string>
     <string name="confirm_email_done">Barua pepe yako imethibitishwa.</string>
     <string name="done">Nimemaliza</string>

@@ -162,4 +162,17 @@
     <string name="language_translate">Tafsiri kwa</string>
     <string name="language_translate_note">Ukigusa Tafsiri, maandishi yataonyeshwa kwa lugha hii.</string>
     <string name="save">Hifadhi</string>
+    <string name="email">Barua pepe</string>
+    <string name="email_body">Ya kuingia, kubadilisha nenosiri na ujumbe kuhusu akaunti yako. Hakuna mtu mwingine anayeiona.</string>
+    <string name="email_confirmed">Imethibitishwa</string>
+    <string name="email_not_confirmed">Bado haijathibitishwa. Ithibitishe ili kiungo cha kubadilisha nenosiri kikufikie kwa uhakika.</string>
+    <string name="email_send_link">Tuma kiungo</string>
+    <string name="email_waiting">Fungua kiungo tulichotuma kwa anwani hii ili kuanza kuitumia. Hadi hapo, barua pepe yako ya sasa inabaki.</string>
+    <string name="email_send_again">Tuma tena</string>
+    <string name="email_cancel_change">Ghairi mabadiliko</string>
+    <string name="email_change">Badilisha barua pepe yako</string>
+    <string name="email_new">Barua pepe mpya</string>
+    <string name="email_new_hint">Tutaitumia kiungo. Barua pepe yako itabadilika ukishathibitisha hapo.</string>
+    <string name="email_needs_password">Kubadilisha barua pepe ya akaunti iliyofunguliwa kwa Google, weka nenosiri kwanza. Linatumika kuhakikisha ni wewe kweli.</string>
+    <string name="email_sent_to">Kiungo kimetumwa kwa %1$s</string>
 </resources>
