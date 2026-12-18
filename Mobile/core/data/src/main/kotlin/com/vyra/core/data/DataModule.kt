@@ -42,6 +42,8 @@ internal interface DataModule {
 
     @Binds fun settings(repository: DefaultSettingsRepository): SettingsRepository
 
+    @Binds fun twoFactor(repository: DefaultTwoFactorRepository): TwoFactorRepository
+
     @Binds fun lives(repository: DefaultLiveRepository): LiveRepository
 
     @Binds fun onboarding(repository: DefaultOnboardingRepository): OnboardingRepository

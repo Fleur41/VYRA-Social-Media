@@ -101,7 +101,7 @@ import com.vyra.core.ui.timeAgo
 /** A screen in Settings with a title, a back button and a snackbar for [error]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsPage(
+internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     error: AppError? = null,
@@ -131,13 +131,13 @@ private fun SettingsPage(
 }
 
 @Composable
-private fun Note(text: String, modifier: Modifier = Modifier) {
+internal fun Note(text: String, modifier: Modifier = Modifier) {
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = modifier)
 }
 
 /** A large bold title with what the page is for under it. */
 @Composable
-private fun Intro(title: String, body: String? = null) {
+internal fun Intro(title: String, body: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             title,
@@ -180,7 +180,7 @@ private fun IconRow(
 
 /** A grey button that fits in a row. */
 @Composable
-private fun SmallButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun SmallButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
@@ -206,7 +206,7 @@ private fun DangerRow(text: String, enabled: Boolean = true, onClick: () -> Unit
 }
 
 @Composable
-private fun FormColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun FormColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -731,7 +731,7 @@ private val ProblemStatus.label
 
 /** A rounded grey box around one thing on a page, like the state of a download. */
 @Composable
-private fun Panel(content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(content: @Composable ColumnScope.() -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
@@ -743,7 +743,7 @@ private fun Panel(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun StatusTitle(icon: ImageVector, text: String, tint: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun StatusTitle(icon: ImageVector, text: String, tint: Color = MaterialTheme.colorScheme.onSurface) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, tint = tint)
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextField
@@ -124,6 +125,7 @@ fun SettingsScreen(
     onBlocked: () -> Unit,
     onDevices: () -> Unit,
     onPassword: () -> Unit,
+    onTwoFactor: () -> Unit,
     onDeleteAccount: () -> Unit,
     onDownloadData: () -> Unit,
     onLegal: () -> Unit,
@@ -139,6 +141,7 @@ fun SettingsScreen(
             R.string.your_account,
             listOf(
                 Row(R.string.password_entry, Icons.Outlined.Lock, onClick = onPassword),
+                Row(R.string.tfa_title, Icons.Outlined.VerifiedUser, onClick = onTwoFactor),
                 Row(R.string.devices, Icons.Outlined.Devices, onClick = onDevices),
             ),
         ),

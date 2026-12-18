@@ -60,7 +60,7 @@ private class FakeSettingsApi : SettingsApi {
     override suspend fun problems(path: String) = PageDto<ProblemDto>(null, emptyList())
 }
 
-private class FakeTokens : TokenStore {
+internal class FakeTokens : TokenStore {
     override val tokens = MutableStateFlow<Tokens?>(Tokens("a", "r"))
     override suspend fun current() = tokens.value
     override suspend fun save(tokens: Tokens) {

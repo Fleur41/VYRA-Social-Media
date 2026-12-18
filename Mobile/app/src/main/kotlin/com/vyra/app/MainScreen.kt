@@ -156,6 +156,8 @@ import com.vyra.feature.settings.LegalScreen
 import com.vyra.feature.settings.NewTermsDialog
 import com.vyra.feature.settings.PasswordRoute
 import com.vyra.feature.settings.PasswordScreen
+import com.vyra.feature.settings.TwoFactorSettingsRoute
+import com.vyra.feature.settings.TwoFactorSettingsScreen
 import com.vyra.feature.settings.ProblemsRoute
 import com.vyra.feature.settings.ProblemsScreen
 import com.vyra.feature.settings.ReportProblemRoute
@@ -230,7 +232,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
-            !screen.hasRoute<DataExportRoute>() &&
+            !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<TwoFactorSettingsRoute>() &&
             !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>() &&
             !screen.hasRoute<CallRoute>()
     } ?: true
@@ -543,6 +545,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
+                    onTwoFactor = { nav.navigate(TwoFactorSettingsRoute) { launchSingleTop = true } },
                     onDeleteAccount = { nav.navigate(DeleteAccountRoute) { launchSingleTop = true } },
                     onDownloadData = { nav.navigate(DataExportRoute) { launchSingleTop = true } },
                     onLegal = { nav.navigate(LegalRoute) { launchSingleTop = true } },
@@ -551,6 +554,12 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<DevicesRoute> { DevicesScreen(onBack) }
             composable<PasswordRoute> { PasswordScreen(onBack) }
+            composable<TwoFactorSettingsRoute> {
+                TwoFactorSettingsScreen(
+                    onBack = onBack,
+                    onSetPassword = { nav.navigate(PasswordRoute) { popUpTo<TwoFactorSettingsRoute> { inclusive = true } } },
+                )
+            }
             composable<DeleteAccountRoute> {
                 DeleteAccountScreen(
                     onBack = onBack,

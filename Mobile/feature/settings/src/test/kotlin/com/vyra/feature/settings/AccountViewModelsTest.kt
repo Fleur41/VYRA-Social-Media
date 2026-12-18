@@ -31,7 +31,7 @@ import java.time.Instant
 private fun device(id: String, here: Boolean = false) =
     SignedInDevice(id, "Pixel", "android", "1.0", null, Instant.EPOCH, null, here)
 
-private class FakeSettings : SettingsRepository {
+internal class FakeSettings : SettingsRepository {
     var hasPassword = true
     var passwordError: AppError? = null
     var accepted: List<String>? = null
