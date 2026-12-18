@@ -179,4 +179,5 @@
     <string name="privacy_review_tags_body">New tags stay hidden until you approve them.</string>
     <string name="privacy_tags_waiting">See tags to review</string>
     <string name="archive_entry">Archive</string>
+    <string name="saved_entry">Saved</string>
 </resources>

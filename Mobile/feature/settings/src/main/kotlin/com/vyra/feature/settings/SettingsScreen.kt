@@ -78,6 +78,7 @@ import com.vyra.core.data.AuthRepository
 import com.vyra.core.datastore.AppPreferences
 import com.vyra.core.datastore.ThemeChoice
 import com.vyra.core.designsystem.BackButton
+import com.vyra.core.designsystem.VyraIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -135,6 +136,7 @@ fun SettingsScreen(
     onTwoFactor: () -> Unit,
     onEmail: () -> Unit,
     onInterests: () -> Unit,
+    onSaved: () -> Unit,
     onArchive: () -> Unit,
     onLanguage: () -> Unit,
     onPrivacy: () -> Unit,
@@ -165,6 +167,7 @@ fun SettingsScreen(
                 Row(R.string.theme, Icons.Outlined.DarkMode, stringResource(state.theme.label)) { choosingTheme = true },
                 Row(R.string.app_language, Icons.Outlined.Language, languageName(AppLanguage.chosen(LocalContext.current)), onClick = onLanguage),
                 Row(R.string.interests, Icons.Outlined.Interests, onClick = onInterests),
+                Row(R.string.saved_entry, VyraIcons.Save, onClick = onSaved),
                 Row(R.string.archive_entry, Icons.Outlined.Archive, onClick = onArchive),
             ),
         ),

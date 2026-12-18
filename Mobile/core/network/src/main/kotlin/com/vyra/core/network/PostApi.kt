@@ -304,6 +304,7 @@ object Paths {
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     const val ARCHIVE = "api/v1/me/archive/"
+    const val SAVED = "api/v1/me/saved/"
     const val PENDING_TAGS = "api/v1/me/tags/pending/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun userReels(username: String) = "api/v1/users/$username/posts/?kind=reel"

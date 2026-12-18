@@ -78,6 +78,10 @@
     <string name="tag_review_empty_body">Mtu akikutambulisha, na umechagua kukagua kwanza, utasubiri hapa.</string>
     <string name="archive_title">Hifadhi</string>
     <string name="archive_note">Ni wewe tu unayeweza kuona haya. Ili kurudisha moja, lifungue na uchague Onyesha kwenye wasifu kwenye menyu yake.</string>
-    <string name="archive_none_title">Hakuna kilichohifadhiwa</string>
+    <string name="archive_none_title">Hifadhi yako ni tupu</string>
     <string name="archive_none_body">Weka chapisho kwenye hifadhi kupitia menyu yake ili kuliondoa kwenye wasifu wako bila kulifuta. Likes na maoni yake yanabaki.</string>
+    <string name="saved_posts_title">Zilizohifadhiwa</string>
+    <string name="saved_posts_note">Ni wewe tu unayeweza kuona ulichohifadhi.</string>
+    <string name="saved_posts_none_title">Bado hujahifadhi chochote</string>
+    <string name="saved_posts_none_body">Gusa alama ya kuhifadhi kwenye chapisho au reel ili kuiweka hapa. Hakuna anayeambiwa kwamba umeihifadhi.</string>
 </resources>

@@ -80,4 +80,8 @@
     <string name="archive_note">Only you can see these. To bring one back, open it and choose Show on profile in its menu.</string>
     <string name="archive_none_title">Nothing archived</string>
     <string name="archive_none_body">Archive a post from its menu to take it off your profile without deleting it. Its likes and comments are kept.</string>
+    <string name="saved_posts_title">Saved</string>
+    <string name="saved_posts_note">Only you can see what you\'ve saved.</string>
+    <string name="saved_posts_none_title">Nothing saved yet</string>
+    <string name="saved_posts_none_body">Tap the bookmark on a post or reel to keep it here. Nobody is told that you saved it.</string>
 </resources>

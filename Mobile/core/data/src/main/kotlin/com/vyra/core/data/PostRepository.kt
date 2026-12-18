@@ -112,6 +112,9 @@ interface PostRepository {
     /** This person's archived posts, newest first. */
     fun archive(): Flow<PagingData<Post>>
 
+    /** Posts this person saved, the last saved first. Nobody else can see what they save. */
+    fun saved(): Flow<PagingData<Post>>
+
     /** Hides their own post from everyone else, or puts it back where it was. */
     suspend fun setArchived(id: String, archived: Boolean): Outcome<Unit>
 
@@ -147,7 +150,7 @@ internal class DefaultPostRepository @Inject constructor(
 
     override fun reels() = list(REELS, Paths.REELS)
 
-    /** Counts posts taken out of the archive: only the server knows their place, so profiles load again. */
+    /** Counts posts taken out of the archive: only the server knows their place, so lists load again. */
     private val restored = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -160,6 +163,9 @@ internal class DefaultPostRepository @Inject constructor(
     }
 
     override fun archive() = list("archive", Paths.ARCHIVE)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun saved() = restored.flatMapLatest { list(SAVED, Paths.SAVED) }
 
     override fun explore(feed: ExploreFeed) = when (feed) {
         ExploreFeed.ForYou -> list("explore:for_you", Paths.EXPLORE)
@@ -248,7 +254,11 @@ internal class DefaultPostRepository @Inject constructor(
         dao.setSaved(id, saved)
         taps.withLock {
             val result = caller.call { if (saved) api.save(id) else api.unsave(id) }
-            if (result is Outcome.Failure && dao.get(id)?.saved == saved) dao.setSaved(id, !saved)
+            when (result) {
+                // The Saved page may be open behind the post.
+                is Outcome.Success -> if (saved) dao.putFirst(id, SAVED) else dao.takeOut(id, SAVED)
+                is Outcome.Failure -> if (dao.get(id)?.saved == saved) dao.setSaved(id, !saved)
+            }
             result
         }
     }
@@ -355,6 +365,7 @@ internal class DefaultPostRepository @Inject constructor(
     private companion object {
         const val HOME = "home"
         const val REELS = "reels"
+        const val SAVED = "saved"
         val PREPARING_CHECKS = listOf(3, 5, 10, 20, 30, 60, 120, 300)
         val VIEWS_DELAY = 5.seconds
         fun userList(username: String) = "user:${username.lowercase()}"

@@ -18,6 +18,7 @@ import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.NewTagDto
 import com.vyra.core.network.PageDto
+import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.SoundChangeDto
 import com.vyra.core.network.SoundDto
@@ -91,7 +92,8 @@ private class FakePostApi : PostApi {
     }
     override suspend fun like(id: String) = onLike(true)
     override suspend fun unlike(id: String) = onLike(false)
-    override suspend fun save(id: String) = throw IOException()
+    var onSave: () -> Unit = { throw IOException() }
+    override suspend fun save(id: String) = onSave()
     override suspend fun unsave(id: String) = Unit
     override suspend fun hide(id: String) = Unit
     override suspend fun comments(path: String): PageDto<CommentDto> = error("unused")
@@ -143,6 +145,27 @@ class PostRepositoryTest {
         assertEquals(true, posts.post("a").first()?.isArchived)
         val feed = database.postDao().page("home").load(PagingSource.LoadParams.Refresh(null, 10, false))
         assertEquals(listOf("b"), (feed as PagingSource.LoadResult.Page).data.map { it.id })
+    }
+
+    @Test fun `saving puts a post first on the Saved page and unsaving takes it off, not out of other lists`() = runBlocking {
+        api.pages = { path -> PageDto(null, if (path == Paths.SAVED) listOf(post("b")) else listOf(post("a"), post("b"))) }
+        home()
+        posts.saved().asSnapshot()
+        assertEquals(Outcome.Failure(AppError.Offline), posts.setSaved("a", true))
+        assertEquals(listOf("b"), cached("saved"))
+        api.onSave = { }
+        posts.setSaved("a", true)
+        assertEquals(listOf("a", "b"), cached("saved"))
+        posts.setSaved("b", false)
+        assertEquals(listOf("a"), cached("saved"))
+        posts.setSaved("b", true)
+        assertEquals(listOf("b", "a"), cached("saved"))
+        assertEquals(listOf("a", "b"), cached("home"))
+    }
+
+    private suspend fun cached(list: String): List<String> {
+        val page = database.postDao().page(list).load(PagingSource.LoadParams.Refresh(null, 20, false))
+        return (page as PagingSource.LoadResult.Page).data.map { it.id }
     }
 
     @Test fun `an edit sends only what changed, shows everywhere, and keeps a reel's sound`() = runBlocking {

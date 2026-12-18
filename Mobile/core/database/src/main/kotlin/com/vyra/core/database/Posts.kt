@@ -74,6 +74,14 @@ abstract class PostDao {
         insertEntries(lists.map { PostListEntry(it, post.id, (firstPosition(it) ?: 0) - 1) })
     }
 
+    /** Puts a post that's already cached first in [list]. */
+    @Transaction
+    open suspend fun putFirst(id: String, list: String) {
+        if (get(id) == null) return
+        takeOut(id, list)
+        insertEntries(listOf(PostListEntry(list, id, (firstPosition(list) ?: 0) - 1)))
+    }
+
     @Transaction
     open suspend fun clearList(list: String) {
         deleteEntries(list)
@@ -151,6 +159,9 @@ abstract class PostDao {
 
     @Query("DELETE FROM post_lists WHERE postId = :id")
     protected abstract suspend fun deleteEntriesOf(id: String)
+
+    @Query("DELETE FROM post_lists WHERE postId = :id AND list = :list")
+    abstract suspend fun takeOut(id: String, list: String)
 
     /** Takes a post out of every other list. */
     @Query("DELETE FROM post_lists WHERE postId = :id AND list != :list")
