@@ -39,6 +39,23 @@ data class UserDto(
 @JsonClass(generateAdapter = true)
 data class MentionDto(val username: String)
 
+/** A tag on a post. [x] and [y] are 0–1 on the photo [mediaId]; all three are null for a tag on the whole post. */
+@JsonClass(generateAdapter = true)
+data class PostTagDto(
+    val user: UserDto,
+    @Json(name = "media_id") val mediaId: String?,
+    val x: Float?,
+    val y: Float?,
+)
+
+@JsonClass(generateAdapter = true)
+data class NewTagDto(
+    val username: String,
+    @Json(name = "media_id") val mediaId: String?,
+    val x: Float?,
+    val y: Float?,
+)
+
 @JsonClass(generateAdapter = true)
 data class RenditionDto(val label: String, val url: String?)
 
@@ -99,6 +116,8 @@ data class PostDto(
     @Json(name = "created_at") val createdAt: String,
     /** A reel's sound, with who made it. */
     val audio: SoundDto? = null,
+    /** People tagged, once they allow it. */
+    val tags: List<PostTagDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
@@ -127,6 +146,7 @@ data class NewPostDto(
     @Json(name = "comments_enabled") val commentsEnabled: Boolean,
     @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
     @Json(name = "location_name") val locationName: String = "",
+    val tags: List<NewTagDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)

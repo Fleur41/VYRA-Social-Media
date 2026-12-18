@@ -6,9 +6,11 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
 import com.vyra.core.data.AuriTools
+import com.vyra.core.data.NewTag
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.PostOptions
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.User
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,9 @@ data class Photo(
     val byAuri: Boolean = false,
 )
 
+/** Someone to tag, at a point (0–1) on the photo [photo], or on the whole post when there's none. */
+data class TaggedPerson(val user: User, val photo: String? = null, val x: Float? = null, val y: Float? = null)
+
 data class CreateState(
     val caption: String = "",
     val photos: List<Photo> = emptyList(),
@@ -35,6 +40,7 @@ data class CreateState(
     val allowComments: Boolean = true,
     val allowDownloads: Boolean = false,
     val location: String = "",
+    val tags: List<TaggedPerson> = emptyList(),
     val sharing: Boolean = false,
     /** The photo being uploaded, counted from 1. */
     val uploading: Int? = null,
@@ -67,13 +73,24 @@ class CreateViewModel @Inject constructor(
 
     fun onLocation(value: String) = edit { it.copy(location = value.take(MAX_LOCATION)) }
 
+    /** Tagging someone again moves them: each person is tagged once. */
+    fun tag(person: TaggedPerson) = edit { state ->
+        val others = state.tags.filter { it.user.id != person.user.id }
+        if (others.size < MAX_TAGS) state.copy(tags = others + person) else state
+    }
+
+    fun untag(userId: String) = edit { state -> state.copy(tags = state.tags.filter { it.user.id != userId }) }
+
     fun addPhotos(uris: List<String>) = edit { state ->
         val new = uris.filter { uri -> state.photos.none { it.uri == uri } }.map { Photo(it) }
         state.copy(photos = (state.photos + new).take(MAX_PHOTOS))
     }
 
     fun removePhoto(uri: String) =
-        edit { state -> state.copy(photos = state.photos.filter { it.uri != uri }, unreadablePhoto = false) }
+        edit { state ->
+            // The people tagged on it go with it.
+            state.copy(photos = state.photos.filter { it.uri != uri }, tags = state.tags.filter { it.photo != uri }, unreadablePhoto = false)
+        }
 
     fun onAltText(uri: String, value: String) = edit { state ->
         state.copy(photos = state.photos.map { if (it.uri == uri) it.copy(altText = value.take(MAX_ALT_TEXT), byAuri = false) else it })
@@ -103,7 +120,7 @@ class CreateViewModel @Inject constructor(
             val ids = uploadPhotos()
             if (ids != null) {
                 val form = _state.value
-                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location)
+                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location, form.newTags())
                 when (val result = posts.create(form.caption, ids, options)) {
                     is Outcome.Success -> _state.update { it.copy(shared = true) }
                     is Outcome.Failure -> _state.update { it.copy(error = result.error) }
@@ -111,6 +128,10 @@ class CreateViewModel @Inject constructor(
             }
             _state.update { it.copy(sharing = it.shared, uploading = null) }
         }
+    }
+
+    private fun CreateState.newTags() = tags.map { tag ->
+        NewTag(tag.user.username, photos.find { it.uri == tag.photo }?.mediaId, tag.x, tag.y)
     }
 
     /**
@@ -160,6 +181,8 @@ class CreateViewModel @Inject constructor(
 
     companion object {
         const val MAX_PHOTOS = 10
+        /** As on the server. */
+        const val MAX_TAGS = 20
         private const val MAX_CAPTION = 2200
         private const val MAX_ALT_TEXT = 500
         /** As on the server (`Post.location_name`). */

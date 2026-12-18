@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Repeat
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.vyra.core.data.Media
 import com.vyra.core.data.OriginalPost
 import com.vyra.core.data.Post
+import com.vyra.core.data.PostTag
 import com.vyra.core.data.User
 import com.vyra.core.data.VideoStatus
 import com.vyra.core.designsystem.Avatar
@@ -78,6 +80,7 @@ fun PostCard(
     onSend: (Post) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showTagged by rememberSaveable(post.id) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Header(post, actions, onUser, onReport)
         // With a photo or video, the caption explains it underneath, as on Instagram; text alone is the post.
@@ -94,7 +97,11 @@ fun PostCard(
                     .padding(horizontal = 16.dp),
             )
         }
-        if (post.media.isNotEmpty()) MediaPager(post.media)
+        if (post.media.isNotEmpty()) {
+            MediaPager(post.media, post.tags, onUser) { showTagged = true }
+        } else if (post.tags.isNotEmpty()) {
+            With(post.tags) { showTagged = true }
+        }
         post.original?.let { Original(it, onUser, onOpen) }
         Buttons(post, actions, onComments, onSend)
         LikedBy(post)
@@ -120,6 +127,29 @@ fun PostCard(
                     .padding(horizontal = 16.dp, vertical = 2.dp),
             )
         }
+    }
+    if (showTagged && post.tags.isNotEmpty()) TaggedPeopleSheet(post, onUser, onDismiss = { showTagged = false })
+}
+
+/** People tagged in a post without a photo, which has nowhere to put their names: "With amina and 2 others". */
+@Composable
+private fun With(tags: List<PostTag>, onClick: () -> Unit) {
+    val first = tags.first().user.username
+    val others = tags.size - 1
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (others > 0) pluralStringResource(R.plurals.tagged_with_others, others, first, others) else stringResource(R.string.tagged_with, first),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -210,7 +240,12 @@ fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit) {
 }
 
 @Composable
-private fun MediaPager(media: List<Media>) {
+private fun MediaPager(
+    media: List<Media>,
+    tags: List<PostTag> = emptyList(),
+    onUser: (String) -> Unit = {},
+    onTagged: () -> Unit = {},
+) {
     val pager = rememberPagerState { media.size }
     // The first photo sets the height, within limits, so the list doesn't jump while swiping.
     val ratio = media.first().aspectRatio.coerceIn(0.8f, 1.91f)
@@ -223,7 +258,15 @@ private fun MediaPager(media: List<Media>) {
                 when {
                     videoUrl != null -> TapToPlayVideo(videoUrl, item.imageUrl, description, Modifier.fillMaxSize())
                     item.isVideo -> VideoNotice(item, Modifier.align(Alignment.Center))
-                    else -> RemoteImage(item.imageUrl, description, Modifier.fillMaxSize())
+                    else -> TaggedPhoto(item, description, tags, onUser)
+                }
+                // Tags on the whole post show on each of its photos.
+                if (tags.any { it.mediaId == null || it.mediaId == item.id }) {
+                    IconButton(onClick = onTagged, modifier = Modifier.align(Alignment.BottomStart)) {
+                        Box(Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) {
+                            Icon(Icons.Filled.Person, stringResource(R.string.tagged_people), Modifier.size(16.dp), tint = Color.White)
+                        }
+                    }
                 }
             }
         }
@@ -242,6 +285,24 @@ private fun MediaPager(media: List<Media>) {
             )
         }
     }
+}
+
+/** A tap shows the names where they were put, and another hides them. */
+@Composable
+private fun TaggedPhoto(photo: Media, description: String?, tags: List<PostTag>, onUser: (String) -> Unit) {
+    val placed = tags.mapNotNull { tag ->
+        val x = tag.x
+        val y = tag.y
+        if (tag.mediaId == photo.id && x != null && y != null) PlacedTag(tag.user.username, x, y) else null
+    }
+    if (placed.isEmpty()) {
+        RemoteImage(photo.imageUrl, description, Modifier.fillMaxSize())
+        return
+    }
+    var shown by rememberSaveable(photo.id) { mutableStateOf(false) }
+    val label = stringResource(if (shown) R.string.tagged_hide else R.string.tagged_show)
+    RemoteImage(photo.imageUrl, description, Modifier.fillMaxSize().clickable(onClickLabel = label) { shown = !shown })
+    if (shown) PhotoTags(placed, photo.aspectRatio, fills = true, onTag = onUser, modifier = Modifier.fillMaxSize())
 }
 
 /** Only the author ever sees this: others get the post once its video is ready. */

@@ -71,4 +71,17 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="tag_people">Tag people</string>
+    <string name="tag_people_hint">Tap a photo to tag someone there. Tap a name to take it off.</string>
+    <string name="tag_people_note">People who review their tags show up once they approve.</string>
+    <string name="tag_people_full">You can tag up to %1$d people.</string>
+    <string name="tag_people_add">Tag someone in the whole post</string>
+    <string name="tag_people_search">Search by name or username</string>
+    <string name="tag_people_nobody">Nobody you can tag has that name.</string>
+    <string name="tag_people_remove">Remove %1$s</string>
+    <string name="tag_people_photo">Photo %1$d of %2$d</string>
+    <plurals name="tag_people_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
 </resources>

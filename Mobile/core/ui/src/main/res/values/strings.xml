@@ -89,4 +89,15 @@
     <string name="interest_business">Business</string>
     <string name="interest_education">Education</string>
     <string name="interest_beauty">Beauty</string>
+    <string name="tagged_people">Tagged people</string>
+    <string name="tagged_show">Show names</string>
+    <string name="tagged_hide">Hide names</string>
+    <string name="tagged_with">With %1$s</string>
+    <string name="tagged_remove_me">Remove me</string>
+    <string name="tagged_remove_question">Remove yourself from this post?</string>
+    <string name="tagged_remove_body">Your name comes off the post and the post leaves your profile. @%1$s can\'t tag you in it again.</string>
+    <plurals name="tagged_with_others">
+        <item quantity="one">With %1$s and %2$d other</item>
+        <item quantity="other">With %1$s and %2$d others</item>
+    </plurals>
 </resources>

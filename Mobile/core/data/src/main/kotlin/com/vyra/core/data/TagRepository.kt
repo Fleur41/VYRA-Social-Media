@@ -2,6 +2,7 @@ package com.vyra.core.data
 
 import androidx.paging.PagingData
 import com.vyra.core.common.Outcome
+import com.vyra.core.common.map
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PendingTagDto
@@ -22,6 +23,9 @@ data class PendingTag(
 interface TagRepository {
     fun pending(): Flow<PagingData<PendingTag>>
 
+    /** People this person may tag whose name or username starts with [query], people they follow first. */
+    suspend fun suggest(query: String): Outcome<List<User>>
+
     /** Shows the tag on the post and on this person's profile. */
     suspend fun approve(postId: String): Outcome<Unit>
 
@@ -34,6 +38,8 @@ internal class DefaultTagRepository @Inject constructor(
     private val caller: ApiCaller,
 ) : TagRepository {
     override fun pending() = apiPager(caller, Paths.PENDING_TAGS, api::pending, PendingTagDto::toPendingTag)
+
+    override suspend fun suggest(query: String) = caller.call { api.suggest(query.trim()) }.map { all -> all.map { it.toUser() } }
 
     override suspend fun approve(postId: String) = caller.call { api.approve(postId) }
 

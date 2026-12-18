@@ -9,6 +9,7 @@ import com.vyra.core.data.CaptionSuggestions
 import com.vyra.core.data.CaptionTone
 import com.vyra.core.data.PostIdea
 import com.vyra.core.data.LocalVideo
+import com.vyra.core.data.NewTag
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.ExploreFeed
 import com.vyra.core.data.Post
@@ -16,6 +17,7 @@ import com.vyra.core.data.ProfileGrid
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostOptions
 import com.vyra.core.data.ReelOptions
+import com.vyra.core.data.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -133,6 +135,28 @@ class CreateViewModelTest {
         model.onAllowDownloads(true)
         model.share()
         assertEquals(PostOptions(Audience.FOLLOWERS, commentsEnabled = false, allowDownloads = true, location = "Diani Beach"), posts.postOptions)
+    }
+
+    private fun person(name: String) = User(name, name, name, null, false)
+
+    @Test fun `tags point at the uploaded photos, and each person is tagged once`() {
+        model.addPhotos(listOf("a", "b"))
+        model.tag(TaggedPerson(person("ben"), "a", 0.1f, 0.2f))
+        model.tag(TaggedPerson(person("cleo")))
+        model.tag(TaggedPerson(person("ben"), "b", 0.5f, 0.6f))
+        model.share()
+        assertEquals(listOf(NewTag("cleo"), NewTag("ben", "id-b", 0.5f, 0.6f)), posts.postOptions?.tags)
+    }
+
+    @Test fun `people tagged on a photo go with it, and the limit holds`() {
+        model.addPhotos(listOf("a"))
+        model.tag(TaggedPerson(person("ben"), "a", 0.1f, 0.2f))
+        model.tag(TaggedPerson(person("cleo")))
+        model.removePhoto("a")
+        assertEquals(listOf("cleo"), model.state.value.tags.map { it.user.username })
+        model.untag("cleo")
+        repeat(25) { model.tag(TaggedPerson(person("p$it"))) }
+        assertEquals(CreateViewModel.MAX_TAGS, model.state.value.tags.size)
     }
 
     @Test fun `trying again only uploads what's missing`() {

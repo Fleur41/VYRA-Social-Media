@@ -14,6 +14,7 @@ import com.vyra.core.network.AltTextEditDto
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
+import com.vyra.core.network.NewTagDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.PostDto
@@ -33,7 +34,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
-/** How a new reel is shared. */
+/** Someone to tag in a new post; [x] and [y] are 0–1 on the photo [mediaId], or all three null for the whole post. */
+data class NewTag(val username: String, val mediaId: String? = null, val x: Float? = null, val y: Float? = null)
+
 /** How a new photo post is shared. */
 data class PostOptions(
     val audience: Audience = Audience.PUBLIC,
@@ -42,8 +45,10 @@ data class PostOptions(
     val allowDownloads: Boolean = false,
     /** A place name the person typed; never coordinates. */
     val location: String = "",
+    val tags: List<NewTag> = emptyList(),
 )
 
+/** How a new reel is shared. */
 data class ReelOptions(
     val audience: Audience = Audience.PUBLIC,
     val commentsEnabled: Boolean = true,
@@ -209,6 +214,7 @@ internal class DefaultPostRepository @Inject constructor(
             commentsEnabled = options.commentsEnabled,
             allowDownloads = options.allowDownloads,
             locationName = options.location.trim(),
+            tags = options.tags.map { NewTagDto(it.username, it.mediaId, it.x, it.y) },
         )
         caller.call { api.create(body) }
             .map { dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username))) }

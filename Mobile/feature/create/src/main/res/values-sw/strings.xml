@@ -70,4 +70,17 @@
         <item quantity="one">Siku %d</item>
         <item quantity="other">Siku %d</item>
     </plurals>
+    <string name="tag_people">Tambulisha watu</string>
+    <string name="tag_people_hint">Gusa picha ili kumtambulisha mtu hapo. Gusa jina ili kuliondoa.</string>
+    <string name="tag_people_note">Wanaokagua utambulisho wao wataonekana wakikubali.</string>
+    <string name="tag_people_full">Unaweza kutambulisha hadi watu %1$d.</string>
+    <string name="tag_people_add">Tambulisha mtu kwenye chapisho zima</string>
+    <string name="tag_people_search">Tafuta kwa jina au jina la mtumiaji</string>
+    <string name="tag_people_nobody">Hakuna unayeweza kumtambulisha mwenye jina hilo.</string>
+    <string name="tag_people_remove">Ondoa %1$s</string>
+    <string name="tag_people_photo">Picha %1$d kati ya %2$d</string>
+    <plurals name="tag_people_count">
+        <item quantity="one">Mtu %d</item>
+        <item quantity="other">Watu %d</item>
+    </plurals>
 </resources>

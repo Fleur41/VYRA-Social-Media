@@ -56,6 +56,7 @@ internal fun PostDto.toPost() = Post(
     isEdited = editedAt != null,
     createdAt = instant(createdAt),
     sound = audio?.toSound(),
+    tags = tags.map { PostTag(it.user.toUser(), it.mediaId, it.x, it.y) },
 )
 
 internal fun SoundDto.toSound() = Sound(

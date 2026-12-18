@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -102,6 +104,12 @@ fun CreateScreen(
     }
     var describing by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var tagging by rememberSaveable { mutableStateOf(false) }
+
+    if (tagging) {
+        TagPeopleScreen(state.photos, state.tags, viewModel::tag, viewModel::untag, onDone = { tagging = false })
+        return
+    }
 
     FormScreen(
         title = R.string.new_post,
@@ -112,6 +120,9 @@ fun CreateScreen(
         spacing = 0.dp,
         bottomBar = {
             ShareBar(state.canShare, state.sharing, viewModel::share) {
+                // Beside the button that was pressed: the end of the form may be off screen.
+                if (state.unreadablePhoto) ErrorMessage(stringResource(R.string.photo_unreadable))
+                state.error?.let { FormError(it) }
                 state.uploading?.let {
                     Text(
                         stringResource(R.string.uploading, it, state.photos.size),
@@ -142,6 +153,17 @@ fun CreateScreen(
         Box(Modifier.padding(horizontal = 16.dp)) { AuriCaptionHelp(state.caption, enabled, viewModel::onCaption, auri) }
         HorizontalDivider(Modifier.padding(top = 12.dp))
         OptionRow(
+            icon = Icons.Outlined.PersonOutline,
+            label = stringResource(R.string.tag_people),
+            value = when (state.tags.size) {
+                0 -> null
+                1 -> state.tags.first().user.username
+                else -> pluralStringResource(R.plurals.tag_people_count, state.tags.size, state.tags.size)
+            },
+            enabled = enabled,
+            onClick = { tagging = true },
+        )
+        OptionRow(
             icon = Icons.Outlined.LocationOn,
             label = state.location.ifBlank { stringResource(R.string.add_location) },
             value = null,
@@ -164,8 +186,6 @@ fun CreateScreen(
         Column(Modifier.padding(horizontal = 16.dp)) {
             SwitchRow(R.string.allow_comments, state.allowComments, enabled, viewModel::onAllowComments)
             SwitchRow(R.string.allow_downloads, state.allowDownloads, enabled, viewModel::onAllowDownloads)
-            if (state.unreadablePhoto) ErrorMessage(stringResource(R.string.photo_unreadable))
-            state.error?.let { FormError(it) }
         }
         Spacer(Modifier.size(16.dp))
     }

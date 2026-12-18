@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.Url
 
 /** A tag of the signed-in person that others don't see yet. */
@@ -25,6 +26,10 @@ interface TagApi {
 
     @POST("api/v1/posts/{post}/tags/me/approve/")
     suspend fun approve(@Path("post") postId: String)
+
+    /** Up to ten people who can be tagged by this person, people they follow first. */
+    @GET("api/v1/mentions/suggest/?for=tag")
+    suspend fun suggest(@Query("q") query: String): List<UserDto>
 
     /** For good: the author can't tag this person in that post again. */
     @DELETE("api/v1/posts/{post}/tags/me/")

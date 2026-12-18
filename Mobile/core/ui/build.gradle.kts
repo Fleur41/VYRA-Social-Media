@@ -1,6 +1,7 @@
 plugins {
     id("vyra.library")
     id("vyra.compose")
+    id("vyra.hilt")
 }
 
 android {
@@ -14,6 +15,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.paging.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.media3.exoplayer)

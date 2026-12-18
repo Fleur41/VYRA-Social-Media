@@ -88,4 +88,15 @@
     <string name="interest_business">Biashara</string>
     <string name="interest_education">Elimu</string>
     <string name="interest_beauty">Urembo</string>
+    <string name="tagged_people">Watu waliotambulishwa</string>
+    <string name="tagged_show">Onyesha majina</string>
+    <string name="tagged_hide">Ficha majina</string>
+    <string name="tagged_with">Pamoja na %1$s</string>
+    <string name="tagged_remove_me">Niondoe</string>
+    <string name="tagged_remove_question">Ujiondoe kwenye chapisho hili?</string>
+    <string name="tagged_remove_body">Jina lako litaondolewa kwenye chapisho, na chapisho litaondoka kwenye wasifu wako. @%1$s hataweza kukutambulisha tena hapo.</string>
+    <plurals name="tagged_with_others">
+        <item quantity="one">Pamoja na %1$s na mwingine %2$d</item>
+        <item quantity="other">Pamoja na %1$s na wengine %2$d</item>
+    </plurals>
 </resources>

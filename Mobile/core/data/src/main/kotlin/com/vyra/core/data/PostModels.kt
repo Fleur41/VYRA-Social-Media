@@ -42,6 +42,9 @@ data class Media(
     val aspectRatio: Float,
 )
 
+/** Someone tagged in a post, at a point (0–1) on the photo [mediaId] if one was chosen. */
+data class PostTag(val user: User, val mediaId: String?, val x: Float?, val y: Float?)
+
 data class OriginalPost(val id: String, val author: User, val caption: String, val media: List<Media>)
 
 data class Post(
@@ -72,6 +75,8 @@ data class Post(
     val createdAt: Instant,
     /** A reel's sound; null for posts and silent reels. */
     val sound: Sound? = null,
+    /** Only tags the people allow others to see. */
+    val tags: List<PostTag> = emptyList(),
 )
 
 /** A reel's soundtrack, which other reels may use. */
