@@ -1,25 +1,39 @@
 package com.vyra.core.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -30,6 +44,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.PostTag
 import com.vyra.core.data.TagRepository
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.text
@@ -80,10 +95,37 @@ class TaggedViewModel @Inject constructor(
     fun onClosed() = _state.update { it.copy(error = null) }
 }
 
+/** Names people tagged where there's no photo to put them on: "With amina and 2 others". */
+@Composable
+fun TaggedWith(
+    tags: List<PostTag>,
+    color: Color,
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(),
+    onClick: () -> Unit,
+) {
+    val first = tags.first().user.username
+    val others = tags.size - 1
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).padding(padding),
+    ) {
+        Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(18.dp), tint = color)
+        Text(
+            if (others > 0) pluralStringResource(R.plurals.tagged_with_others, others, first, others) else stringResource(R.string.tagged_with, first),
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Everyone tagged in a post; your own row can take you off it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TaggedPeopleSheet(post: Post, onUser: (String) -> Unit, onDismiss: () -> Unit, viewModel: TaggedViewModel = hiltViewModel()) {
+fun TaggedPeopleSheet(post: Post, onUser: (String) -> Unit, onDismiss: () -> Unit, viewModel: TaggedViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val myId by viewModel.myId.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -91,7 +133,8 @@ internal fun TaggedPeopleSheet(post: Post, onUser: (String) -> Unit, onDismiss: 
         viewModel.onClosed()
         onDismiss()
     }
-    ModalBottomSheet(onDismissRequest = close) {
+    // Always fully open: when your row goes, a half-open step would use up the first press of Back.
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(
                 stringResource(R.string.tagged_people),

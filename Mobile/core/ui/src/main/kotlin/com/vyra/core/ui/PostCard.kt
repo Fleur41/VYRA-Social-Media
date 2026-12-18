@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -101,7 +102,12 @@ fun PostCard(
         if (post.media.isNotEmpty()) {
             MediaPager(post.media, post.tags, onUser) { showTagged = true }
         } else if (post.tags.isNotEmpty()) {
-            With(post.tags) { showTagged = true }
+            TaggedWith(
+                post.tags,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                padding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            ) { showTagged = true }
         }
         post.original?.let { Original(it, onUser, onOpen) }
         Buttons(post, actions, onComments, onSend)
@@ -130,28 +136,6 @@ fun PostCard(
         }
     }
     if (showTagged && post.tags.isNotEmpty()) TaggedPeopleSheet(post, onUser, onDismiss = { showTagged = false })
-}
-
-/** People tagged in a post without a photo, which has nowhere to put their names: "With amina and 2 others". */
-@Composable
-private fun With(tags: List<PostTag>, onClick: () -> Unit) {
-    val first = tags.first().user.username
-    val others = tags.size - 1
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            if (others > 0) pluralStringResource(R.plurals.tagged_with_others, others, first, others) else stringResource(R.string.tagged_with, first),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Composable

@@ -6,6 +6,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.Post
+import com.vyra.core.data.NewTag
 import com.vyra.core.data.ReelOptions
 import com.vyra.core.data.Sound
 import com.vyra.core.data.SoundRepository
@@ -89,6 +90,17 @@ class NewReelViewModelTest {
         model.onAllowSoundReuse(false)
         model.share()
         assertEquals(ReelOptions(Audience.PUBLIC, commentsEnabled = true, allowDownloads = true, soundId = null, allowSoundReuse = false), posts.reelOptions)
+    }
+
+    @Test fun `people tagged in a reel are sent with it, each once`() {
+        val ben = User("2", "ben", "Ben", null, false)
+        model.onPicked("10")
+        model.tag(TaggedPerson(ben))
+        model.tag(TaggedPerson(ben))
+        model.tag(TaggedPerson(User("3", "cleo", "Cleo", null, false)))
+        model.untag("3")
+        model.share()
+        assertEquals(listOf(NewTag("ben")), posts.reelOptions?.tags)
     }
 
     @Test fun `a reel made with a sound sends it, and can go back to its own`() {

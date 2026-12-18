@@ -70,6 +70,7 @@ data class ReelOptions(
     val soundId: String? = null,
     /** For the video's own sound: whether others may use it in their reels. */
     val allowSoundReuse: Boolean = true,
+    val tags: List<NewTag> = emptyList(),
 )
 
 enum class ProfileGrid { POSTS, REELS, TAGGED }
@@ -265,6 +266,7 @@ internal class DefaultPostRepository @Inject constructor(
             allowDownloads = options.allowDownloads,
             audioId = options.soundId,
             allowAudioReuse = options.allowSoundReuse,
+            tags = options.tags.map { it.toDto() },
         )
         caller.call { api.createReel(body) }.map {
             val profile = userList(it.author.username)

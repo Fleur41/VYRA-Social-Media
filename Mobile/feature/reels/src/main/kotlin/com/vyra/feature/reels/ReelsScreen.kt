@@ -110,6 +110,8 @@ import com.vyra.core.ui.RepostGreen
 import com.vyra.core.ui.PlayIcon
 import com.vyra.core.ui.R as UiR
 import com.vyra.core.ui.ShowErrors
+import com.vyra.core.ui.TaggedPeopleSheet
+import com.vyra.core.ui.TaggedWith
 import com.vyra.core.ui.UserText
 import com.vyra.core.ui.VideoFailed
 import com.vyra.core.ui.VideoFrame
@@ -383,6 +385,8 @@ private fun About(
     modifier: Modifier,
 ) {
     var open by remember(reel.id) { mutableStateOf(false) }
+    var showTagged by rememberSaveable(reel.id) { mutableStateOf(false) }
+    if (showTagged && reel.tags.isNotEmpty()) TaggedPeopleSheet(reel, onUser, onDismiss = { showTagged = false })
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -440,6 +444,9 @@ private fun About(
                 fontStyle = FontStyle.Italic,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onTranslation).heightIn(min = 32.dp),
             )
+        }
+        if (reel.tags.isNotEmpty()) {
+            TaggedWith(reel.tags, Color.White, Modifier.heightIn(min = 40.dp)) { showTagged = true }
         }
         reel.sound?.let { sound ->
             val label = stringResource(R.string.open_sound, sound.title)

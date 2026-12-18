@@ -59,8 +59,14 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pick = rememberPicker(PickVisualMedia.VideoOnly, viewModel::onPicked)
     val enabled = !state.sharing
+    var tagging by rememberSaveable { mutableStateOf(false) }
     var choosingAudience by rememberSaveable { mutableStateOf(false) }
 
+    if (tagging) {
+        // A video has no still place to put a name, so people are tagged in the whole reel.
+        TagPeopleScreen(photos = emptyList(), state.tags, viewModel::tag, viewModel::untag, onDone = { tagging = false })
+        return
+    }
     FormScreen(
         title = R.string.new_reel,
         isEmpty = state.isEmpty,
@@ -68,7 +74,13 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
         shared = state.shared,
         onClose = onClose,
         spacing = 0.dp,
-        bottomBar = { ShareBar(state.canShare, state.sharing, viewModel::share) { state.uploaded?.let { UploadProgress(it) } } },
+        bottomBar = {
+            ShareBar(state.canShare, state.sharing, viewModel::share) {
+                state.uploaded?.let { UploadProgress(it) }
+                // Beside the button that was pressed: the end of the form may be off screen.
+                state.error?.let { FormError(it) }
+            }
+        },
     ) {
         ReelPreview(state.uri, enabled, pick, Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -86,6 +98,7 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
         )
         Box(Modifier.padding(horizontal = 16.dp)) { AuriCaptionHelp(state.caption, enabled, viewModel::onCaption) }
         HorizontalDivider(Modifier.padding(top = 12.dp))
+        TagRow(state.tags, enabled) { tagging = true }
         OptionRow(
             icon = state.audience.icon,
             label = stringResource(R.string.audience),
@@ -111,7 +124,6 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            state.error?.let { FormError(it) }
         }
         Spacer(Modifier.size(16.dp))
     }

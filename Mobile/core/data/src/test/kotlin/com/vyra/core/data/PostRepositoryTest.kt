@@ -16,6 +16,7 @@ import com.vyra.core.network.MediaDto
 import com.vyra.core.network.NewCommentDto
 import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
+import com.vyra.core.network.NewTagDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.SoundChangeDto
@@ -218,8 +219,8 @@ class PostRepositoryTest {
     @Test fun `a new reel shows first on Home while its video is prepared`() = runBlocking {
         api.pages = { PageDto(null, listOf(post("a"))) }
         home()
-        assertEquals(Outcome.Success(Unit), posts.createReel(" Hi ", "v", ReelOptions(allowDownloads = true, soundId = "s1")))
-        assertEquals(NewReelDto("v", "Hi", "public", true, allowDownloads = true, audioId = "s1", allowAudioReuse = true), api.reelBody)
+        assertEquals(Outcome.Success(Unit), posts.createReel(" Hi ", "v", ReelOptions(allowDownloads = true, soundId = "s1", tags = listOf(NewTag("ben")))))
+        assertEquals(NewReelDto("v", "Hi", "public", true, allowDownloads = true, audioId = "s1", tags = listOf(NewTagDto("ben", null, null, null))), api.reelBody)
         val reel = posts.post("reel").first()!!
         assertEquals("Hi", reel.caption)
         assertEquals(VideoStatus.PREPARING, reel.media.single().videoStatus)

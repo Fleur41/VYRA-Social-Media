@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.accounts.serializers import UserSummarySerializer
 from apps.posts.models import Post
 from apps.posts.serializers import PostSerializer
+from apps.tagging.serializers import TagInputSerializer
 
 from .models import Audio
 
@@ -48,6 +49,7 @@ class ReelCreateSerializer(serializers.Serializer):
     visibility = serializers.ChoiceField(choices=Post.Visibility.choices, default=Post.Visibility.PUBLIC)
     comments_enabled = serializers.BooleanField(default=True)
     allow_downloads = serializers.BooleanField(default=False)
+    tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="People to tag")
 
 
 class AudioUpdateSerializer(serializers.ModelSerializer):

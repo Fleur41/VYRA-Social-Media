@@ -159,7 +159,7 @@ A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, rep
 | Method | Path | Notes |
 |---|---|---|
 | GET | `reels/?order=ranked\|latest` | vertical feed (visible reels; muted accounts and hidden reels excluded). Ranked by default with a `reason`, and your own reels left out; `latest` is newest first and includes them |
-| POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads` |
+| POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads, tags?` (as in `posts/`). People tagged, or mentioned in the caption, are told once the video is ready |
 | GET | `reels/{id}/` | reel + `audio` attribution |
 | GET / PATCH | `audio/{id}/` | sound details; PATCH (creator only) `title, allow_reuse, allow_download` |
 | GET | `audio/{id}/reels/` | reels using this sound |

@@ -13856,6 +13856,11 @@ components:
         allow_downloads:
           type: boolean
           default: false
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagInputRequest'
+          description: People to tag
       required:
       - media_id
     RefreshTokenRequest:

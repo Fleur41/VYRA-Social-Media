@@ -196,7 +196,7 @@ internal fun TagPeopleScreen(
                 }
             }
             item(key = "add") {
-                OptionRow(Icons.Outlined.PersonAddAlt, stringResource(R.string.tag_people_add), value = null, enabled = !full) {
+                OptionRow(Icons.Outlined.PersonAddAlt, stringResource(if (photos.isEmpty()) R.string.tag_someone else R.string.tag_people_add), value = null, enabled = !full) {
                     photo = null
                     asking = true
                 }

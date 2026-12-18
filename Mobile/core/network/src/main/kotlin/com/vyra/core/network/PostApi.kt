@@ -174,6 +174,7 @@ data class NewReelDto(
     @Json(name = "audio_id") val audioId: String? = null,
     /** For the video's own sound, whether others may use it. */
     @Json(name = "allow_audio_reuse") val allowAudioReuse: Boolean = true,
+    val tags: List<NewTagDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)

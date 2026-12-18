@@ -59,6 +59,11 @@ def process_video(self, media_id):
         media.save(update_fields=["processing_status", "processing_error", "updated_at"])
         logger.info("video_processing_failed media=%s reason=%s", media_id, exc)
         return "failed"
+    post = Post.objects.filter(media=media).first()
+    if post is not None:
+        from apps.tagging.services import announce
+
+        announce(post)
     return "ready"
 
 

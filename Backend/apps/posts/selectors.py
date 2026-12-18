@@ -29,8 +29,11 @@ def _visibility_q(viewer, prefix=""):
     return q
 
 
-def visible_posts_for(viewer):
-    """All non-archived posts `viewer` is allowed to see (own archive and moderator-removed posts excluded)."""
+def visible_posts_for(viewer, *, processing=False):
+    """
+    All non-archived posts `viewer` is allowed to see (own archive and moderator-removed posts excluded).
+    `processing` includes those they may see only once the video is ready.
+    """
     blocked = blocked_user_ids(viewer)
     original_ok = Q(repost_of__isnull=True) | (
         _visibility_q(viewer, "repost_of__")
@@ -44,11 +47,12 @@ def visible_posts_for(viewer):
     not_ready_for_viewer = Q(unprocessed)
     if viewer and viewer.is_authenticated:
         not_ready_for_viewer &= ~Q(author=viewer)
+    posts = Post.objects.filter(is_archived=False, removed_at__isnull=True, author__is_active=True)
+    if not processing:
+        posts = posts.exclude(not_ready_for_viewer)
     return (
-        Post.objects.filter(is_archived=False, removed_at__isnull=True, author__is_active=True)
-        .exclude(author_id__in=blocked)
+        posts.exclude(author_id__in=blocked)
         .filter(_visibility_q(viewer))
-        .exclude(not_ready_for_viewer)
         .filter(original_ok)
         .select_related("author", "repost_of", "repost_of__author")
         .prefetch_related(*POST_PREFETCH)

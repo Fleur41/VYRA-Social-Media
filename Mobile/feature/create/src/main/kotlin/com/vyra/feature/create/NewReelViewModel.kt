@@ -36,6 +36,7 @@ data class NewReelState(
     val allowComments: Boolean = true,
     val allowDownloads: Boolean = false,
     val allowSoundReuse: Boolean = true,
+    val tags: List<TaggedPerson> = emptyList(),
     /** The sound chosen from a sound's page, once loaded. */
     val sound: Sound? = null,
     /** Set while the chosen sound is loading, and kept if it can't be loaded. */
@@ -102,6 +103,10 @@ class NewReelViewModel(
 
     fun onAudience(value: Audience) = edit { it.copy(audience = value) }
 
+    fun tag(person: TaggedPerson) = edit { it.copy(tags = it.tags.tagging(person)) }
+
+    fun untag(userId: String) = edit { state -> state.copy(tags = state.tags.filter { it.user.id != userId }) }
+
     fun onAllowComments(value: Boolean) = edit { it.copy(allowComments = value) }
 
     fun share() {
@@ -146,6 +151,7 @@ class NewReelViewModel(
         allowDownloads = allowDownloads,
         soundId = sound?.id,
         allowSoundReuse = allowSoundReuse,
+        tags = tags.toNewTags(photos = emptyList()),
     )
 
     private fun edit(change: (NewReelState) -> NewReelState) =

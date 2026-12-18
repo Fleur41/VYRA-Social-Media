@@ -1,5 +1,7 @@
 import pytest
 
+from apps.accounts.models import UserSettings
+from apps.notifications.models import Notification
 from apps.reels.models import Audio
 
 pytestmark = pytest.mark.django_db
@@ -110,18 +112,21 @@ def reel_during_processing(client_for, video_file, monkeypatch):
     from apps.posts import video
     from apps.posts.tasks import process_video
 
-    def _make(user):
+    def _make(user, **extra):
         client = client_for(user)
         media = client.post("/api/v1/media/", {"file": video_file(seconds=2)}, format="multipart").json()
-        reels, transcode = [], video.transcode
+        reels, told, transcode = [], [], video.transcode
 
         def transcode_slowly(*args, **kwargs):
             if not reels:
-                reels.append(client.post("/api/v1/reels/create/", {"media_id": media["id"]}).json())
+                body = {"media_id": media["id"], **extra}
+                reels.append(client.post("/api/v1/reels/create/", body, format="json").json())
+                told.extend(Notification.objects.values_list("verb", flat=True))
             return transcode(*args, **kwargs)
 
         monkeypatch.setattr(video, "transcode", transcode_slowly)
         process_video(media["id"])
+        assert told == []  # nobody else can open the reel yet
         return client.get(f"/api/v1/reels/{reels[0]['id']}/").json()
 
     return _make
@@ -137,6 +142,37 @@ def test_reel_created_while_its_video_is_processed_keeps_the_limit(make_user, re
     reel = reel_during_processing(make_user())
     assert reel["media"][0]["processing_status"] == "failed"
     assert "1 seconds" in reel["media"][0]["processing_error"]
+
+
+def test_people_in_a_reel_are_told_once_its_video_is_ready(make_user, client_for, reel_during_processing):
+    amani, zuri = make_user("amani"), make_user("zuri")
+    make_user("kofi")
+    UserSettings.objects.filter(user=zuri).update(review_tags=True)
+    tags = [{"username": "amani"}, {"username": "zuri"}]
+    reel = reel_during_processing(make_user(), caption="With @kofi", tags=tags)
+    assert [t["user"]["username"] for t in reel["tags"]] == ["amani"]
+    assert [m["username"] for m in reel["mentions"]] == ["kofi"]
+    told = set(Notification.objects.values_list("recipient__username", "verb"))
+    assert told == {("amani", "tag"), ("zuri", "tag_request"), ("kofi", "mention")}
+    assert client_for(amani).get(f"/api/v1/reels/{reel['id']}/").status_code == 200
+
+
+def test_nobody_is_told_about_a_reel_whose_video_fails(make_user, reel_during_processing, settings):
+    settings.MAX_REEL_SECONDS = 1
+    make_user("amani")
+    reel_during_processing(make_user(), tags=[{"username": "amani"}])
+    assert not Notification.objects.exists()
+
+
+def test_a_refused_tag_stops_the_reel(make_user, client_for, upload_video, video_file):
+    creator, amani = make_user("creator"), make_user("amani")
+    UserSettings.objects.filter(user=amani).update(allow_tags_from="nobody")
+    media = upload_video(creator, video_file())
+    body = {"media_id": media["id"], "tags": [{"username": "amani"}]}
+    res = client_for(creator).post("/api/v1/reels/create/", body, format="json")
+    assert res.status_code == 400 and "tags" in res.json()["error"]["details"]
+    body["tags"] = []
+    assert client_for(creator).post("/api/v1/reels/create/", body, format="json").status_code == 201
 
 
 def test_reels_say_whether_you_follow_the_author(make_user, client_for, make_reel):

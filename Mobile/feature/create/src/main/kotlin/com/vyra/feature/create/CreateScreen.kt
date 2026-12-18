@@ -267,17 +267,7 @@ internal fun PostOptionRows(
     onLocation: () -> Unit,
     onAudience: () -> Unit,
 ) {
-    OptionRow(
-        icon = Icons.Outlined.PersonOutline,
-        label = stringResource(R.string.tag_people),
-        value = when (tags.size) {
-            0 -> null
-            1 -> tags.first().user.username
-            else -> pluralStringResource(R.plurals.tag_people_count, tags.size, tags.size)
-        },
-        enabled = enabled,
-        onClick = onTags,
-    )
+    TagRow(tags, enabled, onTags)
     OptionRow(
         icon = Icons.Outlined.LocationOn,
         label = location.ifBlank { stringResource(R.string.add_location) },
@@ -291,6 +281,21 @@ internal fun PostOptionRows(
         value = stringResource(audience.label),
         enabled = enabled,
         onClick = onAudience,
+    )
+}
+
+@Composable
+internal fun TagRow(tags: List<TaggedPerson>, enabled: Boolean, onClick: () -> Unit) {
+    OptionRow(
+        icon = Icons.Outlined.PersonOutline,
+        label = stringResource(R.string.tag_people),
+        value = when (tags.size) {
+            0 -> null
+            1 -> tags.first().user.username
+            else -> pluralStringResource(R.plurals.tag_people_count, tags.size, tags.size)
+        },
+        enabled = enabled,
+        onClick = onClick,
     )
 }
 

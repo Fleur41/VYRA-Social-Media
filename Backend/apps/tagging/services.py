@@ -17,6 +17,7 @@ from rest_framework.exceptions import ValidationError
 from apps.accounts.models import User, UserSettings
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
+from apps.posts.models import Post, PostMedia
 
 from .models import Mention, PostTag
 
@@ -56,14 +57,39 @@ def _allows(target, actor, field):
     return True
 
 
-def _can_see(user, post):
+def _can_see(user, post, *, processing=False):
     from apps.posts.selectors import visible_posts_for
 
-    return user.pk == post.author_id or visible_posts_for(user).filter(pk=post.pk).exists()
+    return user.pk == post.author_id or visible_posts_for(user, processing=processing).filter(pk=post.pk).exists()
 
 
-def can_mention(actor, target, post):
-    return _allows(target, actor, "allow_mentions_from") and _can_see(target, post)
+def can_mention(actor, target, post, *, processing=False):
+    return _allows(target, actor, "allow_mentions_from") and _can_see(target, post, processing=processing)
+
+
+def _waits_for_video(post):
+    """
+    Nobody else can open a post until its videos are processed, so `announce` tells people then.
+    The lock makes the worker wait for this transaction, so it can't finish without seeing them.
+    """
+    ready = PostMedia.ProcessingStatus.READY
+    return bool(post.media.select_for_update().exclude(processing_status=ready).values_list("pk", flat=True))
+
+
+@transaction.atomic
+def announce(post):
+    """The post's videos are ready: tell the people mentioned and tagged who haven't been told."""
+    post = Post.objects.select_for_update().get(pk=post.pk)  # two videos may finish at once
+    if _waits_for_video(post):
+        return
+    V = Notification.Verb
+    tags = PostTag.objects.filter(post=post).exclude(status=PostTag.Status.REMOVED).select_related("user")
+    people = [(m.user, V.MENTION) for m in Mention.objects.filter(post=post).select_related("user")]
+    people += [(t.user, V.TAG_REQUEST if t.status == PostTag.Status.PENDING else V.TAG) for t in tags]
+    for user, verb in people:
+        told = Notification.objects.filter(recipient=user, post=post, verb=verb).exists()
+        if not told and _can_see(user, post):
+            notify(recipient=user, actor=post.author, verb=verb, post=post)
 
 
 def _resolve(names):
@@ -81,7 +107,12 @@ def sync_mentions(*, author, text, post=None, comment=None):
     """
     target_post = post or comment.post
     scope = {"post": post} if post is not None else {"comment": comment}
-    wanted = {u.pk: u for u in _resolve(extract_mentions(text)) if can_mention(author, u, target_post)}
+    wanted = {
+        u.pk: u
+        for u in _resolve(extract_mentions(text))
+        if can_mention(author, u, target_post, processing=post is not None)
+    }
+    waits = post is not None and _waits_for_video(post)
     existing = set(Mention.objects.filter(**scope).values_list("user_id", flat=True))
     gone = existing - set(wanted)
     if gone:
@@ -93,7 +124,8 @@ def sync_mentions(*, author, text, post=None, comment=None):
             continue
         Mention.objects.create(user=user, author=author, **scope)
         if post is not None:
-            notify(recipient=user, actor=author, verb=Notification.Verb.MENTION, post=post)
+            if not waits:
+                notify(recipient=user, actor=author, verb=Notification.Verb.MENTION, post=post)
         else:
             notify(
                 recipient=user, actor=author, verb=Notification.Verb.COMMENT_MENTION, post=target_post, comment=comment
@@ -125,6 +157,7 @@ def set_tags(post, actor, items):
     users = {u.username: u for u in _resolve(names)}
     current = {t.user_id: t for t in PostTag.objects.filter(post=post)}
     keep = set()
+    waits = _waits_for_video(post)
     for item, name in zip(items, names, strict=True):
         user = users.get(name)
         if user is None or user.pk == actor.pk:
@@ -144,14 +177,15 @@ def set_tags(post, actor, items):
             if (tag.media_id, tag.x, tag.y) != (media_id, x, y):
                 PostTag.objects.filter(pk=tag.pk).update(**position)
             continue
-        if not (_allows(user, actor, "allow_tags_from") and _can_see(user, post)):
+        if not (_allows(user, actor, "allow_tags_from") and _can_see(user, post, processing=True)):
             raise _tag_error(name)
         review = getattr(getattr(user, "settings", None), "review_tags", False)
         status = PostTag.Status.PENDING if review else PostTag.Status.APPROVED
         PostTag.objects.create(post=post, user=user, tagged_by=actor, status=status, **position)
         keep.add(user.pk)
-        verb = Notification.Verb.TAG_REQUEST if review else Notification.Verb.TAG
-        notify(recipient=user, actor=actor, verb=verb, post=post)
+        if not waits:
+            verb = Notification.Verb.TAG_REQUEST if review else Notification.Verb.TAG
+            notify(recipient=user, actor=actor, verb=verb, post=post)
     dropped = [uid for uid, t in current.items() if uid not in keep and t.status != PostTag.Status.REMOVED]
     if dropped:
         PostTag.objects.filter(post=post, user_id__in=dropped).delete()
