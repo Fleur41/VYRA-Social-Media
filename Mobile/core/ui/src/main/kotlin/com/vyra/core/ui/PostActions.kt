@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
@@ -26,8 +27,22 @@ class PostActions(private val posts: PostRepository, private val scope: Coroutin
     fun toggleRepost(post: Post) = run { posts.setReposted(post.id, !post.isReposted) }
     fun hide(post: Post) = run { posts.hide(post.id) }
     fun delete(post: Post) = run { posts.delete(post.id) }
+
+    private val _archived = MutableStateFlow<Boolean?>(null)
+
+    /** Set once a post was put in the archive (true) or taken out of it, until that has been said. */
+    val archived: StateFlow<Boolean?> = _archived.asStateFlow()
+
+    fun toggleArchive(post: Post) = run {
+        posts.setArchived(post.id, !post.isArchived).also { if (it is Outcome.Success) _archived.value = !post.isArchived }
+    }
+
     fun errorShown() {
         _error.value = null
+    }
+
+    fun archivedShown() {
+        _archived.value = null
     }
 
     private fun run(action: suspend () -> Outcome<Unit>) {
@@ -35,8 +50,17 @@ class PostActions(private val posts: PostRepository, private val scope: Coroutin
     }
 }
 
+/** Says what went wrong, and that a post went into the archive, as it just disappears from a feed. */
 @Composable
 fun ShowErrors(actions: PostActions, snackbar: SnackbarHostState) {
+    val archived by actions.archived.collectAsStateWithLifecycle()
+    val notice = archived?.let { stringResource(if (it) R.string.archived_notice else R.string.unarchived_notice) }
+    LaunchedEffect(archived) {
+        if (notice != null) {
+            snackbar.showSnackbar(notice)
+            actions.archivedShown()
+        }
+    }
     val error by actions.error.collectAsStateWithLifecycle()
     val message = error?.text()
     LaunchedEffect(error) {

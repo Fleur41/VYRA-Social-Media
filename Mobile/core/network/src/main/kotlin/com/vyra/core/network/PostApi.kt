@@ -119,6 +119,7 @@ data class PostDto(
     /** People tagged, once they allow it. */
     val tags: List<PostTagDto> = emptyList(),
     val visibility: String = "public",
+    @Json(name = "is_archived") val isArchived: Boolean = false,
     @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
 )
 
@@ -161,6 +162,7 @@ data class PostEditDto(
     @Json(name = "location_name") val locationName: String?,
     /** Replaces everyone tagged, people who haven't approved yet included. */
     val tags: List<NewTagDto>?,
+    @Json(name = "is_archived") val isArchived: Boolean? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -301,6 +303,7 @@ object Paths {
     fun liveViewers(id: String) = "api/v1/lives/$id/viewers/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
+    const val ARCHIVE = "api/v1/me/archive/"
     const val PENDING_TAGS = "api/v1/me/tags/pending/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun userReels(username: String) = "api/v1/users/$username/posts/?kind=reel"

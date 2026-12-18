@@ -101,4 +101,9 @@
         <item quantity="other">With %1$s and %2$d others</item>
     </plurals>
     <string name="edit_post">Edit post</string>
+    <string name="archive_post">Archive</string>
+    <string name="unarchive_post">Show on profile</string>
+    <string name="archived">Archived</string>
+    <string name="archived_notice">Moved to your archive. Only you can see it, from Settings.</string>
+    <string name="unarchived_notice">It\'s back on your profile.</string>
 </resources>

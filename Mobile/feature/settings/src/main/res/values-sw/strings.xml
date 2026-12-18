@@ -178,4 +178,5 @@
     <string name="privacy_review_tags">Kagua utambulisho kwanza</string>
     <string name="privacy_review_tags_body">Utambulisho mpya unafichwa hadi uukubali.</string>
     <string name="privacy_tags_waiting">Ona utambulisho wa kukagua</string>
+    <string name="archive_entry">Hifadhi</string>
 </resources>

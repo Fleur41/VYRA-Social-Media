@@ -76,4 +76,8 @@
     <string name="tag_remove_body">@%1$s won\'t be able to tag you in this post again. The post itself stays.</string>
     <string name="tag_review_empty">No tags to review</string>
     <string name="tag_review_empty_body">When someone tags you and you review tags first, it waits here.</string>
+    <string name="archive_title">Archive</string>
+    <string name="archive_note">Only you can see these. To bring one back, open it and choose Show on profile in its menu.</string>
+    <string name="archive_none_title">Nothing archived</string>
+    <string name="archive_none_body">Archive a post from its menu to take it off your profile without deleting it. Its likes and comments are kept.</string>
 </resources>

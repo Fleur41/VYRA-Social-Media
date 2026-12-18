@@ -38,6 +38,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Description
@@ -134,6 +135,7 @@ fun SettingsScreen(
     onTwoFactor: () -> Unit,
     onEmail: () -> Unit,
     onInterests: () -> Unit,
+    onArchive: () -> Unit,
     onLanguage: () -> Unit,
     onPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -163,6 +165,7 @@ fun SettingsScreen(
                 Row(R.string.theme, Icons.Outlined.DarkMode, stringResource(state.theme.label)) { choosingTheme = true },
                 Row(R.string.app_language, Icons.Outlined.Language, languageName(AppLanguage.chosen(LocalContext.current)), onClick = onLanguage),
                 Row(R.string.interests, Icons.Outlined.Interests, onClick = onInterests),
+                Row(R.string.archive_entry, Icons.Outlined.Archive, onClick = onArchive),
             ),
         ),
         Section(

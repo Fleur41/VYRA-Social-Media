@@ -152,6 +152,10 @@ abstract class PostDao {
     @Query("DELETE FROM post_lists WHERE postId = :id")
     protected abstract suspend fun deleteEntriesOf(id: String)
 
+    /** Takes a post out of every other list. */
+    @Query("DELETE FROM post_lists WHERE postId = :id AND list != :list")
+    abstract suspend fun keepOnlyIn(id: String, list: String)
+
     @Query("DELETE FROM posts WHERE id = :id")
     protected abstract suspend fun deletePost(id: String)
 

@@ -86,6 +86,8 @@ data class Post(
     val tags: List<PostTag> = emptyList(),
     val audience: Audience = Audience.PUBLIC,
     val allowDownloads: Boolean = false,
+    /** Off the profile and every feed: only its author still sees it. */
+    val isArchived: Boolean = false,
 )
 
 /** A reel's soundtrack, which other reels may use. */

@@ -78,7 +78,7 @@ private class FakePostApi : PostApi {
     override suspend fun repost(id: String): PostDto = error("unused")
     override suspend fun unrepost(id: String): RepostStateDto = error("unused")
     var edited: PostEditDto? = null
-    override suspend fun edit(id: String, body: PostEditDto) = post(id).copy(caption = body.caption ?: "kept", isOwn = true).also { edited = body }
+    override suspend fun edit(id: String, body: PostEditDto) = post(id).copy(caption = body.caption ?: "kept", isOwn = true, isArchived = body.isArchived == true).also { edited = body }
     var created: NewPostDto? = null
     override suspend fun create(body: NewPostDto) = post("new").copy(caption = body.caption, isOwn = true).also { created = body }
     override suspend fun sound(id: String): SoundDto = error("unused")
@@ -133,6 +133,16 @@ class PostRepositoryTest {
         }
         assertEquals(listOf("a", "b", "c"), home())
         assertEquals(setOf("api/v1/feed/?refresh=1", "/api/v1/feed/?page=2"), api.requested.toSet())
+    }
+
+    @Test fun `an archived post leaves the lists but its own screen keeps it`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"), post("b"))) }
+        home()
+        assertEquals(Outcome.Success(Unit), posts.setArchived("a", true))
+        assertEquals(PostEditDto(null, null, null, null, null, null, isArchived = true), api.edited)
+        assertEquals(true, posts.post("a").first()?.isArchived)
+        val feed = database.postDao().page("home").load(PagingSource.LoadParams.Refresh(null, 10, false))
+        assertEquals(listOf("b"), (feed as PagingSource.LoadResult.Page).data.map { it.id })
     }
 
     @Test fun `an edit sends only what changed, shows everywhere, and keeps a reel's sound`() = runBlocking {

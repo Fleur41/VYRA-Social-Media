@@ -145,6 +145,7 @@ private fun Header(post: Post, actions: PostActions, onUser: (String) -> Unit, o
         timeAgo(post.createdAt),
         post.location.ifBlank { null },
         stringResource(R.string.edited).takeIf { post.isEdited },
+        stringResource(R.string.archived).takeIf { post.isArchived },
     ).joinToString(separator)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
         Row(
@@ -180,7 +181,7 @@ internal fun PersonName(user: User) {
     }
 }
 
-/** Edit and delete for your own posts; "Not interested" and report for others. */
+/** Edit, archive and delete for your own posts; "Not interested" and report for others. */
 @Composable
 fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit, onEdit: (Post) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -195,6 +196,13 @@ fun PostMenu(post: Post, actions: PostActions, onReport: (Post) -> Unit, onEdit:
                     onClick = {
                         open = false
                         onEdit(post)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (post.isArchived) R.string.unarchive_post else R.string.archive_post)) },
+                    onClick = {
+                        open = false
+                        actions.toggleArchive(post)
                     },
                 )
             }
@@ -377,7 +385,10 @@ private fun Buttons(post: Post, actions: PostActions, onComments: () -> Unit, on
                 onClick = { actions.toggleRepost(post) },
             )
         }
-        CountButton(VyraIcons.Send, stringResource(R.string.send_post), post.shareCount ?: 0, onClick = { onSend(post) })
+        // Nobody else could open an archived post.
+        if (!post.isArchived) {
+            CountButton(VyraIcons.Send, stringResource(R.string.send_post), post.shareCount ?: 0, onClick = { onSend(post) })
+        }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { actions.toggleSave(post) }) {
             Icon(

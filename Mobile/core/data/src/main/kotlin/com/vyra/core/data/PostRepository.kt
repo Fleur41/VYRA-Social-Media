@@ -23,10 +23,13 @@ import com.vyra.core.network.ViewsDto
 import com.vyra.core.network.jpegUpload
 import com.vyra.core.network.videoUpload
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -106,6 +109,12 @@ interface PostRepository {
     suspend fun delete(id: String): Outcome<Unit>
     suspend fun edit(id: String, changes: PostChanges): Outcome<Unit>
 
+    /** This person's archived posts, newest first. */
+    fun archive(): Flow<PagingData<Post>>
+
+    /** Hides their own post from everyone else, or puts it back where it was. */
+    suspend fun setArchived(id: String, archived: Boolean): Outcome<Unit>
+
     /** Returns the id to use in [create]. */
     suspend fun uploadPhoto(jpeg: ByteArray, altText: String): Outcome<String>
 
@@ -138,11 +147,19 @@ internal class DefaultPostRepository @Inject constructor(
 
     override fun reels() = list(REELS, Paths.REELS)
 
-    override fun postsOf(username: String, grid: ProfileGrid) = when (grid) {
-        ProfileGrid.POSTS -> list(userList(username), Paths.userPosts(username))
-        ProfileGrid.REELS -> list(userList(username) + ":reels", Paths.userReels(username))
-        ProfileGrid.TAGGED -> list(userList(username) + ":tagged", Paths.userTagged(username))
+    /** Counts posts taken out of the archive: only the server knows their place, so profiles load again. */
+    private val restored = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun postsOf(username: String, grid: ProfileGrid) = restored.flatMapLatest {
+        when (grid) {
+            ProfileGrid.POSTS -> list(userList(username), Paths.userPosts(username))
+            ProfileGrid.REELS -> list(userList(username) + ":reels", Paths.userReels(username))
+            ProfileGrid.TAGGED -> list(userList(username) + ":tagged", Paths.userTagged(username))
+        }
     }
+
+    override fun archive() = list("archive", Paths.ARCHIVE)
 
     override fun explore(feed: ExploreFeed) = when (feed) {
         ExploreFeed.ForYou -> list("explore:for_you", Paths.EXPLORE)
@@ -178,7 +195,7 @@ internal class DefaultPostRepository @Inject constructor(
     private suspend fun save(dto: PostDto) {
         // The server sends a reel's sound only with the reels themselves, so a single post keeps the one known here.
         val sound = dto.audio ?: dao.get(dto.id)?.let { json.fromJson(it.payload) }?.audio
-        dao.savePage("post:${dto.id}", listOf(toEntity(dto.copy(audio = sound))), next = null, replace = false)
+        dao.savePage(ownList(dto.id), listOf(toEntity(dto.copy(audio = sound))), next = null, replace = false)
     }
 
     override suspend fun edit(id: String, changes: PostChanges) = finishing {
@@ -191,6 +208,16 @@ internal class DefaultPostRepository @Inject constructor(
             tags = changes.tags?.map { it.toDto() },
         )
         caller.call { api.edit(id, body) }.map { save(it) }
+    }
+
+    override suspend fun setArchived(id: String, archived: Boolean) = finishing {
+        val body = PostEditDto(null, null, null, null, null, null, isArchived = archived)
+        caller.call { api.edit(id, body) }.map {
+            save(it)
+            // Its own screen may be open, so the post itself stays.
+            dao.keepOnlyIn(id, ownList(id))
+            if (!archived) restored.value++
+        }
     }
 
     private fun NewTag.toDto() = NewTagDto(username, mediaId, x, y)
@@ -322,6 +349,8 @@ internal class DefaultPostRepository @Inject constructor(
         isReposted = entity.reposted,
         repostCount = entity.repostCount,
     )
+
+    private fun ownList(id: String) = "post:$id"
 
     private companion object {
         const val HOME = "home"

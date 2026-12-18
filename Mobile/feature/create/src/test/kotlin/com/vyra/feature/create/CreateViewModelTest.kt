@@ -84,6 +84,8 @@ internal class FakePosts : PostRepository {
     override fun hashtag(name: String): Flow<PagingData<Post>> = flowOf()
     var stored: Post? = null
     override fun post(id: String): Flow<Post?> = flowOf(stored)
+    override fun archive(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
+    override suspend fun setArchived(id: String, archived: Boolean) = Outcome.Success(Unit)
     var editResult: Outcome<Unit> = Outcome.Success(Unit)
     var edited: PostChanges? = null
     override suspend fun edit(id: String, changes: PostChanges) = editResult.also { edited = changes }

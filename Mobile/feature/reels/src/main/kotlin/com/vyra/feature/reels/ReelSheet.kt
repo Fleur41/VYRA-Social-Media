@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Download
@@ -111,6 +112,10 @@ internal fun ReelSheet(
                 SheetItem(Icons.Outlined.Edit, stringResource(R.string.edit_reel)) {
                     close()
                     onEdit(reel)
+                }
+                SheetItem(Icons.Outlined.Archive, stringResource(UiR.string.archive_post)) {
+                    close()
+                    viewModel.actions.toggleArchive(reel)
                 }
                 SheetItem(Icons.Outlined.Delete, stringResource(R.string.delete_reel), danger = true) {
                     confirmingDelete = true

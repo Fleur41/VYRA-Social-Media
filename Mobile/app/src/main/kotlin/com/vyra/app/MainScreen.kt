@@ -140,6 +140,8 @@ import com.vyra.feature.profile.OwnProfileScreen
 import com.vyra.feature.profile.ProfileStorySlots
 import com.vyra.feature.profile.PeopleRoute
 import com.vyra.feature.profile.PeopleScreen
+import com.vyra.feature.profile.ArchiveRoute
+import com.vyra.feature.profile.ArchiveScreen
 import com.vyra.feature.profile.TagReviewRoute
 import com.vyra.feature.profile.TagReviewScreen
 import com.vyra.feature.profile.UserProfileScreen
@@ -563,6 +565,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
+                    onArchive = { nav.navigate(ArchiveRoute) { launchSingleTop = true } },
                     onLanguage = { nav.navigate(LanguageRoute) { launchSingleTop = true } },
                     onPrivacy = { nav.navigate(PrivacyRoute) { launchSingleTop = true } },
                     onEmail = { nav.navigate(EmailRoute) { launchSingleTop = true } },
@@ -645,6 +648,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<ReportRoute> { ReportScreen(onBack) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
+            composable<ArchiveRoute> { ArchiveScreen(onBack, onPost) }
             composable<TagReviewRoute> { TagReviewScreen(onBack, onUser, onPost) }
         }
         // After the NavHost, which has to know its screens before one can open.

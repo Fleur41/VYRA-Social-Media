@@ -100,4 +100,9 @@
         <item quantity="other">Pamoja na %1$s na wengine %2$d</item>
     </plurals>
     <string name="edit_post">Hariri chapisho</string>
+    <string name="archive_post">Weka kwenye hifadhi</string>
+    <string name="unarchive_post">Onyesha kwenye wasifu</string>
+    <string name="archived">Kwenye hifadhi</string>
+    <string name="archived_notice">Imewekwa kwenye hifadhi yako. Ni wewe tu unayeweza kuiona, kupitia Mipangilio.</string>
+    <string name="unarchived_notice">Imerudi kwenye wasifu wako.</string>
 </resources>

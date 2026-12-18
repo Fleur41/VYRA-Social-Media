@@ -76,4 +76,8 @@
     <string name="tag_remove_body">@%1$s hataweza kukutambulisha tena kwenye chapisho hili. Chapisho lenyewe litabaki.</string>
     <string name="tag_review_empty">Hakuna utambulisho wa kukagua</string>
     <string name="tag_review_empty_body">Mtu akikutambulisha, na umechagua kukagua kwanza, utasubiri hapa.</string>
+    <string name="archive_title">Hifadhi</string>
+    <string name="archive_note">Ni wewe tu unayeweza kuona haya. Ili kurudisha moja, lifungue na uchague Onyesha kwenye wasifu kwenye menyu yake.</string>
+    <string name="archive_none_title">Hakuna kilichohifadhiwa</string>
+    <string name="archive_none_body">Weka chapisho kwenye hifadhi kupitia menyu yake ili kuliondoa kwenye wasifu wako bila kulifuta. Likes na maoni yake yanabaki.</string>
 </resources>

@@ -59,6 +59,7 @@ internal fun PostDto.toPost() = Post(
     tags = tags.map { PostTag(it.user.toUser(), it.mediaId, it.x, it.y) },
     audience = Audience.of(visibility),
     allowDownloads = allowDownloads,
+    isArchived = isArchived,
 )
 
 internal fun SoundDto.toSound() = Sound(
