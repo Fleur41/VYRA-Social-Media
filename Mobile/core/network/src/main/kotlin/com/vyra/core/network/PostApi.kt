@@ -263,6 +263,7 @@ object Paths {
     fun liveViewers(id: String) = "api/v1/lives/$id/viewers/"
     const val BLOCKED = "api/v1/me/blocked/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
+    const val PENDING_TAGS = "api/v1/me/tags/pending/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun userReels(username: String) = "api/v1/users/$username/posts/?kind=reel"
     fun userTagged(username: String) = "api/v1/users/$username/tagged/"

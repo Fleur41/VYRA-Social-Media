@@ -175,4 +175,7 @@
     <string name="email_new_hint">We\'ll send it a link. Your email changes once you confirm it there.</string>
     <string name="email_needs_password">To change the email of an account made with Google, set a password first. It\'s used to check it\'s really you.</string>
     <string name="email_sent_to">Link sent to %1$s</string>
+    <string name="privacy_review_tags">Review tags first</string>
+    <string name="privacy_review_tags_body">New tags stay hidden until you approve them.</string>
+    <string name="privacy_tags_waiting">See tags to review</string>
 </resources>

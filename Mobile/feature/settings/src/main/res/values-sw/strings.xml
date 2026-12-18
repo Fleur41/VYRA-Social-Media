@@ -175,4 +175,7 @@
     <string name="email_new_hint">Tutaitumia kiungo. Barua pepe yako itabadilika ukishathibitisha hapo.</string>
     <string name="email_needs_password">Kubadilisha barua pepe ya akaunti iliyofunguliwa kwa Google, weka nenosiri kwanza. Linatumika kuhakikisha ni wewe kweli.</string>
     <string name="email_sent_to">Kiungo kimetumwa kwa %1$s</string>
+    <string name="privacy_review_tags">Kagua utambulisho kwanza</string>
+    <string name="privacy_review_tags_body">Utambulisho mpya unafichwa hadi uukubali.</string>
+    <string name="privacy_tags_waiting">Ona utambulisho wa kukagua</string>
 </resources>

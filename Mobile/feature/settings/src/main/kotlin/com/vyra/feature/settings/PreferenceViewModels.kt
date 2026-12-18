@@ -82,6 +82,8 @@ class PrivacyViewModel @Inject constructor(
 
     fun setTags(from: AllowedPeople) = change(PreferenceChanges(tags = from)) { it.copy(tags = from) }
 
+    fun setReviewTags(on: Boolean) = change(PreferenceChanges(reviewTags = on)) { it.copy(reviewTags = on) }
+
     fun setMessageRequests(on: Boolean) = change(PreferenceChanges(messageRequests = on)) { it.copy(messageRequests = on) }
 
     fun setReadReceipts(on: Boolean) = change(PreferenceChanges(readReceipts = on)) { it.copy(readReceipts = on) }

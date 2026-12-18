@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.accounts.serializers import UserSummarySerializer
+from common.fields import absolute_media_url
 
 from .models import PostTag
 
@@ -33,10 +34,14 @@ class PostTagDetailSerializer(PostTagSerializer):
 class PendingTagSerializer(PostTagDetailSerializer):
     post_id = serializers.UUIDField(read_only=True)
     tagged_by = UserSummarySerializer(read_only=True)
+    post_thumbnail_url = serializers.SerializerMethodField(help_text="null for a post without a picture")
 
     class Meta(PostTagDetailSerializer.Meta):
-        fields = PostTagDetailSerializer.Meta.fields + ("post_id", "tagged_by")
+        fields = PostTagDetailSerializer.Meta.fields + ("post_id", "tagged_by", "post_thumbnail_url")
         read_only_fields = fields
+
+    def get_post_thumbnail_url(self, obj) -> str | None:
+        return absolute_media_url(self.context.get("request"), self.context.get("thumbnails", {}).get(obj.post_id))
 
 
 class TagInputSerializer(serializers.Serializer):

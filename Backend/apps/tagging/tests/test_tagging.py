@@ -133,7 +133,9 @@ def test_tags_in_the_create_request_and_review_flow(make_user, client_for, image
     assert res.json()["tags"] == []  # pending tags aren't shown
     assert notes(careful, V.TAG_REQUEST) == 1
     c = client_for(careful)
-    assert [t["post_id"] for t in c.get(f"{API}/me/tags/pending/").json()["results"]] == [post_id]
+    [waiting] = c.get(f"{API}/me/tags/pending/").json()["results"]
+    assert waiting["post_id"] == post_id and waiting["tagged_by"]["username"] == "author"
+    assert waiting["post_thumbnail_url"].startswith("http")
     assert client_for(viewer).get(f"{API}/posts/{post_id}/tags/").json() == []
     assert c.get(f"{API}/posts/{post_id}/tags/").json()[0]["status"] == "pending"  # visible to them
     assert c.post(f"{API}/posts/{post_id}/tags/me/approve/").status_code == 200

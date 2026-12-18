@@ -138,6 +138,8 @@ import com.vyra.feature.profile.OwnProfileScreen
 import com.vyra.feature.profile.ProfileStorySlots
 import com.vyra.feature.profile.PeopleRoute
 import com.vyra.feature.profile.PeopleScreen
+import com.vyra.feature.profile.TagReviewRoute
+import com.vyra.feature.profile.TagReviewScreen
 import com.vyra.feature.profile.UserProfileScreen
 import com.vyra.feature.profile.UserRoute
 import com.vyra.feature.reels.ReelsScreen
@@ -317,6 +319,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.Post -> nav.navigate(PostRoute(destination.id, destination.comments))
                 is Destination.Person -> onUser(destination.username)
                 Destination.FollowRequests -> onPeople(PeopleList.REQUESTS, "")
+                Destination.TagReview -> nav.navigate(TagReviewRoute) { launchSingleTop = true }
                 Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }
                 is Destination.Mission -> nav.navigate(EnrollmentRoute(destination.enrollmentId)) { launchSingleTop = true }
                 Destination.Missions -> nav.navigate(MissionsRoute) { launchSingleTop = true }
@@ -567,7 +570,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<DevicesRoute> { DevicesScreen(onBack) }
             composable<PasswordRoute> { PasswordScreen(onBack) }
-            composable<PrivacyRoute> { PrivacyScreen(onBack) }
+            composable<PrivacyRoute> { PrivacyScreen(onBack, onReviewTags = { onDestination(Destination.TagReview) }) }
             composable<InterestsRoute> { InterestsScreen(onBack) }
             composable<LanguageRoute> { LanguageScreen(onBack) }
             composable<EmailRoute> {
@@ -635,6 +638,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<ReportRoute> { ReportScreen(onBack) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
+            composable<TagReviewRoute> { TagReviewScreen(onBack, onUser, onPost) }
         }
         // After the NavHost, which has to know its screens before one can open.
         LaunchedEffect(opened) {

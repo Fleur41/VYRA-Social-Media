@@ -62,7 +62,7 @@ private enum class AudienceQuestion(@StringRes val title: Int) {
 }
 
 @Composable
-fun PrivacyScreen(onBack: () -> Unit, viewModel: PrivacyViewModel = hiltViewModel()) {
+fun PrivacyScreen(onBack: () -> Unit, onReviewTags: () -> Unit, viewModel: PrivacyViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var goingPublic by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf<AudienceQuestion?>(null) }
@@ -86,6 +86,9 @@ fun PrivacyScreen(onBack: () -> Unit, viewModel: PrivacyViewModel = hiltViewMode
                 GroupTitle(R.string.privacy_interactions)
                 ChoiceRow(R.string.privacy_mentions, preferences.mentions) { asking = AudienceQuestion.MENTIONS }
                 ChoiceRow(R.string.privacy_tags, preferences.tags) { asking = AudienceQuestion.TAGS }
+                SwitchRow(R.string.privacy_review_tags, R.string.privacy_review_tags_body, preferences.reviewTags, viewModel::setReviewTags)
+                // Also with the switch off: tags that were already waiting still are.
+                LinkRow(R.string.privacy_tags_waiting, onClick = onReviewTags)
                 GroupTitle(R.string.privacy_messages)
                 SwitchRow(R.string.privacy_requests, R.string.privacy_requests_body, preferences.messageRequests, viewModel::setMessageRequests)
                 SwitchRow(R.string.privacy_receipts, R.string.privacy_receipts_body, preferences.readReceipts, viewModel::setReadReceipts)
@@ -267,7 +270,10 @@ private fun SwitchRow(@StringRes title: Int, @StringRes body: Int, on: Boolean, 
 
 /** What's chosen goes under the question, where long words have room. */
 @Composable
-private fun ChoiceRow(@StringRes title: Int, value: AllowedPeople, onClick: () -> Unit) {
+private fun ChoiceRow(@StringRes title: Int, value: AllowedPeople, onClick: () -> Unit) = LinkRow(title, stringResource(value.label), onClick)
+
+@Composable
+private fun LinkRow(@StringRes title: Int, value: String? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -278,7 +284,7 @@ private fun ChoiceRow(@StringRes title: Int, value: AllowedPeople, onClick: () -
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            Note(stringResource(value.label))
+            if (value != null) Note(value)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

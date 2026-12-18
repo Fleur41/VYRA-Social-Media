@@ -12498,11 +12498,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/UserSummary'
           readOnly: true
+        post_thumbnail_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: null for a post without a picture
       required:
       - created_at
       - id
       - media_id
       - post_id
+      - post_thumbnail_url
       - status
       - tagged_by
       - user

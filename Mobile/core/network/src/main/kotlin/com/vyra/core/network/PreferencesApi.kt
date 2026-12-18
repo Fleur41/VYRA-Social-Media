@@ -11,6 +11,7 @@ import retrofit2.http.PATCH
 data class PreferencesDto(
     @Json(name = "allow_mentions_from") val allowMentionsFrom: String? = null,
     @Json(name = "allow_tags_from") val allowTagsFrom: String? = null,
+    @Json(name = "review_tags") val reviewTags: Boolean? = null,
     @Json(name = "allow_message_requests") val allowMessageRequests: Boolean? = null,
     @Json(name = "read_receipts_enabled") val readReceiptsEnabled: Boolean? = null,
     val interests: List<String>? = null,

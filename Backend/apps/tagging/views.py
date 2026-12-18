@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.serializers import UserSummarySerializer
+from apps.notifications.page_details import post_thumbnails
 from apps.posts.views import _PostList, get_post_for_viewer
 from apps.social_graph.selectors import can_view_profile_content, has_blocked
 
@@ -84,6 +85,17 @@ class PendingTagsView(generics.ListAPIView):
 
     def get_queryset(self):
         return selectors.pending_tags_for(self.request.user)
+
+    def paginate_queryset(self, queryset):
+        self._page = super().paginate_queryset(queryset)
+        return self._page
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        page = getattr(self, "_page", None)
+        if page is not None:
+            context["thumbnails"] = post_thumbnails(self.request.user, {tag.post_id for tag in page})
+        return context
 
 
 @extend_schema(tags=["tagging"])

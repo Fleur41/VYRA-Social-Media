@@ -67,4 +67,13 @@
         <item quantity="one">Unaofuata %d</item>
         <item quantity="other">Unaofuata %d</item>
     </plurals>
+    <string name="tag_review_title">Utambulisho wa kukagua</string>
+    <string name="tag_review_note">Ni wewe na aliyekutambulisha tu mnaouona hadi uukubali.</string>
+    <string name="tag_wants">Anataka kukutambulisha</string>
+    <string name="tag_approve">Kubali</string>
+    <string name="tag_see_post">Ona chapisho</string>
+    <string name="tag_remove_question">Uondoe utambulisho huu?</string>
+    <string name="tag_remove_body">@%1$s hataweza kukutambulisha tena kwenye chapisho hili. Chapisho lenyewe litabaki.</string>
+    <string name="tag_review_empty">Hakuna utambulisho wa kukagua</string>
+    <string name="tag_review_empty_body">Mtu akikutambulisha, na umechagua kukagua kwanza, utasubiri hapa.</string>
 </resources>

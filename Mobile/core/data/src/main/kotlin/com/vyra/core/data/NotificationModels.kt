@@ -41,6 +41,9 @@ sealed interface Destination {
     data class Post(val id: String, val comments: Boolean = false) : Destination
     data class Person(val username: String) : Destination
     data object FollowRequests : Destination
+
+    /** Tags waiting for the person's approval. */
+    data object TagReview : Destination
     data object Notifications : Destination
     data class Mission(val enrollmentId: String) : Destination
     data object Missions : Destination
@@ -76,6 +79,7 @@ sealed interface Destination {
         ): Destination? = when (kind) {
             NotificationKind.MESSAGE, NotificationKind.MESSAGE_REQUEST -> chatId?.let(::Chat)
             NotificationKind.FOLLOW_REQUEST -> FollowRequests
+            NotificationKind.TAG_REQUEST -> TagReview
             NotificationKind.MISSION_COMPLETED -> Missions
             NotificationKind.COMMUNITY_JOIN_REQUEST -> community?.let(::JoinRequests)
             NotificationKind.COMMUNITY_JOIN_APPROVED -> community?.let(::Community)

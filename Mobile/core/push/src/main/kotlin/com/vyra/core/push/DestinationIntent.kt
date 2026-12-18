@@ -16,6 +16,7 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.Post -> (if (it.comments) "post_comments" else "post") to it.id
         is Destination.Person -> "person" to it.username
         Destination.FollowRequests -> "requests" to ""
+        Destination.TagReview -> "tag_review" to ""
         Destination.Notifications -> "notifications" to ""
         is Destination.Mission -> "mission" to it.enrollmentId
         Destination.Missions -> "missions" to ""
@@ -40,6 +41,7 @@ fun Intent.openedNotification(): OpenedNotification? {
         "post_comments" -> target.takeIf(ID::matches)?.let { Destination.Post(it, comments = true) }
         "person" -> target.takeIf(USERNAME::matches)?.let(Destination::Person)
         "requests" -> Destination.FollowRequests
+        "tag_review" -> Destination.TagReview
         "notifications" -> Destination.Notifications
         "mission" -> target.takeIf(ID::matches)?.let(Destination::Mission)
         "missions" -> Destination.Missions

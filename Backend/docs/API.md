@@ -424,7 +424,7 @@ Home, Reels and Explore rank by relevance, recency and diversity, not engagement
 | GET / PUT | `posts/{id}/tags/` | GET: approved tags (the author and the tagged person also see `pending`). PUT (author only): `{tags: [{username, media_id?, x?, y?}]}` replaces the list; up to 20 people |
 | DELETE | `posts/{id}/tags/me/` | remove yourself. Final: the author can't tag you on that post again |
 | POST | `posts/{id}/tags/me/approve/` | approve a pending tag (when `review_tags` is on) |
-| GET | `me/tags/pending/` | tags waiting for your approval |
+| GET | `me/tags/pending/` | tags waiting for your approval: `post_id, post_thumbnail_url, tagged_by, created_at`, newest first |
 | GET | `users/{username}/tagged/` | the profile's Tagged tab: approved tags on posts you can see; same privacy as the profile grid |
 
 Every refused tag gives the same 400 error, `"You can't tag @name."`, whether the account doesn't exist, has blocked you, doesn't accept tags from you, can't see the post or removed themselves. That way tagging can't be used to probe someone's settings.

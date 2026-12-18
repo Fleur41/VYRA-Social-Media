@@ -304,7 +304,7 @@ private fun FollowButton(status: FollowStatus, enabled: Boolean, onFollow: (Bool
 }
 
 @Composable
-private fun SmallButton(text: String, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun SmallButton(text: String, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     val padding = PaddingValues(horizontal = 16.dp)
     val modifier = Modifier.height(32.dp)

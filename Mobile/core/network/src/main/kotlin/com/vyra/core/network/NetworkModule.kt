@@ -128,6 +128,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun tagApi(@SignedIn retrofit: Retrofit): TagApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun liveApi(@SignedIn retrofit: Retrofit): LiveApi = retrofit.create()
 
     @Provides

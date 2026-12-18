@@ -1,0 +1,32 @@
+package com.vyra.core.network
+
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Url
+
+/** A tag of the signed-in person that others don't see yet. */
+@JsonClass(generateAdapter = true)
+data class PendingTagDto(
+    val id: String,
+    @Json(name = "post_id") val postId: String,
+    /** `null` for a post without a picture. */
+    @Json(name = "post_thumbnail_url") val thumbnailUrl: String?,
+    @Json(name = "tagged_by") val taggedBy: UserDto,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+interface TagApi {
+    @GET
+    suspend fun pending(@Url path: String): PageDto<PendingTagDto>
+
+    @POST("api/v1/posts/{post}/tags/me/approve/")
+    suspend fun approve(@Path("post") postId: String)
+
+    /** For good: the author can't tag this person in that post again. */
+    @DELETE("api/v1/posts/{post}/tags/me/")
+    suspend fun remove(@Path("post") postId: String)
+}

@@ -25,6 +25,8 @@ enum class AllowedPeople(internal val api: String) {
 data class AccountPreferences(
     val mentions: AllowedPeople = AllowedPeople.EVERYONE,
     val tags: AllowedPeople = AllowedPeople.EVERYONE,
+    /** On: nobody sees a new tag until the person approves it. */
+    val reviewTags: Boolean = false,
     /** Off: only people the person follows can message them. */
     val messageRequests: Boolean = true,
     /** Off: neither side sees when messages were read. */
@@ -40,6 +42,7 @@ data class AccountPreferences(
 data class PreferenceChanges(
     val mentions: AllowedPeople? = null,
     val tags: AllowedPeople? = null,
+    val reviewTags: Boolean? = null,
     val messageRequests: Boolean? = null,
     val readReceipts: Boolean? = null,
     val interests: List<String>? = null,
@@ -71,6 +74,7 @@ internal class DefaultPreferencesRepository @Inject constructor(
             PreferencesDto(
                 allowMentionsFrom = changes.mentions?.api,
                 allowTagsFrom = changes.tags?.api,
+                reviewTags = changes.reviewTags,
                 allowMessageRequests = changes.messageRequests,
                 readReceiptsEnabled = changes.readReceipts,
                 interests = changes.interests?.take(OnboardingRepository.MAX_INTERESTS),
@@ -87,6 +91,7 @@ internal class DefaultPreferencesRepository @Inject constructor(
 private fun PreferencesDto.toPreferences() = AccountPreferences(
     mentions = AllowedPeople.of(allowMentionsFrom),
     tags = AllowedPeople.of(allowTagsFrom),
+    reviewTags = reviewTags ?: false,
     messageRequests = allowMessageRequests ?: true,
     readReceipts = readReceiptsEnabled ?: true,
     interests = interests.orEmpty(),

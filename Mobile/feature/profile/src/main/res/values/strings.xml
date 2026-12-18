@@ -67,4 +67,13 @@
         <item quantity="one">%d following</item>
         <item quantity="other">%d following</item>
     </plurals>
+    <string name="tag_review_title">Tags to review</string>
+    <string name="tag_review_note">Only you and the person who tagged you see these until you approve them.</string>
+    <string name="tag_wants">Wants to tag you</string>
+    <string name="tag_approve">Approve</string>
+    <string name="tag_see_post">See post</string>
+    <string name="tag_remove_question">Remove this tag?</string>
+    <string name="tag_remove_body">@%1$s won\'t be able to tag you in this post again. The post itself stays.</string>
+    <string name="tag_review_empty">No tags to review</string>
+    <string name="tag_review_empty_body">When someone tags you and you review tags first, it waits here.</string>
 </resources>

@@ -181,6 +181,8 @@ class PushRepositoryTest {
         assertEquals(Destination.Chat("c1"), of(NotificationKind.MESSAGE))
         assertEquals(Destination.Person("ben"), of(NotificationKind.FOLLOW))
         assertEquals(Destination.FollowRequests, of(NotificationKind.FOLLOW_REQUEST))
+        assertEquals(Destination.TagReview, of(NotificationKind.TAG_REQUEST))
+        assertEquals(Destination.Post("p1"), of(NotificationKind.TAG))
         assertEquals(Destination.Post("p1"), of(NotificationKind.LIKE))
         assertEquals(Destination.Post("p1"), of(NotificationKind.MENTION))
         // About a comment: the post opens with its comments showing.
