@@ -67,4 +67,25 @@
     <string name="ago_hours">saa %1$d</string>
     <string name="ago_days">siku %1$d</string>
     <string name="ago_weeks">wiki %1$d</string>
+    <string name="personalization">Nipendekezee machapisho</string>
+    <string name="personalization_body">Inatumia mada ulizochagua, pamoja na unachopenda, unachotolea maoni na unachohifadhi, kupanga Nyumbani na Reels. Imezimwa hadi uiwashe. Ujumbe wako na mazungumzo na AURI hayatumiki kamwe.</string>
+    <string name="interests_need_personalization">Mambo unayopenda yamehifadhiwa, lakini yanabadilisha unachoona tu mapendekezo yakiwa yamewashwa.</string>
+    <string name="interest_music">Muziki</string>
+    <string name="interest_football">Mpira wa miguu</string>
+    <string name="interest_art">Sanaa</string>
+    <string name="interest_fashion">Mitindo</string>
+    <string name="interest_food">Chakula</string>
+    <string name="interest_travel">Usafiri</string>
+    <string name="interest_photography">Upigaji picha</string>
+    <string name="interest_tech">Teknolojia</string>
+    <string name="interest_gaming">Michezo ya video</string>
+    <string name="interest_dance">Densi</string>
+    <string name="interest_fitness">Mazoezi</string>
+    <string name="interest_comedy">Vichekesho</string>
+    <string name="interest_books">Vitabu</string>
+    <string name="interest_film">Filamu</string>
+    <string name="interest_nature">Mazingira</string>
+    <string name="interest_business">Biashara</string>
+    <string name="interest_education">Elimu</string>
+    <string name="interest_beauty">Urembo</string>
 </resources>

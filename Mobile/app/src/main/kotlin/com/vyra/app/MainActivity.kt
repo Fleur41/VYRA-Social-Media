@@ -1,5 +1,6 @@
 package com.vyra.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -14,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vyra.core.common.AppLanguage
 import com.vyra.core.data.Destination
 import com.vyra.core.datastore.ThemeChoice
 import com.vyra.core.designsystem.LocalReconnects
@@ -35,6 +37,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var google: GoogleSignIn
     @Inject lateinit var network: NetworkMonitor
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Interests
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -67,6 +71,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.vyra.core.common.AppLanguage
 import com.vyra.core.data.AuthRepository
 import com.vyra.core.datastore.AppPreferences
 import com.vyra.core.datastore.ThemeChoice
@@ -126,6 +131,9 @@ fun SettingsScreen(
     onDevices: () -> Unit,
     onPassword: () -> Unit,
     onTwoFactor: () -> Unit,
+    onInterests: () -> Unit,
+    onLanguage: () -> Unit,
+    onPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onDownloadData: () -> Unit,
     onLegal: () -> Unit,
@@ -150,9 +158,17 @@ fun SettingsScreen(
             listOf(
                 Row(R.string.notifications, Icons.Outlined.Notifications, onClick = onNotifications),
                 Row(R.string.theme, Icons.Outlined.DarkMode, stringResource(state.theme.label)) { choosingTheme = true },
+                Row(R.string.app_language, Icons.Outlined.Language, languageName(AppLanguage.chosen(LocalContext.current)), onClick = onLanguage),
+                Row(R.string.interests, Icons.Outlined.Interests, onClick = onInterests),
             ),
         ),
-        Section(R.string.who_can_see, listOf(Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked))),
+        Section(
+            R.string.who_can_see,
+            listOf(
+                Row(R.string.privacy, Icons.Outlined.PrivacyTip, onClick = onPrivacy),
+                Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked),
+            ),
+        ),
         Section(R.string.your_data, listOf(Row(R.string.download_data, Icons.Outlined.Download, onClick = onDownloadData))),
         Section(
             R.string.more_info,

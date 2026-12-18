@@ -120,6 +120,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun preferencesApi(@SignedIn retrofit: Retrofit): PreferencesApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun liveApi(@SignedIn retrofit: Retrofit): LiveApi = retrofit.create()
 
     @Provides

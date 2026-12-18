@@ -1,10 +1,12 @@
 package com.vyra.app
 
 import android.app.Application
+import android.content.Context
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.vyra.core.common.AppConfig
+import com.vyra.core.common.AppLanguage
 import com.vyra.core.data.MediaCache
 import dagger.Lazy
 import dagger.Module
@@ -17,6 +19,8 @@ import javax.inject.Inject
 @HiltAndroidApp
 class VyraApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var media: Lazy<MediaCache>
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = media.get().newImageLoader()
 }

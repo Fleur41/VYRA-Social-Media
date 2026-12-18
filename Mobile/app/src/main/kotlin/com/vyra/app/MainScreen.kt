@@ -154,8 +154,14 @@ import com.vyra.feature.settings.DevicesScreen
 import com.vyra.feature.settings.LegalRoute
 import com.vyra.feature.settings.LegalScreen
 import com.vyra.feature.settings.NewTermsDialog
+import com.vyra.feature.settings.InterestsRoute
+import com.vyra.feature.settings.InterestsScreen
+import com.vyra.feature.settings.LanguageRoute
+import com.vyra.feature.settings.LanguageScreen
 import com.vyra.feature.settings.PasswordRoute
 import com.vyra.feature.settings.PasswordScreen
+import com.vyra.feature.settings.PrivacyRoute
+import com.vyra.feature.settings.PrivacyScreen
 import com.vyra.feature.settings.TwoFactorSettingsRoute
 import com.vyra.feature.settings.TwoFactorSettingsScreen
 import com.vyra.feature.settings.ProblemsRoute
@@ -233,6 +239,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
             !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<TwoFactorSettingsRoute>() &&
+            !screen.hasRoute<InterestsRoute>() &&
             !screen.hasRoute<LiveRoute>() && !screen.hasRoute<GoLiveRoute>() && !screen.hasRoute<ReportProblemRoute>() &&
             !screen.hasRoute<CallRoute>()
     } ?: true
@@ -545,6 +552,9 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
+                    onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
+                    onLanguage = { nav.navigate(LanguageRoute) { launchSingleTop = true } },
+                    onPrivacy = { nav.navigate(PrivacyRoute) { launchSingleTop = true } },
                     onTwoFactor = { nav.navigate(TwoFactorSettingsRoute) { launchSingleTop = true } },
                     onDeleteAccount = { nav.navigate(DeleteAccountRoute) { launchSingleTop = true } },
                     onDownloadData = { nav.navigate(DataExportRoute) { launchSingleTop = true } },
@@ -554,6 +564,9 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<DevicesRoute> { DevicesScreen(onBack) }
             composable<PasswordRoute> { PasswordScreen(onBack) }
+            composable<PrivacyRoute> { PrivacyScreen(onBack) }
+            composable<InterestsRoute> { InterestsScreen(onBack) }
+            composable<LanguageRoute> { LanguageScreen(onBack) }
             composable<TwoFactorSettingsRoute> {
                 TwoFactorSettingsScreen(
                     onBack = onBack,
