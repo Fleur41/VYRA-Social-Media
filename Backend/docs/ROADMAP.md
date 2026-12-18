@@ -19,8 +19,8 @@ completion work; see `IMPLEMENTATION_STATUS.md` for the detail and known limitat
   ran on a real local LiveKit server (2026-12-07, ADR-023); still to do: phones over the internet.
   ✅ Calls ran through a real local TURN relay (2026-12-07), and between two Android emulators (2026-12-14); still to do: a public relay and real phones.
   ✅ Firebase delivered our pushes to a browser (2026-12-07) and to the Android app on an emulator (2026-12-10); still to do: a real phone.
-  ✅ Google sign-in worked with a real Google account on the web (2026-12-07); still to do: on Android,
-  and Apple if wanted.
+  ✅ Google sign-in worked with a real Google account on the web (2026-12-07) and in the Android app on an emulator:
+  sign-up (2026-12-08) and signing back in (2026-12-18); still to do: a real phone, the release key, and Apple if wanted.
   ✅ Media on an S3-compatible server (SeaweedFS) and email over SMTP (Mailpit) ran locally (2026-12-14): uploads,
   signed links, video transcoding, downloads, chat files, data exports, the app's feed, and the reset and
   confirmation emails; still to do: the real bucket and SMTP provider chosen for launch.

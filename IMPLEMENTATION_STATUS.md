@@ -112,7 +112,7 @@ _Last updated: 2026-12-04 (Phase 7 backend)_
 - The opportunity scam check is a keyword heuristic, not a classifier; user reports remain the main signal.
 - Moderation has no automatic content classifiers (images, text toxicity). Spam checks are rules, not a classifier.
 - Translation works with a real, self-hosted LibreTranslate server, but short Swahili and Hindi text is often mistranslated (ADR-010). Google Translate is tested only against a mocked HTTP client.
-- Sign in with Google worked with a real Google account on a web page (2026-12-07); Android is untested. Sign in with Apple is tested only with locally signed tokens. Production needs its own client ids.
+- Sign in with Google worked with a real Google account on a web page (2026-12-07) and in the Android app on an emulator (sign-up 2026-12-08, signing back in 2026-12-18). Sign in with Apple is tested only with locally signed tokens. Production needs its own client ids.
 - Messages aren't end-to-end encrypted. Voice-note duration is reported by the client, not probed on the server.
 - `POST_SHARE_URL` defaults to a `vyra://` deep link; production needs an https App Link domain so shared links open for people outside the app.
 
@@ -304,7 +304,7 @@ Started 2026-12-07. Setup, modules and decisions: `Mobile/README.md`.
 - No editing of posts and no reposting
 - A post, story or reel uploads only while its screen is open; leaving drops it. A draft isn't kept if Android closes the app
 - A photo's small preview on the New post screen was blank once; four more tries were fine, and the cause is unknown
-- Continue with Google is set up for dev builds signed on the owner's computer (client "VYRA Dev Android"), but nobody has signed in with it on Android yet. Another computer's debug key, and later the release key, each need their own Android OAuth client. Two-factor sign-in has unit tests only
+- Continue with Google is set up for dev builds signed on the owner's computer (client "VYRA Dev Android"), and both sign-up and signing back in worked there with a real Google account. Another computer's debug key, and later the release key, each need their own Android OAuth client. Two-factor sign-in was tested on an emulator (2026-12-18: wrong code, authenticator code, recovery code), but the app can't turn two-factor on or off yet; only the API can
 - Links in emails use `vyra://`, which another app could also claim. Before launch, use HTTPS App Links on the real domain
 - The server's error messages are always in English. The Swahili text needs a check by a native speaker
 - Staging and prod have no server address, signing key or Firebase app yet. Calls don't ring: a call push is ignored until calls are built
