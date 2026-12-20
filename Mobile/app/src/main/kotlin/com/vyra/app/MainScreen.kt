@@ -134,6 +134,8 @@ import com.vyra.feature.opportunities.OpportunitiesScreen
 import com.vyra.feature.opportunities.OpportunityRoute
 import com.vyra.feature.opportunities.OpportunityScreen
 import com.vyra.feature.posts.CommentsSheet
+import com.vyra.feature.posts.InsightsRoute
+import com.vyra.feature.posts.InsightsScreen
 import com.vyra.feature.posts.PostRoute
 import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
@@ -289,6 +291,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         val onSendPost = { post: Post -> nav.navigate(SendPostRoute(post.id)) { launchSingleTop = true } }
         val onChat = { id: String -> nav.navigate(ChatRoute(id = id)) { launchSingleTop = true } }
         val onEditPost = { post: Post -> nav.navigate(EditPostRoute(post.id)) { launchSingleTop = true } }
+        val onInsights = { post: Post -> nav.navigate(InsightsRoute(post.id)) { launchSingleTop = true } }
         val onReportPost = { post: Post -> onReport(ReportTarget.POST, post.id, post.author.username) }
         commentsFor?.let { postId ->
             val sheet = @Composable {
@@ -362,6 +365,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onReport = onReportPost,
                     onSend = onSendPost,
                     onEdit = onEditPost,
+                    onInsights = onInsights,
                     storyTray = {
                         StoryTray(
                             onOpen = { nav.navigate(StoriesRoute(it)) { launchSingleTop = true } },
@@ -379,6 +383,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onReport = onReportPost,
                     onSend = onSendPost,
                     onEdit = onEditPost,
+                    onInsights = onInsights,
                     onSimilar = { nav.navigate(SimilarRoute(it)) { launchSingleTop = true } },
                     onSound = { nav.navigate(SoundRoute(it)) { launchSingleTop = true } },
                 )
@@ -575,6 +580,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onBack = onBack,
                     onNotifications = context::openNotificationSettings,
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
+                    onRestricted = { onPeople(PeopleList.RESTRICTED, "") },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
@@ -650,9 +656,11 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onReportPost = onReportPost,
                     onSendPost = onSendPost,
                     onEditPost = onEditPost,
+                    onInsights = onInsights,
                     onReportComment = { onReport(ReportTarget.COMMENT, it.id, it.author.username) },
                 )
             }
+            composable<InsightsRoute> { InsightsScreen(onBack) }
             composable<UserRoute> {
                 UserProfileScreen(
                     onBack = onBack,

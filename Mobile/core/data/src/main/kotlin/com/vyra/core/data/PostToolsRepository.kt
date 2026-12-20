@@ -9,6 +9,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.DownloadDto
+import com.vyra.core.network.InsightsDto
 import com.vyra.core.network.PostToolsApi
 import com.vyra.core.network.ShareDto
 import com.vyra.core.network.TranslateDto
@@ -39,6 +40,26 @@ enum class ToolAccess {
 /** Where a share goes, which the server counts separately. */
 enum class ShareChannel(internal val api: String) { EXTERNAL("external"), COPY_LINK("copy_link") }
 
+/** How a post is doing, for its author only. Each person counts once, and who they are isn't known. */
+data class PostInsights(
+    val views: Int,
+    val likes: Int,
+    val comments: Int,
+    val reposts: Int,
+    val saves: Int,
+    val shares: Int,
+    val sentInChat: Int,
+    val sharedOutside: Int,
+    val linksCopied: Int,
+    /** Where it was seen in the last [recentDays] days, most first and only places it was seen. */
+    val sources: List<Pair<ViewSource, Int>>,
+    /** Of the people in [sources]. */
+    val fromFollowers: Int,
+    val recentDays: Int,
+) {
+    val recentViews: Int get() = sources.sumOf { it.second }
+}
+
 interface PostToolsRepository {
     /** Asks the server, which applies the same rules when the action is used. Missing tools are [ToolAccess.HIDDEN]. */
     suspend fun tools(postId: String): Outcome<Map<PostTool, ToolAccess>>
@@ -57,6 +78,9 @@ interface PostToolsRepository {
 
     /** Public posts that look alike, best first. */
     suspend fun similar(postId: String): Outcome<List<Post>>
+
+    /** Refused for other people's posts. */
+    suspend fun insights(postId: String): Outcome<PostInsights>
 }
 
 /** Hands files to Android's download manager. */
@@ -111,6 +135,8 @@ internal class DefaultPostToolsRepository @Inject constructor(
     override suspend fun similar(postId: String) =
         caller.call { api.similar(postId) }.map { found -> found.results.map { it.post.toPost() } }
 
+    override suspend fun insights(postId: String) = caller.call { api.insights(postId) }.map { it.toInsights() }
+
     private val PostTool.api
         get() = when (this) {
             PostTool.DOWNLOAD_MEDIA -> "download_media"
@@ -127,6 +153,26 @@ internal class DefaultPostToolsRepository @Inject constructor(
         }
     }
 }
+
+private fun InsightsDto.toInsights() = PostInsights(
+    views = views,
+    likes = likes,
+    comments = comments,
+    reposts = reposts,
+    saves = saves,
+    shares = shares,
+    sentInChat = sharesByChannel["message"] ?: 0,
+    sharedOutside = sharesByChannel[ShareChannel.EXTERNAL.api] ?: 0,
+    linksCopied = sharesByChannel[ShareChannel.COPY_LINK.api] ?: 0,
+    sources = viewsBySource.entries
+        // A place this version doesn't know yet still counts.
+        .groupBy({ (name, _) -> ViewSource.entries.find { it.api == name } ?: ViewSource.OTHER }, { it.value })
+        .map { (source, counts) -> source to counts.sum() }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second },
+    fromFollowers = viewsFromFollowers,
+    recentDays = recentDays,
+)
 
 internal class SystemFileDownloader @Inject constructor(
     @param:ApplicationContext private val context: Context,

@@ -6,7 +6,7 @@
     <string name="no_chats_body">Write to someone you know. Your messages show up here.</string>
     <string name="no_chats_found">No chat matches “%1$s”.</string>
     <string name="message_requests">Message requests</string>
-    <string name="requests_body">From people you don\'t follow. They don\'t know you\'ve read them until you accept.</string>
+    <string name="requests_body">From people you don\'t follow or have restricted. They don\'t know you\'ve read them until you accept.</string>
     <string name="no_requests">No message requests.</string>
     <string name="deleted_account">Deleted account</string>
     <string name="muted">Muted</string>
@@ -144,4 +144,7 @@
     <string name="audio">Audio</string>
     <string name="video">Video</string>
     <string name="chat_details">Chat details</string>
+    <string name="restrict">Restrict</string>
+    <string name="restrict_question">Restrict @%1$s?</string>
+    <string name="restrict_body">Others will see their new comments on your posts only if you approve them. Their messages go to your requests, they can\'t see when you\'ve read them, and they can\'t mention or tag you. They aren\'t told.</string>
 </resources>

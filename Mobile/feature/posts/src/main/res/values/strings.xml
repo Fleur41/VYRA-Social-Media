@@ -23,4 +23,37 @@
     <string name="like_comment">Like comment</string>
     <string name="unlike_comment">Unlike comment</string>
     <string name="more_from">More from %1$s</string>
+    <string name="insights_title">Insights</string>
+    <string name="insights_views">Views</string>
+    <string name="insights_note">Each person counts once. Nobody can see who they are, not even you.</string>
+    <string name="insights_likes">Likes</string>
+    <string name="insights_comments">Comments</string>
+    <string name="insights_reposts">Reposts</string>
+    <string name="insights_saves">Saves</string>
+    <string name="insights_shares">Shares</string>
+    <string name="insights_where">Where people saw it</string>
+    <string name="insights_shared_how">How it was shared</string>
+    <string name="insights_none">Nobody has seen it in this time.</string>
+    <string name="insights_followers">Followers</string>
+    <string name="insights_others">People who don\'t follow you</string>
+    <string name="insights_who">Who saw it</string>
+    <string name="insights_chat">Sent in a VYRA chat</string>
+    <string name="insights_outside">Shared outside VYRA</string>
+    <string name="insights_link">Link copied</string>
+    <string name="insights_feed">Home</string>
+    <string name="insights_reels">Reels</string>
+    <string name="insights_explore">Explore</string>
+    <string name="insights_profile">Your profile</string>
+    <string name="insights_search">Search</string>
+    <string name="insights_hashtag">Hashtags</string>
+    <string name="insights_shared">Sent to them</string>
+    <string name="insights_other">Elsewhere</string>
+    <plurals name="insights_days">
+        <item quantity="one">In the last day</item>
+        <item quantity="other">In the last %1$d days</item>
+    </plurals>
+    <string name="comment_waiting">From someone you restricted.</string>
+    <string name="comment_waiting_show">See comment</string>
+    <string name="comment_waiting_note">Only you and they can see this.</string>
+    <string name="comment_approve">Approve</string>
 </resources>

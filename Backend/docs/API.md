@@ -77,7 +77,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `users/?search=` | search by username / display name |
-| GET | `users/{username}/` | profile + `relationship` + `can_view_content` |
+| GET | `users/{username}/` | profile + `relationship` (follow, block, mute, `is_restricted`, close friend) + `can_view_content` |
 | POST / DELETE | `users/{username}/follow/` | follow (or request if private) / unfollow or cancel → `{follow_status}` |
 | GET | `users/{username}/followers/` | 403 if private and not following |
 | GET | `users/{username}/following/` | 〃 |
@@ -117,7 +117,7 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 | GET / POST | `posts/{id}/comments/` | top-level, oldest first; POST `body, parent_id?` |
 | GET | `comments/{id}/replies/` | |
 | POST / DELETE | `comments/{id}/like/` | idempotent → `{liked, like_count}`; comments carry `like_count` and `viewer_has_liked`. Only the count is public; who liked a comment isn't listed |
-| POST | `comments/{id}/approve/` | post author: show a restricted person's comment to everyone (`needs_approval` is true for these, and only you see it) |
+| POST | `comments/{id}/approve/` | post author: show a restricted person's comment to everyone (`needs_approval` is true for these, and only you see it). On a thread, `pending_reply_count` says how many replies wait for you; `reply_count` leaves them out, except for the person who wrote them, who isn't told |
 | PATCH / DELETE | `comments/{id}/` | edit: comment author; delete: comment or post author |
 | POST / DELETE | `posts/{id}/save/` | bookmark |
 | GET | `me/saved/` | most recently saved first |

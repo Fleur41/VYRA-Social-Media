@@ -130,6 +130,7 @@ fun ReelsScreen(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     onEdit: (Post) -> Unit,
+    onInsights: (Post) -> Unit,
     onSimilar: (String) -> Unit,
     onSound: (String) -> Unit,
     viewModel: ReelsViewModel = hiltViewModel(),
@@ -180,6 +181,7 @@ fun ReelsScreen(
                 onReport = onReport,
                 onSend = onSend,
                 onEdit = onEdit,
+                onInsights = onInsights,
             )
         }
         val message = followError?.text()

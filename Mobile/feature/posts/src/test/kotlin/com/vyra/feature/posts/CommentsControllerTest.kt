@@ -30,9 +30,13 @@ private class FakeComments : CommentRepository {
     val sent = mutableListOf<Boolean>()
 
     override fun comments(postId: String): Flow<PagingData<Comment>> = flowOf(PagingData.empty())
-    override fun replies(commentId: String): Flow<PagingData<Comment>> = flowOf(PagingData.empty())
+    var repliesLoaded = 0
+    override fun replies(commentId: String): Flow<PagingData<Comment>> = flowOf(PagingData.empty<Comment>()).also { repliesLoaded++ }
     override suspend fun add(postId: String, body: String, replyTo: String?) = error("unused")
     override suspend fun delete(postId: String, comment: Comment) = error("unused")
+    val approved = mutableListOf<String>()
+    var approval: Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun approve(postId: String, comment: Comment) = approval.also { approved += comment.id }
     override fun mine() = flowOf(PagingData.empty<MyComment>())
     override suspend fun deleteMine(comments: List<MyComment>) = error("unused")
     override suspend fun setLiked(commentId: String, liked: Boolean): Outcome<CommentLikes> {
@@ -83,6 +87,20 @@ class CommentsControllerTest {
         advanceUntilIdle()
         assertEquals(CommentLikes(false, 4), controller.likes.value["c1"])
         assertNotNull(controller.composer.value.error)
+    }
+
+    @Test fun `an approved reply loads its thread again, a refused one says why`() = scope.run {
+        val waiting = comment.copy(id = "r1", needsApproval = true)
+        controller.toggleThread("c1")
+        controller.approve(waiting, threadId = "c1")
+        advanceUntilIdle()
+        assertEquals(listOf("r1"), repo.approved)
+        assertEquals(2, repo.repliesLoaded)
+        repo.approval = Outcome.Failure(AppError.Offline)
+        controller.approve(waiting, threadId = "c1")
+        advanceUntilIdle()
+        assertNotNull(controller.composer.value.error)
+        assertEquals(2, repo.repliesLoaded)
     }
 
     @Test fun `tapping twice quickly ends unliked, sent in order`() = scope.run {

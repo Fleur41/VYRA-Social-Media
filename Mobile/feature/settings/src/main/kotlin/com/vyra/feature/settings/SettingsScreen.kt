@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -133,6 +134,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onNotifications: () -> Unit,
     onBlocked: () -> Unit,
+    onRestricted: () -> Unit,
     onDevices: () -> Unit,
     onPassword: () -> Unit,
     onTwoFactor: () -> Unit,
@@ -181,6 +183,7 @@ fun SettingsScreen(
             R.string.who_can_see,
             listOf(
                 Row(R.string.privacy, Icons.Outlined.PrivacyTip, onClick = onPrivacy),
+                Row(R.string.restricted_accounts, Icons.Outlined.PersonOff, onClick = onRestricted),
                 Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked),
             ),
         ),

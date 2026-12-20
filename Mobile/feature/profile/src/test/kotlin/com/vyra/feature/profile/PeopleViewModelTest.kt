@@ -38,7 +38,7 @@ class PeopleViewModelTest {
     private val calls = mutableListOf<String>()
     private var answer: Outcome<*> = Outcome.Success(Unit)
     private val profile = Profile(
-        User("1", "amina", "Amina", null, false), "", "", "", false, 3, 12, 7, null, false, false, true,
+        User("1", "amina", "Amina", null, false), "", "", "", false, 3, 12, 7, null, false, false, canViewContent = true,
     )
 
     /** Only answers what the view model asks. */
@@ -48,6 +48,7 @@ class PeopleViewModelTest {
             "setFollowing" -> answer.also { calls += "follow ${args[0]} ${args[1]}" }.let {
                 if (it is Outcome.Success) Outcome.Success(if (args[1] == true) FollowStatus.FOLLOWING else FollowStatus.NONE) else it
             }
+            "setRestricted" -> answer.also { calls += "restrict ${args[0]} ${args[1]}" }
             "removeFollower" -> answer.also { calls += "remove ${args[0]}" }
             else -> error(method.name)
         }
@@ -84,5 +85,12 @@ class PeopleViewModelTest {
         assertEquals(AppError.Offline, model.state.value.error)
         assertEquals(setOf("ben"), model.state.value.gone)
         assertEquals(emptySet<String>(), model.state.value.busy)
+    }
+
+    @Test fun `someone unrestricted leaves the restricted accounts`() {
+        val model = PeopleViewModel(PeopleList.RESTRICTED, "amina", people, Me)
+        model.unrestrict("ben")
+        assertEquals(listOf("restrict ben false"), calls)
+        assertEquals(setOf("ben"), model.state.value.gone)
     }
 }

@@ -105,4 +105,5 @@
     <string name="archived">Kwenye hifadhi</string>
     <string name="archived_notice">Imewekwa kwenye hifadhi yako. Ni wewe tu unayeweza kuiona, kupitia Mipangilio.</string>
     <string name="unarchived_notice">Imerudi kwenye wasifu wako.</string>
+    <string name="view_insights">Angalia takwimu</string>
 </resources>

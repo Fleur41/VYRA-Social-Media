@@ -43,6 +43,7 @@ private class FakeOnboarding : OnboardingRepository {
 }
 
 private class FakePeople : PeopleRepository {
+    override suspend fun setRestricted(username: String, restrict: Boolean) = Outcome.Success(Unit)
     override val followChanges = MutableStateFlow(0)
     val follows = mutableListOf<Pair<String, Boolean>>()
 

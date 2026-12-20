@@ -129,6 +129,16 @@ class CommentsController(
         }
     }
 
+    /** [threadId] is the comment it answers, if it's a reply. */
+    fun approve(comment: Comment, threadId: String?) {
+        scope.launch {
+            when (val result = comments.approve(postId, comment)) {
+                is Outcome.Success -> reload(threadId)
+                is Outcome.Failure -> _composer.update { it.copy(error = result.error) }
+            }
+        }
+    }
+
     private fun reload(threadId: String?) {
         version.update { it + 1 }
         if (threadId != null) openThreads.update { it + (threadId to loadThread(threadId)) }

@@ -29,7 +29,7 @@ data class ChatDetailsState(
     /** Renaming, removing someone, blocking, deleting or leaving. */
     val changing: Boolean = false,
     val error: AppError? = null,
-    /** The chat is gone from here: you left, deleted it or blocked the person. */
+    /** The chat is gone from here: you left, deleted it, or blocked or restricted the person. */
     val closed: Boolean = false,
 )
 
@@ -77,6 +77,9 @@ class ChatDetailsViewModel(
 
     /** Blocking also ends the chat here, as in the chat's own menu before. */
     fun block(user: User) = change(closes = true) { people.block(user.username) }
+
+    /** The chat moves to requests, so it closes here. */
+    fun restrict(user: User) = change(closes = true) { people.setRestricted(user.username, restrict = true) }
 
     /** Leaves a group, or deletes a chat with one person. */
     fun leave() = change(closes = true) { chats.leave(chatId) }

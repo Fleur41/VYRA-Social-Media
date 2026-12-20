@@ -1,5 +1,6 @@
 package com.vyra.feature.posts
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,8 +130,9 @@ private fun Thread(
         likes = likesOf(comment),
         onLike = { controller.toggleLike(comment) },
         onUser = onUser,
-        onReply = if (canReply) ({ controller.replyTo(comment, comment.id) }) else null,
+        onReply = if (canReply && !comment.needsApproval) ({ controller.replyTo(comment, comment.id) }) else null,
         onDelete = { controller.delete(comment, threadId = null) },
+        onApprove = { controller.approve(comment, threadId = null) },
         onReport = report(comment),
     )
     if (replies != null) {
@@ -143,8 +146,9 @@ private fun Thread(
                         likes = likesOf(reply),
                         onLike = { controller.toggleLike(reply) },
                         onUser = onUser,
-                        onReply = if (canReply) ({ controller.replyTo(reply, comment.id) }) else null,
+                        onReply = if (canReply && !reply.needsApproval) ({ controller.replyTo(reply, comment.id) }) else null,
                         onDelete = { controller.delete(reply, threadId = comment.id) },
+                        onApprove = { controller.approve(reply, threadId = comment.id) },
                         onReport = report(reply),
                         small = true,
                     )
@@ -154,7 +158,8 @@ private fun Thread(
             items.loadState.refresh.appError?.let { RetryRow(it, items::retry) }
         }
     }
-    if (comment.replyCount > 0) {
+    val allReplies = comment.replyCount + comment.pendingReplies
+    if (allReplies > 0) {
         // A short line, then the count, as on Instagram.
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -170,7 +175,7 @@ private fun Thread(
                 if (replies != null) {
                     stringResource(R.string.hide_replies)
                 } else {
-                    pluralStringResource(R.plurals.view_replies, comment.replyCount, comment.replyCount)
+                    pluralStringResource(R.plurals.view_replies, allReplies, allReplies)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
@@ -193,6 +198,7 @@ private fun CommentRow(
     onUser: (String) -> Unit,
     onReply: (() -> Unit)?,
     onDelete: () -> Unit,
+    onApprove: () -> Unit,
     onReport: (() -> Unit)?,
     small: Boolean = false,
 ) {
@@ -210,7 +216,7 @@ private fun CommentRow(
                     onLongClickLabel = if (hasMenu) stringResource(R.string.comment_options) else null,
                     onLongClick = if (hasMenu) ({ menu = true }) else null,
                     // Like a double tap on a reel, it only ever likes.
-                    onDoubleClick = { if (!likes.liked) onLike() },
+                    onDoubleClick = { if (!likes.liked && !comment.needsApproval) onLike() },
                     onClick = {},
                 )
                 .semantics {
@@ -241,7 +247,11 @@ private fun CommentRow(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
-                UserText(comment.body, comment.mentions, onUser)
+                if (comment.needsApproval) {
+                    Waiting(comment, onUser, onApprove, onDelete)
+                } else {
+                    UserText(comment.body, comment.mentions, onUser)
+                }
                 if (onReply != null) {
                     Text(
                         stringResource(R.string.reply),
@@ -254,7 +264,7 @@ private fun CommentRow(
                     Spacer(Modifier.heightIn(min = 8.dp))
                 }
             }
-            LikeButton(likes, onLike)
+            if (!comment.needsApproval) LikeButton(likes, onLike)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (comment.canDelete) {
@@ -277,6 +287,34 @@ private fun CommentRow(
             }
         }
     }
+}
+
+/** A comment from someone you restricted: only shown when asked for, then approved or deleted. */
+@Composable
+private fun Waiting(comment: Comment, onUser: (String) -> Unit, onApprove: () -> Unit, onDelete: () -> Unit) {
+    var shown by rememberSaveable(comment.id) { mutableStateOf(false) }
+    if (shown) UserText(comment.body, comment.mentions, onUser)
+    Text(
+        stringResource(if (shown) R.string.comment_waiting_note else R.string.comment_waiting),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (shown) {
+            WaitingAction(R.string.comment_approve, MaterialTheme.colorScheme.primary, onApprove)
+            WaitingAction(R.string.delete, MaterialTheme.colorScheme.error, onDelete)
+        } else {
+            WaitingAction(R.string.comment_waiting_show, MaterialTheme.colorScheme.primary) { shown = true }
+        }
+    }
+}
+
+@Composable
+private fun WaitingAction(@StringRes label: Int, color: Color, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier.heightIn(min = 40.dp).clickable(role = Role.Button, onClick = onClick),
+    ) { Text(stringResource(label), color = color, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
 }
 
 /** A small heart with the count under it, at the right of a comment. */

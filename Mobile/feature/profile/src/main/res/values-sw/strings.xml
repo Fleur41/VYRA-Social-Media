@@ -114,4 +114,9 @@
     <string name="activity_hidden_none_body">Machapisho unayosema hayakuvutii yataonekana hapa, ili uweze kubadilisha mawazo.</string>
     <string name="activity_show_again">Onyesha tena</string>
     <string name="activity_with_count">%1$s (%2$d)</string>
+    <string name="restrict">Wekea mipaka</string>
+    <string name="unrestrict">Ondoa mipaka</string>
+    <string name="restrict_question">Umwekee @%1$s mipaka?</string>
+    <string name="restrict_body">Wengine wataona maoni yake mapya kwenye machapisho yako ukiyakubali tu. Ujumbe wake utaenda kwenye maombi yako, hataona umeusoma lini, na hataweza kukutaja wala kukutambulisha. Hataarifiwa.</string>
+    <string name="restricted_accounts">Akaunti ulizowekea mipaka</string>
 </resources>

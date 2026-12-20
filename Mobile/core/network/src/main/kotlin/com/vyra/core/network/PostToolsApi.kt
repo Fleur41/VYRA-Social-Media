@@ -7,7 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 
-/** What a long press on a post offers: downloads, translation, finding similar posts and sharing. */
+/** What a post offers beyond liking and saving: downloads, translation, similar posts, sharing and, for its author, insights. */
 interface PostToolsApi {
     /** Each action the sheet may show, and whether the server would allow it. */
     @GET("api/v1/posts/{id}/actions/")
@@ -29,6 +29,10 @@ interface PostToolsApi {
 
     @GET("api/v1/posts/{id}/similar/")
     suspend fun similar(@Path("id") id: String): SimilarDto
+
+    /** Only for the post's author. */
+    @GET("api/v1/posts/{id}/insights/")
+    suspend fun insights(@Path("id") id: String): InsightsDto
 }
 
 @JsonClass(generateAdapter = true)
@@ -84,4 +88,19 @@ data class SimilarDto(
 data class SimilarResultDto(
     val similarity: Double,
     val post: PostDto,
+)
+
+/** The "recent" numbers cover the last [recentDays] days; the others never expire. */
+@JsonClass(generateAdapter = true)
+data class InsightsDto(
+    @Json(name = "view_count") val views: Int,
+    @Json(name = "like_count") val likes: Int,
+    @Json(name = "comment_count") val comments: Int,
+    @Json(name = "repost_count") val reposts: Int,
+    @Json(name = "save_count") val saves: Int,
+    @Json(name = "share_count") val shares: Int,
+    @Json(name = "shares_by_channel") val sharesByChannel: Map<String, Int>,
+    @Json(name = "recent_views_by_source") val viewsBySource: Map<String, Int>,
+    @Json(name = "recent_views_from_followers") val viewsFromFollowers: Int,
+    @Json(name = "recent_window_days") val recentDays: Int,
 )

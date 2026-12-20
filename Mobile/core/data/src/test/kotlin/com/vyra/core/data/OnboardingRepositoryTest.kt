@@ -95,6 +95,7 @@ private class TrendingPosts : PostApi {
     override suspend fun comments(path: String): PageDto<CommentDto> = error("unused")
     override suspend fun comment(postId: String, body: NewCommentDto): CommentDto = error("unused")
     override suspend fun deleteComment(id: String) = Unit
+    override suspend fun approveComment(id: String): CommentDto = error("unused")
     override suspend fun likeComment(id: String) = LikeStateDto(true, 1)
     override suspend fun unlikeComment(id: String) = LikeStateDto(false, 0)
 }

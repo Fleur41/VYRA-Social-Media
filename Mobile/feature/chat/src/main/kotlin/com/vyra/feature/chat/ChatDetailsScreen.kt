@@ -77,7 +77,7 @@ import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.PersonRow
 import com.vyra.core.ui.RetryRow
 
-private enum class Ask { BLOCK, LEAVE }
+private enum class Ask { RESTRICT, BLOCK, LEAVE }
 
 /**
  * A chat's details, as Instagram shows them: the photo and name, round buttons for the profile, calls and muting,
@@ -165,6 +165,10 @@ fun ChatDetailsScreen(
                 Column(Modifier.padding(vertical = 8.dp)) {
                     if (person != null) {
                         DangerRow(stringResource(R.string.report), enabled) { onReportUser(person.username) }
+                        // Among requests it has already been moved, or never left them.
+                        if (chat.status == ChatStatus.ACTIVE) {
+                            DangerRow(stringResource(R.string.restrict), enabled) { asking = Ask.RESTRICT }
+                        }
                         DangerRow(stringResource(R.string.block), enabled) { asking = Ask.BLOCK }
                     }
                     DangerRow(stringResource(if (chat.isGroup) R.string.leave_group else R.string.delete_chat), enabled) {
@@ -191,6 +195,15 @@ fun ChatDetailsScreen(
     }
     val person = chat?.person
     when (asking) {
+        Ask.RESTRICT -> if (person != null) {
+            Question(
+                title = stringResource(R.string.restrict_question, person.username),
+                body = stringResource(R.string.restrict_body),
+                action = stringResource(R.string.restrict),
+                onConfirm = { viewModel.restrict(person) },
+                onDismiss = { asking = null },
+            )
+        }
         Ask.BLOCK -> if (person != null) {
             Question(
                 title = stringResource(R.string.block_question, person.username),

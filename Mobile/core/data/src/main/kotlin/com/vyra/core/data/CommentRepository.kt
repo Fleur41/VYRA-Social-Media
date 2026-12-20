@@ -27,6 +27,9 @@ interface CommentRepository {
     suspend fun add(postId: String, body: String, replyTo: String? = null): Outcome<Comment>
     suspend fun delete(postId: String, comment: Comment): Outcome<Unit>
 
+    /** Shows everyone a comment that [Comment.needsApproval]. */
+    suspend fun approve(postId: String, comment: Comment): Outcome<Unit>
+
     /** The server's count afterwards. Sending the same twice is harmless. */
     suspend fun setLiked(commentId: String, liked: Boolean): Outcome<CommentLikes>
 
@@ -76,9 +79,13 @@ internal class DefaultCommentRepository @Inject constructor(
 
     override suspend fun delete(postId: String, comment: Comment): Outcome<Unit> =
         caller.call { api.deleteComment(comment.id) }.map {
-            dao.changeCommentCount(postId, -1 - comment.replyCount)
+            // One that waits for approval was never counted.
+            dao.changeCommentCount(postId, (if (comment.needsApproval) 0 else -1) - comment.replyCount)
             changes.update { it + 1 }
         }
+
+    override suspend fun approve(postId: String, comment: Comment): Outcome<Unit> =
+        caller.call { api.approveComment(comment.id) }.map { dao.changeCommentCount(postId, 1) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun mine() = changes.flatMapLatest {

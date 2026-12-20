@@ -127,6 +127,10 @@ data class Comment(
     val canDelete: Boolean,
     val likeCount: Int = 0,
     val isLiked: Boolean = false,
+    /** From someone this person restricted, on their own post: nobody else sees it until they approve it. */
+    val needsApproval: Boolean = false,
+    /** Replies like that, which [replyCount] leaves out. */
+    val pendingReplies: Int = 0,
 )
 
 enum class Audience(internal val value: String) {
@@ -167,6 +171,8 @@ data class Profile(
     val followStatus: FollowStatus?,
     val followsYou: Boolean,
     val isBlocked: Boolean,
+    /** By this person. The other one is never told. */
+    val isRestricted: Boolean = false,
     val canViewContent: Boolean,
 )
 
@@ -175,4 +181,4 @@ data class Connection(val user: User, val followStatus: FollowStatus?)
 
 /** Part of a navigation route, which finds it by name, so its name must survive shrinking. */
 @Keep
-enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED }
+enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED, RESTRICTED }

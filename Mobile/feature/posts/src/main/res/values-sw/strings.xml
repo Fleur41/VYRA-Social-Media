@@ -23,4 +23,37 @@
     <string name="like_comment">Penda maoni</string>
     <string name="unlike_comment">Acha kupenda maoni</string>
     <string name="more_from">Zaidi kutoka kwa %1$s</string>
+    <string name="insights_title">Takwimu</string>
+    <string name="insights_views">Waliotazama</string>
+    <string name="insights_note">Kila mtu anahesabiwa mara moja. Hakuna anayeweza kuona ni nani, hata wewe.</string>
+    <string name="insights_likes">Waliopenda</string>
+    <string name="insights_comments">Maoni</string>
+    <string name="insights_reposts">Zilizochapishwa tena</string>
+    <string name="insights_saves">Waliohifadhi</string>
+    <string name="insights_shares">Walioshiriki</string>
+    <string name="insights_where">Walikoliona</string>
+    <string name="insights_shared_how">Jinsi lilivyoshirikiwa</string>
+    <string name="insights_none">Hakuna aliyeliona katika muda huu.</string>
+    <string name="insights_followers">Wafuasi</string>
+    <string name="insights_others">Wasiokufuata</string>
+    <string name="insights_who">Walioliona</string>
+    <string name="insights_chat">Limetumwa kwenye gumzo la VYRA</string>
+    <string name="insights_outside">Limeshirikiwa nje ya VYRA</string>
+    <string name="insights_link">Kiungo kimenakiliwa</string>
+    <string name="insights_feed">Nyumbani</string>
+    <string name="insights_reels">Reels</string>
+    <string name="insights_explore">Gundua</string>
+    <string name="insights_profile">Wasifu wako</string>
+    <string name="insights_search">Utafutaji</string>
+    <string name="insights_hashtag">Hashtagi</string>
+    <string name="insights_shared">Walitumiwa</string>
+    <string name="insights_other">Kwingine</string>
+    <plurals name="insights_days">
+        <item quantity="one">Siku moja iliyopita</item>
+        <item quantity="other">Siku %1$d zilizopita</item>
+    </plurals>
+    <string name="comment_waiting">Kutoka kwa mtu uliyemwekea mipaka.</string>
+    <string name="comment_waiting_show">Ona maoni</string>
+    <string name="comment_waiting_note">Ni wewe na yeye tu mnaoyaona.</string>
+    <string name="comment_approve">Kubali</string>
 </resources>

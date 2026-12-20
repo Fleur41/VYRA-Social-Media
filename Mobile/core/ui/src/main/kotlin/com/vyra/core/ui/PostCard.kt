@@ -80,6 +80,7 @@ fun PostCard(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     onEdit: (Post) -> Unit,
+    onInsights: (Post) -> Unit,
     modifier: Modifier = Modifier,
     /** A video in it has played for a second. */
     onPlayed: () -> Unit = {},
@@ -112,6 +113,12 @@ fun PostCard(
             ) { showTagged = true }
         }
         post.original?.let { Original(it, onUser, onOpen) }
+        // A repost's numbers are its author's.
+        if (post.isOwn && post.original == null) {
+            TextButton(onClick = { onInsights(post) }, Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.view_insights))
+            }
+        }
         Buttons(post, actions, onComments, onSend)
         LikedBy(post)
         if (!textOnly && post.caption.isNotBlank()) {

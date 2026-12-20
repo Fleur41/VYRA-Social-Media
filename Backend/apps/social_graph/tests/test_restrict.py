@@ -91,3 +91,29 @@ def test_restricted_people_cannot_mention_or_tag_you(make_user, client_for, crea
     assert res.status_code == 400
     ok = create_post(pest, "hey @me_user")
     assert ok["mentions"] == [] and not Notification.objects.filter(recipient=me).exists()
+
+
+def test_profile_says_whether_you_restricted_them_only_to_you(make_user, client_for):
+    me, pest = make_user("me_user"), make_user("pest")
+    client_for(me).post(f"{API}/users/pest/restrict/")
+    assert client_for(me).get(f"{API}/users/pest/").json()["relationship"]["is_restricted"] is True
+    assert client_for(pest).get(f"{API}/users/me_user/").json()["relationship"]["is_restricted"] is False
+
+
+def test_hidden_replies_can_be_found_by_them_and_you(make_user, client_for, create_post):
+    me, pest, other = make_user("me_user"), make_user("pest"), make_user("other")
+    post = create_post(me, "my post")
+    url = f"{API}/posts/{post['id']}/comments/"
+    top = client_for(other).post(url, {"body": "nice"}, format="json").json()
+    client_for(me).post(f"{API}/users/pest/restrict/")
+    reply = client_for(pest).post(url, {"body": "rude", "parent_id": top["id"]}, format="json").json()
+
+    def counts(user):
+        comment = client_for(user).get(url).json()["results"][0]
+        return comment["reply_count"], comment["pending_reply_count"]
+
+    assert counts(me) == (0, 1)
+    assert counts(pest) == (1, 0)  # nothing tells them
+    assert counts(other) == (0, 0)
+    client_for(me).post(f"{API}/comments/{reply['id']}/approve/")
+    assert counts(me) == counts(pest) == counts(other) == (1, 0)

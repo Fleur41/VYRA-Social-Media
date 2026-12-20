@@ -31,6 +31,7 @@ class RelationshipSerializer(serializers.Serializer):
     follows_you = serializers.BooleanField()
     is_blocked = serializers.BooleanField()
     is_muted = serializers.BooleanField()
+    is_restricted = serializers.BooleanField(help_text="You restricted them. They are never told")
     is_close_friend = serializers.BooleanField()
 
 
@@ -76,6 +77,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "follows_you": sg.is_following(obj, viewer),
             "is_blocked": sg.has_blocked(viewer, obj),
             "is_muted": sg.is_muted(viewer, obj),
+            "is_restricted": sg.has_restricted(viewer, obj),
             "is_close_friend": sg.is_close_friend(viewer, obj),
         }
 

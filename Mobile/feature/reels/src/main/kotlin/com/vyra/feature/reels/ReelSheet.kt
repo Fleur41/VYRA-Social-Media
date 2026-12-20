@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
@@ -81,6 +82,7 @@ internal fun ReelSheet(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     onEdit: (Post) -> Unit,
+    onInsights: (Post) -> Unit,
 ) {
     val reel = sheet.post
     val context = LocalContext.current
@@ -109,6 +111,10 @@ internal fun ReelSheet(
             }
             if (reel.isOwn) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                SheetItem(Icons.Outlined.BarChart, stringResource(UiR.string.view_insights)) {
+                    close()
+                    onInsights(reel)
+                }
                 SheetItem(Icons.Outlined.Edit, stringResource(R.string.edit_reel)) {
                     close()
                     onEdit(reel)

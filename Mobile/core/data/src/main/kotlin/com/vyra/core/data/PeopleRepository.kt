@@ -24,7 +24,7 @@ interface PeopleRepository {
     suspend fun profile(username: String): Outcome<Profile>
     fun search(query: String): Flow<PagingData<User>>
 
-    /** [username] is ignored for [PeopleList.REQUESTS] and [PeopleList.BLOCKED], which are always your own. */
+    /** [username] is ignored for [PeopleList.REQUESTS], [PeopleList.BLOCKED] and [PeopleList.RESTRICTED], which are always your own. */
     fun people(list: PeopleList, username: String): Flow<PagingData<User>>
 
     /** [people], with whether you follow each of them where the list says so: followers and following. */
@@ -40,6 +40,12 @@ interface PeopleRepository {
     /** Blocking also ends following, both ways, and removes their posts from the phone. They aren't told. */
     suspend fun block(username: String): Outcome<Unit>
     suspend fun unblock(username: String): Outcome<Unit>
+
+    /**
+     * Quietly limits someone: others see their new comments on your posts only once you approve them, and your
+     * chat with them moves to requests, where it stays after taking it back. They aren't told.
+     */
+    suspend fun setRestricted(username: String, restrict: Boolean): Outcome<Unit>
 }
 
 @Singleton
@@ -47,6 +53,7 @@ internal class DefaultPeopleRepository @Inject constructor(
     private val api: PeopleApi,
     private val caller: ApiCaller,
     private val posts: PostDao,
+    private val chats: ChatRepository,
 ) : PeopleRepository {
     private val _followChanges = MutableStateFlow(0)
     override val followChanges: StateFlow<Int> = _followChanges.asStateFlow()
@@ -74,6 +81,7 @@ internal class DefaultPeopleRepository @Inject constructor(
         PeopleList.FOLLOWING -> Paths.following(username)
         PeopleList.REQUESTS -> Paths.FOLLOW_REQUESTS
         PeopleList.BLOCKED -> Paths.BLOCKED
+        PeopleList.RESTRICTED -> Paths.RESTRICTED
     }
 
     override suspend fun setFollowing(username: String, follow: Boolean) =
@@ -98,4 +106,13 @@ internal class DefaultPeopleRepository @Inject constructor(
     override suspend fun unblock(username: String) = caller.call { api.unblock(username) }.map {
         _followChanges.update { count -> count + 1 }
     }
+
+    override suspend fun setRestricted(username: String, restrict: Boolean) =
+        caller.call { if (restrict) api.restrict(username) else api.unrestrict(username) }.map {
+            if (restrict) {
+                // The chat has moved on the server. Offline, the lists catch up with the next connection.
+                chats.refresh(ChatBox.INBOX)
+                chats.refresh(ChatBox.REQUESTS)
+            }
+        }
 }

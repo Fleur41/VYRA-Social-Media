@@ -6,7 +6,7 @@
     <string name="no_chats_body">Mwandikie mtu unayemjua. Ujumbe wako utaonekana hapa.</string>
     <string name="no_chats_found">Hakuna gumzo linalolingana na “%1$s”.</string>
     <string name="message_requests">Maombi ya ujumbe</string>
-    <string name="requests_body">Kutoka kwa watu usiowafuata. Hawajui kuwa umesoma hadi ukubali.</string>
+    <string name="requests_body">Kutoka kwa watu usiowafuata au uliowawekea mipaka. Hawajui kuwa umesoma hadi ukubali.</string>
     <string name="no_requests">Hakuna maombi ya ujumbe.</string>
     <string name="deleted_account">Akaunti iliyofutwa</string>
     <string name="muted">Imenyamazishwa</string>
@@ -144,4 +144,7 @@
     <string name="audio">Sauti</string>
     <string name="video">Video</string>
     <string name="chat_details">Maelezo ya gumzo</string>
+    <string name="restrict">Wekea mipaka</string>
+    <string name="restrict_question">Umwekee @%1$s mipaka?</string>
+    <string name="restrict_body">Wengine wataona maoni yake mapya kwenye machapisho yako ukiyakubali tu. Ujumbe wake utaenda kwenye maombi yako, hataona umeusoma lini, na hataweza kukutaja wala kukutambulisha. Hataarifiwa.</string>
 </resources>

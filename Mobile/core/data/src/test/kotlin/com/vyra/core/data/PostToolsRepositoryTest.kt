@@ -6,6 +6,7 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.DownloadDto
 import com.vyra.core.network.DownloadItemDto
+import com.vyra.core.network.InsightsDto
 import com.vyra.core.network.PostActionDto
 import com.vyra.core.network.PostDto
 import com.vyra.core.network.PostToolsApi
@@ -51,6 +52,12 @@ private class FakeToolsApi : PostToolsApi {
     override suspend fun downloadAudio(id: String) = DownloadDto(listOf(DownloadItemDto("https://x/a", "vyra_a.m4a", "audio")))
     override suspend fun share(id: String, body: ShareDto) = ShareLinkDto("vyra://posts/$id").also { shares += body }
     override suspend fun translate(body: TranslateDto) = TranslationDto("t1", "Hello").also { translations += body }
+    override suspend fun insights(id: String) = InsightsDto(
+        views = 40, likes = 5, comments = 4, reposts = 3, saves = 2, shares = 3,
+        sharesByChannel = mapOf("message" to 2, "copy_link" to 1),
+        viewsBySource = mapOf("other" to 2, "feed" to 9, "a new place" to 10, "reels" to 0),
+        viewsFromFollowers = 7, recentDays = 90,
+    )
     override suspend fun similar(id: String) = SimilarDto(listOf(SimilarResultDto(0.9, post("p2")), SimilarResultDto(0.8, post("p3"))))
 }
 
@@ -121,5 +128,12 @@ class PostToolsRepositoryTest {
         assertEquals("a_b.mp4", DefaultPostToolsRepository.safeName("x/a b.mp4"))
         assertEquals("vyra_download", DefaultPostToolsRepository.safeName("/"))
         assertEquals("hidden", DefaultPostToolsRepository.safeName(".hidden"))
+    }
+
+    @Test fun `insights put the places with most views first, and unknown ones under other`() = runTest {
+        val insights = (tools.insights("p1") as Outcome.Success).data
+        assertEquals(listOf(ViewSource.OTHER to 12, ViewSource.FEED to 9), insights.sources)
+        assertEquals(21, insights.recentViews)
+        assertEquals(listOf(2, 0, 1), listOf(insights.sentInChat, insights.sharedOutside, insights.linksCopied))
     }
 }

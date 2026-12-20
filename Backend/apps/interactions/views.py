@@ -1,4 +1,5 @@
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
@@ -75,11 +76,16 @@ class LikersView(generics.ListAPIView):
 
 def _comments_qs(request):
     viewer = request.user
-    return (
+    visible = (
         Comment.objects.filter(author__is_active=True, removed_at__isnull=True)
         # Restricted comments: only their author and the post's author see them.
         .filter(Q(restricted=False) | Q(author=viewer) | Q(post__author=viewer))
-        .exclude(author_id__in=blocked_user_ids(request.user))
+        .exclude(author_id__in=blocked_user_ids(viewer))
+    )
+    # Replies that reply_count leaves out but this viewer does see.
+    hidden = visible.filter(parent=OuterRef("pk"), restricted=True).order_by().values("parent").annotate(n=Count("pk"))
+    return (
+        visible.annotate(hidden_replies=Coalesce(Subquery(hidden.values("n")), 0))
         .select_related("author", "post")
         .prefetch_related("mentions__user")
         .annotate(viewer_has_liked=Exists(CommentLike.objects.filter(comment=OuterRef("pk"), user=viewer)))

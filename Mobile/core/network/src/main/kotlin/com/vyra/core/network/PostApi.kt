@@ -199,6 +199,9 @@ data class CommentDto(
     @Json(name = "can_delete") val canDelete: Boolean,
     @Json(name = "like_count") val likeCount: Int = 0,
     @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean = false,
+    /** These two are for the post's author, about people they restricted. */
+    @Json(name = "needs_approval") val needsApproval: Boolean = false,
+    @Json(name = "pending_reply_count") val pendingReplyCount: Int = 0,
 )
 
 /** A comment of the signed-in person, with what its post looks like. */
@@ -310,6 +313,9 @@ interface PostApi {
     @DELETE("api/v1/comments/{id}/")
     suspend fun deleteComment(@Path("id") id: String)
 
+    @POST("api/v1/comments/{id}/approve/")
+    suspend fun approveComment(@Path("id") id: String): CommentDto
+
     @POST("api/v1/comments/{id}/like/")
     suspend fun likeComment(@Path("id") id: String): LikeStateDto
 
@@ -343,6 +349,7 @@ object Paths {
     fun liveComments(id: String) = "api/v1/lives/$id/comments/"
     fun liveViewers(id: String) = "api/v1/lives/$id/viewers/"
     const val BLOCKED = "api/v1/me/blocked/"
+    const val RESTRICTED = "api/v1/me/restricted/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     const val ARCHIVE = "api/v1/me/archive/"
     const val SAVED = "api/v1/me/saved/"

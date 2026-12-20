@@ -65,6 +65,7 @@ fun PostScreen(
     onReportPost: (Post) -> Unit,
     onSendPost: (Post) -> Unit,
     onEditPost: (Post) -> Unit,
+    onInsights: (Post) -> Unit,
     onReportComment: (Comment) -> Unit,
     viewModel: PostViewModel = hiltViewModel(),
 ) {
@@ -112,6 +113,7 @@ fun PostScreen(
                         onReport = onReportPost,
                         onSend = onSendPost,
                         onEdit = onEditPost,
+                        onInsights = onInsights,
                         onPlayed = { viewModel.viewed(post) },
                     )
                     post.original?.let { original ->

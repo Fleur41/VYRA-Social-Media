@@ -92,6 +92,7 @@ fun HomeScreen(
     onReport: (Post) -> Unit,
     onSend: (Post) -> Unit,
     onEdit: (Post) -> Unit,
+    onInsights: (Post) -> Unit,
     storyTray: @Composable () -> Unit,
     bell: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -148,6 +149,7 @@ fun HomeScreen(
                             onReport = onReport,
                             onSend = onSend,
                             onEdit = onEdit,
+                            onInsights = onInsights,
                             onPlayed = { viewModel.actions.viewed(post, ViewSource.FEED) },
                         )
                         Spacer(Modifier.height(12.dp))

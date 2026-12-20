@@ -164,7 +164,7 @@ fun UserProfileScreen(
         topActions = {
             // Not on your own profile, which search can also open.
             state.profile?.takeIf { it.followStatus != null }?.let { profile ->
-                SafetyMenu(profile, state.changing, onReport, viewModel::setBlocked)
+                SafetyMenu(profile, state.changing, onReport, viewModel::setRestricted, viewModel::setBlocked)
             }
         },
         button = { profile ->
@@ -481,8 +481,15 @@ class ProfileStorySlots(
 )
 
 @Composable
-private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -> Unit, onBlock: (Boolean) -> Unit) {
+private fun SafetyMenu(
+    profile: Profile,
+    changing: Boolean,
+    onReport: (String) -> Unit,
+    onRestrict: (Boolean) -> Unit,
+    onBlock: (Boolean) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
+    var restricting by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val username = profile.user.username
     Box {
@@ -495,6 +502,17 @@ private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -
                     onReport(username)
                 },
             )
+            // Blocking already does more than this.
+            if (!profile.isBlocked) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (profile.isRestricted) R.string.unrestrict else R.string.restrict)) },
+                    enabled = !changing,
+                    onClick = {
+                        open = false
+                        if (profile.isRestricted) onRestrict(false) else restricting = true
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(if (profile.isBlocked) R.string.unblock else R.string.block)) },
                 enabled = !changing,
@@ -504,6 +522,22 @@ private fun SafetyMenu(profile: Profile, changing: Boolean, onReport: (String) -
                 },
             )
         }
+    }
+    if (restricting) {
+        AlertDialog(
+            onDismissRequest = { restricting = false },
+            title = { Text(stringResource(R.string.restrict_question, username)) },
+            text = { Text(stringResource(R.string.restrict_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        restricting = false
+                        onRestrict(true)
+                    },
+                ) { Text(stringResource(R.string.restrict)) }
+            },
+            dismissButton = { TextButton(onClick = { restricting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     if (confirming) {
         AlertDialog(

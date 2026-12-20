@@ -8587,6 +8587,11 @@ components:
         reply_count:
           type: integer
           readOnly: true
+        pending_reply_count:
+          type: integer
+          readOnly: true
+          description: 'Post author only: replies waiting for your approval, not in
+            reply_count'
         like_count:
           type: integer
           readOnly: true
@@ -8621,6 +8626,7 @@ components:
       - mentions
       - needs_approval
       - parent_id
+      - pending_reply_count
       - post_id
       - reply_count
       - viewer_has_liked
@@ -10805,6 +10811,11 @@ components:
         reply_count:
           type: integer
           readOnly: true
+        pending_reply_count:
+          type: integer
+          readOnly: true
+          description: 'Post author only: replies waiting for your approval, not in
+            reply_count'
         like_count:
           type: integer
           readOnly: true
@@ -10848,6 +10859,7 @@ components:
       - mentions
       - needs_approval
       - parent_id
+      - pending_reply_count
       - post_author
       - post_id
       - post_thumbnail_url
@@ -14017,6 +14029,9 @@ components:
           type: boolean
         is_muted:
           type: boolean
+        is_restricted:
+          type: boolean
+          description: You restricted them. They are never told
         is_close_friend:
           type: boolean
       required:
@@ -14025,6 +14040,7 @@ components:
       - is_blocked
       - is_close_friend
       - is_muted
+      - is_restricted
     RemoveMemberRequest:
       type: object
       properties:

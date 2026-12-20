@@ -42,7 +42,7 @@ data class UserRoute(val username: String)
 data class ProfileState(
     val profile: Profile? = null,
     val refreshing: Boolean = false,
-    /** While following, unfollowing, blocking or unblocking. */
+    /** While following, blocking or restricting them, or taking it back. */
     val changing: Boolean = false,
     val error: AppError? = null,
 )
@@ -113,6 +113,10 @@ class UserProfileViewModel(
     /** Their posts disappear at once; loading again fills in the rest. */
     fun setBlocked(block: Boolean) = change({ if (block) people.block(username) else people.unblock(username) }) { profile, _ ->
         profile.copy(isBlocked = block, canViewContent = profile.canViewContent && !block)
+    }
+
+    fun setRestricted(restrict: Boolean) = change({ people.setRestricted(username, restrict) }) { profile, _ ->
+        profile.copy(isRestricted = restrict)
     }
 
     private fun <T> change(request: suspend () -> Outcome<T>, show: (Profile, T) -> Profile) {

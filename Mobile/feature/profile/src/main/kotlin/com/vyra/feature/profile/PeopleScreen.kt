@@ -80,7 +80,7 @@ import javax.inject.Inject
 data class PeopleRoute(val list: PeopleList, val username: String)
 
 data class PeopleState(
-    /** People who left the list here: a request answered, an account unblocked, a follower removed. */
+    /** People who left the list here: a request answered, an account unblocked or unrestricted, a follower removed. */
     val gone: Set<String> = emptySet(),
     /** People with a button waiting for the server. */
     val busy: Set<String> = emptySet(),
@@ -92,7 +92,7 @@ data class PeopleState(
     val error: AppError? = null,
 )
 
-/** Followers and following of someone, side by side as on Instagram; or your follow requests or blocked accounts. */
+/** Followers and following of someone, side by side as on Instagram; or your follow requests, or blocked or restricted accounts. */
 @HiltViewModel
 class PeopleViewModel(
     val list: PeopleList,
@@ -132,6 +132,8 @@ class PeopleViewModel(
     fun answer(username: String, accept: Boolean) = leave(username) { people.answerRequest(username, accept) }
 
     fun unblock(username: String) = leave(username) { people.unblock(username) }
+
+    fun unrestrict(username: String) = leave(username) { people.setRestricted(username, restrict = false) }
 
     /** From your own followers. */
     fun removeFollower(username: String) = leave(username) {
@@ -275,6 +277,9 @@ private fun People(
                     list == PeopleList.BLOCKED -> SmallButton(stringResource(R.string.unblock), primary = false, enabled) {
                         viewModel.unblock(username)
                     }
+                    list == PeopleList.RESTRICTED -> SmallButton(stringResource(R.string.unrestrict), primary = false, enabled) {
+                        viewModel.unrestrict(username)
+                    }
                     list == PeopleList.REQUESTS -> {
                         SmallButton(stringResource(R.string.confirm_request), primary = true, enabled) { viewModel.answer(username, accept = true) }
                         Spacer(Modifier.width(8.dp))
@@ -340,4 +345,5 @@ private val PeopleList.title
         PeopleList.FOLLOWING -> R.string.following
         PeopleList.REQUESTS -> R.string.follow_requests
         PeopleList.BLOCKED -> R.string.blocked_accounts
+        PeopleList.RESTRICTED -> R.string.restricted_accounts
     }

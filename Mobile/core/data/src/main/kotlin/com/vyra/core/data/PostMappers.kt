@@ -82,6 +82,8 @@ internal fun CommentDto.toComment() = Comment(
     canDelete = canDelete,
     likeCount = likeCount,
     isLiked = viewerHasLiked,
+    needsApproval = needsApproval,
+    pendingReplies = pendingReplyCount,
 )
 
 internal fun ProfileDto.toProfile() = Profile(
@@ -96,6 +98,7 @@ internal fun ProfileDto.toProfile() = Profile(
     followStatus = relationship?.let { FollowStatus.of(it.followStatus) },
     followsYou = relationship?.followsYou == true,
     isBlocked = relationship?.isBlocked == true,
+    isRestricted = relationship?.isRestricted == true,
     canViewContent = canViewContent,
 )
 

@@ -7,6 +7,7 @@ import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Post
+import com.vyra.core.data.PostInsights
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostTool
 import com.vyra.core.data.PostToolsRepository
@@ -62,6 +63,7 @@ private class FakeTools : PostToolsRepository {
     override suspend fun download(postId: String, audioOnly: Boolean) = download
     override suspend fun shareLink(postId: String, channel: ShareChannel) = Outcome.Success("vyra://posts/$postId")
     override suspend fun translateCaption(postId: String) = translation.also { translated++ }
+    override suspend fun insights(postId: String): Outcome<PostInsights> = error("unused")
     override suspend fun similar(postId: String): Outcome<List<Post>> = Outcome.Success(emptyList())
 }
 
