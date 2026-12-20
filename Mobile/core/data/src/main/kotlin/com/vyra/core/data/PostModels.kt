@@ -171,7 +171,8 @@ data class Profile(
     val followStatus: FollowStatus?,
     val followsYou: Boolean,
     val isBlocked: Boolean,
-    /** By this person. The other one is never told. */
+    /** These two are by this person. The other one is never told. */
+    val isMuted: Boolean = false,
     val isRestricted: Boolean = false,
     val canViewContent: Boolean,
 )
@@ -181,4 +182,4 @@ data class Connection(val user: User, val followStatus: FollowStatus?)
 
 /** Part of a navigation route, which finds it by name, so its name must survive shrinking. */
 @Keep
-enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED, RESTRICTED }
+enum class PeopleList { FOLLOWERS, FOLLOWING, REQUESTS, BLOCKED, RESTRICTED, MUTED }

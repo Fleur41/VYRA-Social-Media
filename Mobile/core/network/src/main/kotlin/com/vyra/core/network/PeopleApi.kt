@@ -15,6 +15,7 @@ data class RelationshipDto(
     @Json(name = "follow_status") val followStatus: String,
     @Json(name = "follows_you") val followsYou: Boolean,
     @Json(name = "is_blocked") val isBlocked: Boolean,
+    @Json(name = "is_muted") val isMuted: Boolean = false,
     @Json(name = "is_restricted") val isRestricted: Boolean = false,
 )
 
@@ -68,7 +69,7 @@ interface PeopleApi {
     @GET
     suspend fun searchPage(@Url path: String): PageDto<UserDto>
 
-    /** Followers, following, follow requests, or blocked or restricted people. */
+    /** Followers, following, follow requests, or blocked, restricted or muted people. */
     @GET
     suspend fun edges(@Url path: String): PageDto<EdgeDto>
 
@@ -83,6 +84,12 @@ interface PeopleApi {
 
     @DELETE("api/v1/users/{username}/block/")
     suspend fun unblock(@Path("username") username: String)
+
+    @POST("api/v1/users/{username}/mute/")
+    suspend fun mute(@Path("username") username: String)
+
+    @DELETE("api/v1/users/{username}/mute/")
+    suspend fun unmute(@Path("username") username: String)
 
     @POST("api/v1/users/{username}/restrict/")
     suspend fun restrict(@Path("username") username: String)

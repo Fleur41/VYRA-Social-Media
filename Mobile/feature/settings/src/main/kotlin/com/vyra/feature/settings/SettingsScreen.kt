@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextField
@@ -135,6 +136,7 @@ fun SettingsScreen(
     onNotifications: () -> Unit,
     onBlocked: () -> Unit,
     onRestricted: () -> Unit,
+    onMuted: () -> Unit,
     onDevices: () -> Unit,
     onPassword: () -> Unit,
     onTwoFactor: () -> Unit,
@@ -187,6 +189,7 @@ fun SettingsScreen(
                 Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked),
             ),
         ),
+        Section(R.string.what_you_see, listOf(Row(R.string.muted_accounts, Icons.Outlined.VisibilityOff, onClick = onMuted))),
         Section(R.string.your_data, listOf(Row(R.string.download_data, Icons.Outlined.Download, onClick = onDownloadData))),
         Section(
             R.string.more_info,

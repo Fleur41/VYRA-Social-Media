@@ -202,4 +202,6 @@
     <string name="time_hours">saa %1$d</string>
     <string name="time_hours_minutes">saa %1$d dk %2$d</string>
     <string name="restricted_accounts">Akaunti ulizowekea mipaka</string>
+    <string name="muted_accounts">Akaunti ulizonyamazisha</string>
+    <string name="what_you_see">Unachokiona</string>
 </resources>

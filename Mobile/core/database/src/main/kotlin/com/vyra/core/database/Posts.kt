@@ -167,6 +167,13 @@ abstract class PostDao {
     @Query("DELETE FROM post_lists WHERE postId = :id AND list != :list")
     abstract suspend fun keepOnlyIn(id: String, list: String)
 
+    /** Someone was muted: their posts leave the feeds and searches, but not their profile or what you saved. */
+    @Query(
+        """DELETE FROM post_lists WHERE postId IN (SELECT id FROM posts WHERE authorId = :authorId)
+           AND (list IN ('home', 'reels') OR list LIKE 'explore:%' OR list LIKE 'search:%')""",
+    )
+    abstract suspend fun takeOutOfFeeds(authorId: String)
+
     @Query("DELETE FROM posts WHERE id = :id")
     protected abstract suspend fun deletePost(id: String)
 

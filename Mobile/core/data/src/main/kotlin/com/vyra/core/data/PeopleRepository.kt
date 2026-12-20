@@ -18,13 +18,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 interface PeopleRepository {
-    /** Goes up whenever the person follows, unfollows, blocks or unblocks someone, because Home changes with it. */
+    /** Goes up whenever the person follows, blocks or mutes someone or takes it back, because Home changes with it. */
     val followChanges: StateFlow<Int>
 
     suspend fun profile(username: String): Outcome<Profile>
     fun search(query: String): Flow<PagingData<User>>
 
-    /** [username] is ignored for [PeopleList.REQUESTS], [PeopleList.BLOCKED] and [PeopleList.RESTRICTED], which are always your own. */
+    /** [username] is ignored for [PeopleList.REQUESTS] and the lists after it, which are always your own. */
     fun people(list: PeopleList, username: String): Flow<PagingData<User>>
 
     /** [people], with whether you follow each of them where the list says so: followers and following. */
@@ -40,6 +40,9 @@ interface PeopleRepository {
     /** Blocking also ends following, both ways, and removes their posts from the phone. They aren't told. */
     suspend fun block(username: String): Outcome<Unit>
     suspend fun unblock(username: String): Outcome<Unit>
+
+    /** Keeps their posts and stories out of your feeds; their profile still shows everything. They aren't told. */
+    suspend fun setMuted(username: String, mute: Boolean): Outcome<Unit>
 
     /**
      * Quietly limits someone: others see their new comments on your posts only once you approve them, and your
@@ -82,6 +85,7 @@ internal class DefaultPeopleRepository @Inject constructor(
         PeopleList.REQUESTS -> Paths.FOLLOW_REQUESTS
         PeopleList.BLOCKED -> Paths.BLOCKED
         PeopleList.RESTRICTED -> Paths.RESTRICTED
+        PeopleList.MUTED -> Paths.MUTED
     }
 
     override suspend fun setFollowing(username: String, follow: Boolean) =
@@ -104,6 +108,21 @@ internal class DefaultPeopleRepository @Inject constructor(
     }
 
     override suspend fun unblock(username: String) = caller.call { api.unblock(username) }.map {
+        _followChanges.update { count -> count + 1 }
+    }
+
+    override suspend fun setMuted(username: String, mute: Boolean): Outcome<Unit> = caller.call {
+        if (mute) {
+            val id = api.profile(username).id
+            api.mute(username)
+            id
+        } else {
+            api.unmute(username)
+            null
+        }
+    }.map { mutedId ->
+        // Reels and Explore don't load again by themselves, as Home and the stories do.
+        if (mutedId != null) posts.takeOutOfFeeds(mutedId)
         _followChanges.update { count -> count + 1 }
     }
 

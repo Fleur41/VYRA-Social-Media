@@ -136,3 +136,22 @@ def test_mute_and_close_friends_lists(make_user, client_for):
 
 def test_unknown_user_is_404(make_user, client_for):
     assert client_for(make_user()).post("/api/v1/users/ghost/follow/").status_code == 404
+
+
+def test_profile_says_whether_you_muted_them_only_to_you(make_user, client_for):
+    me, loud = make_user("me"), make_user("loud")
+    client_for(me).post("/api/v1/users/loud/mute/")
+    assert client_for(me).get("/api/v1/users/loud/").json()["relationship"]["is_muted"] is True
+    assert client_for(loud).get("/api/v1/users/me/").json()["relationship"]["is_muted"] is False
+
+
+def test_unmuting_shows_them_in_the_feed_at_once(make_user, client_for, create_post):
+    me, loud = make_user("me"), make_user("loud")
+    client = client_for(me)
+    client.post("/api/v1/users/loud/follow/")
+    create_post(loud, "hello")
+    client.post("/api/v1/users/loud/mute/")
+    assert client.get("/api/v1/feed/").json()["results"] == []
+    client.delete("/api/v1/users/loud/mute/")
+    # Without asking for a fresh ranking.
+    assert [p["caption"] for p in client.get("/api/v1/feed/").json()["results"]] == ["hello"]

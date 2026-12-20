@@ -42,7 +42,7 @@ data class UserRoute(val username: String)
 data class ProfileState(
     val profile: Profile? = null,
     val refreshing: Boolean = false,
-    /** While following, blocking or restricting them, or taking it back. */
+    /** While following, muting, restricting or blocking them, or taking it back. */
     val changing: Boolean = false,
     val error: AppError? = null,
 )
@@ -114,6 +114,8 @@ class UserProfileViewModel(
     fun setBlocked(block: Boolean) = change({ if (block) people.block(username) else people.unblock(username) }) { profile, _ ->
         profile.copy(isBlocked = block, canViewContent = profile.canViewContent && !block)
     }
+
+    fun setMuted(mute: Boolean) = change({ people.setMuted(username, mute) }) { profile, _ -> profile.copy(isMuted = mute) }
 
     fun setRestricted(restrict: Boolean) = change({ people.setRestricted(username, restrict) }) { profile, _ ->
         profile.copy(isRestricted = restrict)

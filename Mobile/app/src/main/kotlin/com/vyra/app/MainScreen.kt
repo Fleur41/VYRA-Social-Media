@@ -581,6 +581,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onNotifications = context::openNotificationSettings,
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
                     onRestricted = { onPeople(PeopleList.RESTRICTED, "") },
+                    onMuted = { onPeople(PeopleList.MUTED, "") },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },

@@ -119,4 +119,9 @@
     <string name="restrict_question">Restrict @%1$s?</string>
     <string name="restrict_body">Others will see their new comments on your posts only if you approve them. Their messages go to your requests, they can\'t see when you\'ve read them, and they can\'t mention or tag you. They aren\'t told.</string>
     <string name="restricted_accounts">Restricted accounts</string>
+    <string name="mute_person">Mute</string>
+    <string name="unmute_person">Unmute</string>
+    <string name="mute_question">Mute @%1$s?</string>
+    <string name="mute_body">You won\'t see their posts, reels and stories in Home, Reels, Explore or search, or hear when they go live. Their profile still shows everything. They aren\'t told.</string>
+    <string name="muted_accounts">Muted accounts</string>
 </resources>

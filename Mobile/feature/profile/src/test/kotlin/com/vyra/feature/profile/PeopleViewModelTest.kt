@@ -48,6 +48,7 @@ class PeopleViewModelTest {
             "setFollowing" -> answer.also { calls += "follow ${args[0]} ${args[1]}" }.let {
                 if (it is Outcome.Success) Outcome.Success(if (args[1] == true) FollowStatus.FOLLOWING else FollowStatus.NONE) else it
             }
+            "setMuted" -> answer.also { calls += "mute ${args[0]} ${args[1]}" }
             "setRestricted" -> answer.also { calls += "restrict ${args[0]} ${args[1]}" }
             "removeFollower" -> answer.also { calls += "remove ${args[0]}" }
             else -> error(method.name)
@@ -85,6 +86,13 @@ class PeopleViewModelTest {
         assertEquals(AppError.Offline, model.state.value.error)
         assertEquals(setOf("ben"), model.state.value.gone)
         assertEquals(emptySet<String>(), model.state.value.busy)
+    }
+
+    @Test fun `someone unmuted leaves the muted accounts`() {
+        val model = PeopleViewModel(PeopleList.MUTED, "amina", people, Me)
+        model.unmute("ben")
+        assertEquals(listOf("mute ben false"), calls)
+        assertEquals(setOf("ben"), model.state.value.gone)
     }
 
     @Test fun `someone unrestricted leaves the restricted accounts`() {

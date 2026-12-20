@@ -119,4 +119,9 @@
     <string name="restrict_question">Umwekee @%1$s mipaka?</string>
     <string name="restrict_body">Wengine wataona maoni yake mapya kwenye machapisho yako ukiyakubali tu. Ujumbe wake utaenda kwenye maombi yako, hataona umeusoma lini, na hataweza kukutaja wala kukutambulisha. Hataarifiwa.</string>
     <string name="restricted_accounts">Akaunti ulizowekea mipaka</string>
+    <string name="mute_person">Nyamazisha</string>
+    <string name="unmute_person">Acha kunyamazisha</string>
+    <string name="mute_question">Umnyamazishe @%1$s?</string>
+    <string name="mute_body">Hutaona machapisho, reels na hadithi zake kwenye Nyumbani, Reels, Gundua au utafutaji, wala hutaarifiwa akienda mubashara. Wasifu wake bado utaonyesha kila kitu. Hataarifiwa.</string>
+    <string name="muted_accounts">Akaunti ulizonyamazisha</string>
 </resources>

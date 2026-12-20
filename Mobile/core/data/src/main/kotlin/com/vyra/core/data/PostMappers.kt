@@ -98,6 +98,7 @@ internal fun ProfileDto.toProfile() = Profile(
     followStatus = relationship?.let { FollowStatus.of(it.followStatus) },
     followsYou = relationship?.followsYou == true,
     isBlocked = relationship?.isBlocked == true,
+    isMuted = relationship?.isMuted == true,
     isRestricted = relationship?.isRestricted == true,
     canViewContent = canViewContent,
 )

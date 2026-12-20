@@ -349,6 +349,7 @@ object Paths {
     fun liveComments(id: String) = "api/v1/lives/$id/comments/"
     fun liveViewers(id: String) = "api/v1/lives/$id/viewers/"
     const val BLOCKED = "api/v1/me/blocked/"
+    const val MUTED = "api/v1/me/muted/"
     const val RESTRICTED = "api/v1/me/restricted/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     const val ARCHIVE = "api/v1/me/archive/"

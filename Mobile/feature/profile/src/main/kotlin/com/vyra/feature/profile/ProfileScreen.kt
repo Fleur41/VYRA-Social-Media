@@ -164,7 +164,7 @@ fun UserProfileScreen(
         topActions = {
             // Not on your own profile, which search can also open.
             state.profile?.takeIf { it.followStatus != null }?.let { profile ->
-                SafetyMenu(profile, state.changing, onReport, viewModel::setRestricted, viewModel::setBlocked)
+                SafetyMenu(profile, state.changing, onReport, viewModel::setMuted, viewModel::setRestricted, viewModel::setBlocked)
             }
         },
         button = { profile ->
@@ -485,10 +485,12 @@ private fun SafetyMenu(
     profile: Profile,
     changing: Boolean,
     onReport: (String) -> Unit,
+    onMute: (Boolean) -> Unit,
     onRestrict: (Boolean) -> Unit,
     onBlock: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    var muting by rememberSaveable { mutableStateOf(false) }
     var restricting by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val username = profile.user.username
@@ -502,8 +504,16 @@ private fun SafetyMenu(
                     onReport(username)
                 },
             )
-            // Blocking already does more than this.
+            // Blocking already does more than these.
             if (!profile.isBlocked) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (profile.isMuted) R.string.unmute_person else R.string.mute_person)) },
+                    enabled = !changing,
+                    onClick = {
+                        open = false
+                        if (profile.isMuted) onMute(false) else muting = true
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(if (profile.isRestricted) R.string.unrestrict else R.string.restrict)) },
                     enabled = !changing,
@@ -522,6 +532,22 @@ private fun SafetyMenu(
                 },
             )
         }
+    }
+    if (muting) {
+        AlertDialog(
+            onDismissRequest = { muting = false },
+            title = { Text(stringResource(R.string.mute_question, username)) },
+            text = { Text(stringResource(R.string.mute_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        muting = false
+                        onMute(true)
+                    },
+                ) { Text(stringResource(R.string.mute_person)) }
+            },
+            dismissButton = { TextButton(onClick = { muting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     if (restricting) {
         AlertDialog(
