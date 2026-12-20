@@ -86,6 +86,12 @@ internal class FakePosts : PostRepository {
     override fun post(id: String): Flow<Post?> = flowOf(stored)
     override fun archive(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
     override fun saved(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
+    override fun liked(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
+    override fun watched(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
+    override fun notInterested(): Flow<PagingData<Post>> = flowOf(PagingData.empty())
+    override suspend fun unlikeAll(ids: List<String>) = Outcome.Success(Unit)
+    override suspend fun showAgain(ids: List<String>) = Outcome.Success(Unit)
+    override suspend fun clearWatched() = Outcome.Success(Unit)
     override suspend fun setArchived(id: String, archived: Boolean) = Outcome.Success(Unit)
     var editResult: Outcome<Unit> = Outcome.Success(Unit)
     var edited: PostChanges? = null

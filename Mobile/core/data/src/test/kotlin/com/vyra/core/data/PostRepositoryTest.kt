@@ -17,6 +17,10 @@ import com.vyra.core.network.NewCommentDto
 import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.NewTagDto
+import com.vyra.core.network.PostIdsDto
+import com.vyra.core.network.RemovedDto
+import com.vyra.core.network.MyCommentDto
+import com.vyra.core.network.CommentIdsDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
@@ -95,6 +99,12 @@ private class FakePostApi : PostApi {
     var onSave: () -> Unit = { throw IOException() }
     override suspend fun save(id: String) = onSave()
     override suspend fun unsave(id: String) = Unit
+    val unliked = mutableListOf<Int>()
+    override suspend fun unhide(id: String) = Unit
+    override suspend fun removeLikes(body: PostIdsDto): RemovedDto = RemovedDto(body.postIds.size).also { unliked += body.postIds.size }
+    override suspend fun clearViewed() = RemovedDto(1)
+    override suspend fun myComments(path: String): PageDto<MyCommentDto> = error("unused")
+    override suspend fun removeComments(body: CommentIdsDto): RemovedDto = error("unused")
     override suspend fun hide(id: String) = Unit
     override suspend fun comments(path: String): PageDto<CommentDto> = error("unused")
     override suspend fun comment(postId: String, body: NewCommentDto): CommentDto = error("unused")
@@ -160,6 +170,31 @@ class PostRepositoryTest {
         assertEquals(listOf("a"), cached("saved"))
         posts.setSaved("b", true)
         assertEquals(listOf("b", "a"), cached("saved"))
+        assertEquals(listOf("a", "b"), cached("home"))
+    }
+
+    @Test fun `unliking in bulk is sent in parts and shows everywhere`() = runBlocking {
+        val many = List(150) { post("p$it").copy(viewerHasLiked = true) }
+        api.pages = { PageDto(null, many) }
+        home()
+        posts.liked().asSnapshot { scrollTo(149) }
+        assertEquals(Outcome.Success(Unit), posts.unlikeAll(many.map { it.id }))
+        assertEquals(listOf(100, 50), api.unliked)
+        assertEquals(emptyList<String>(), cached("liked"))
+        val shown = posts.post("p0").first()!!
+        assertFalse(shown.isLiked)
+        assertEquals(2, shown.likeCount)
+    }
+
+    @Test fun `taking back Not interested and clearing what was watched empty those lists only`() = runBlocking {
+        api.pages = { PageDto(null, listOf(post("a"), post("b"))) }
+        home()
+        posts.watched().asSnapshot()
+        posts.notInterested().asSnapshot()
+        posts.showAgain(listOf("a"))
+        posts.clearWatched()
+        assertEquals(listOf("b"), cached("not_interested"))
+        assertEquals(emptyList<String>(), cached("watched"))
         assertEquals(listOf("a", "b"), cached("home"))
     }
 

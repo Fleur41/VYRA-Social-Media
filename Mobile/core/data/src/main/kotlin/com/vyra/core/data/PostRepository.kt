@@ -19,6 +19,7 @@ import com.vyra.core.network.Paths
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.PostDto
 import com.vyra.core.network.PostEditDto
+import com.vyra.core.network.PostIdsDto
 import com.vyra.core.network.ViewsDto
 import com.vyra.core.network.jpegUpload
 import com.vyra.core.network.videoUpload
@@ -115,6 +116,20 @@ interface PostRepository {
     /** Posts this person saved, the last saved first. Nobody else can see what they save. */
     fun saved(): Flow<PagingData<Post>>
 
+    /** What this person did with posts, the latest first; only they can see these lists. */
+    fun liked(): Flow<PagingData<Post>>
+    fun watched(): Flow<PagingData<Post>>
+    fun notInterested(): Flow<PagingData<Post>>
+
+    /** If one fails, those before it stay done. */
+    suspend fun unlikeAll(ids: List<String>): Outcome<Unit>
+
+    /** Takes back "Not interested". */
+    suspend fun showAgain(ids: List<String>): Outcome<Unit>
+
+    /** Forgets what this person watched; view counts stay. */
+    suspend fun clearWatched(): Outcome<Unit>
+
     /** Hides their own post from everyone else, or puts it back where it was. */
     suspend fun setArchived(id: String, archived: Boolean): Outcome<Unit>
 
@@ -166,6 +181,33 @@ internal class DefaultPostRepository @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun saved() = restored.flatMapLatest { list(SAVED, Paths.SAVED) }
+
+    override fun liked() = list(LIKED, Paths.MY_LIKES)
+
+    override fun watched() = list(WATCHED, Paths.VIEWED)
+
+    override fun notInterested() = list(NOT_INTERESTED, Paths.NOT_INTERESTED)
+
+    override suspend fun unlikeAll(ids: List<String>) = finishing {
+        taps.withLock {
+            inTurn(ids.chunked(MAX_IDS)) { some ->
+                caller.call { api.removeLikes(PostIdsDto(some)) }.map {
+                    some.forEach { id ->
+                        dao.setLiked(id, false)
+                        dao.takeOut(id, LIKED)
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun showAgain(ids: List<String>) = finishing {
+        inTurn(ids) { id -> caller.call { api.unhide(id) }.map { dao.takeOut(id, NOT_INTERESTED) } }
+    }
+
+    override suspend fun clearWatched() = finishing {
+        caller.call { api.clearViewed() }.map { dao.clearList(WATCHED) }
+    }
 
     override fun explore(feed: ExploreFeed) = when (feed) {
         ExploreFeed.ForYou -> list("explore:for_you", Paths.EXPLORE)
@@ -232,7 +274,11 @@ internal class DefaultPostRepository @Inject constructor(
         dao.setLiked(id, liked)
         taps.withLock {
             when (val result = caller.call { if (liked) api.like(id) else api.unlike(id) }) {
-                is Outcome.Success -> Outcome.Success(dao.setLikeCount(id, liked, result.data.likeCount))
+                is Outcome.Success -> {
+                    dao.setLikeCount(id, liked, result.data.likeCount)
+                    if (liked) dao.putFirst(id, LIKED) else dao.takeOut(id, LIKED)
+                    Outcome.Success(Unit)
+                }
                 is Outcome.Failure -> {
                     if (dao.get(id)?.liked == liked) dao.setLiked(id, !liked)
                     result
@@ -366,6 +412,9 @@ internal class DefaultPostRepository @Inject constructor(
         const val HOME = "home"
         const val REELS = "reels"
         const val SAVED = "saved"
+        const val LIKED = "liked"
+        const val WATCHED = "watched"
+        const val NOT_INTERESTED = "not_interested"
         val PREPARING_CHECKS = listOf(3, 5, 10, 20, 30, 60, 120, 300)
         val VIEWS_DELAY = 5.seconds
         fun userList(username: String) = "user:${username.lowercase()}"

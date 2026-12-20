@@ -375,11 +375,11 @@ Only ever about yourself. Lists leave out posts you can no longer see.
 |---|---|---|
 | GET | `me/activity/likes/` | posts you liked, most recent like first |
 | POST | `me/activity/likes/remove/` | `{post_ids[≤100]}` unlike in bulk → `{removed}` |
-| GET | `me/activity/comments/` | your comments and replies, newest first |
+| GET | `me/activity/comments/` | your comments and replies, newest first, each with its post's `post_author` and `post_thumbnail_url` (null without a picture) |
 | POST | `me/activity/comments/remove/` | `{comment_ids[≤100]}` delete your own in bulk → `{removed}` |
 | GET / DELETE | `me/activity/viewed/` | posts you saw recently (90 days); DELETE forgets them (feeds stop sinking them; view counts don't change) |
 | GET | `me/activity/not-interested/` | posts you marked Not interested; undo with `DELETE posts/{id}/hide/` |
-| GET / POST | `me/activity/time/` | last 7 days of time in the app, today, daily average and your limits. POST `{date, seconds}`: the app's running total for its local date (today or yesterday); the highest value wins, so retries are safe. Kept 90 days |
+| GET / POST | `me/activity/time/` | last 7 days of time in the app, today, daily average and your limits. POST `{date, seconds}`: the app's running total for its local date (today or yesterday); the highest value wins, so retries are safe, and the answer's seven days end at that date. Kept 90 days |
 
 ## Legal documents — `apps/legal`
 Staff publish each version of the Terms, Privacy Policy and Community Guidelines in the admin (text lives at `url`).

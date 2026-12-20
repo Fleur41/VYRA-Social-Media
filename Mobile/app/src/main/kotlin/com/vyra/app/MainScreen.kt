@@ -140,6 +140,8 @@ import com.vyra.feature.profile.OwnProfileScreen
 import com.vyra.feature.profile.ProfileStorySlots
 import com.vyra.feature.profile.PeopleRoute
 import com.vyra.feature.profile.PeopleScreen
+import com.vyra.feature.profile.ActivityRoute
+import com.vyra.feature.profile.ActivityScreen
 import com.vyra.feature.profile.ArchiveRoute
 import com.vyra.feature.profile.ArchiveScreen
 import com.vyra.feature.profile.SavedRoute
@@ -172,6 +174,9 @@ import com.vyra.feature.settings.PasswordRoute
 import com.vyra.feature.settings.PasswordScreen
 import com.vyra.feature.settings.PrivacyRoute
 import com.vyra.feature.settings.PrivacyScreen
+import com.vyra.feature.settings.TimeReminders
+import com.vyra.feature.settings.TimeSpentRoute
+import com.vyra.feature.settings.TimeSpentScreen
 import com.vyra.feature.settings.TwoFactorSettingsRoute
 import com.vyra.feature.settings.TwoFactorSettingsScreen
 import com.vyra.feature.settings.ProblemsRoute
@@ -259,6 +264,9 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     // New versions of the terms are accepted before anything else.
     NewTermsDialog()
+    // Not in the middle of a call or a live: it's shown once that is over.
+    val busy = entry?.destination?.let { it.hasRoute<CallRoute>() || it.hasRoute<LiveRoute>() } == true
+    TimeReminders(busy, onSettings = { nav.navigate(TimeSpentRoute) { launchSingleTop = true } })
     Scaffold(
         bottomBar = {
             when {
@@ -567,6 +575,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
+                    onActivity = { nav.navigate(ActivityRoute) { launchSingleTop = true } },
+                    onTimeSpent = { nav.navigate(TimeSpentRoute) { launchSingleTop = true } },
                     onSaved = { nav.navigate(SavedRoute) { launchSingleTop = true } },
                     onArchive = { nav.navigate(ArchiveRoute) { launchSingleTop = true } },
                     onLanguage = { nav.navigate(LanguageRoute) { launchSingleTop = true } },
@@ -583,6 +593,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<PasswordRoute> { PasswordScreen(onBack) }
             composable<PrivacyRoute> { PrivacyScreen(onBack, onReviewTags = { onDestination(Destination.TagReview) }) }
             composable<InterestsRoute> { InterestsScreen(onBack) }
+            composable<TimeSpentRoute> { TimeSpentScreen(onBack) }
             composable<LanguageRoute> { LanguageScreen(onBack) }
             composable<EmailRoute> {
                 EmailScreen(
@@ -651,6 +662,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<ReportRoute> { ReportScreen(onBack) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
+            composable<ActivityRoute> { ActivityScreen(onBack, onPost, onComment = { nav.navigate(PostRoute(it, comments = true)) }) }
             composable<ArchiveRoute> { ArchiveScreen(onBack, onPost) }
             composable<SavedRoute> { SavedScreen(onBack, onPost) }
             composable<TagReviewRoute> { TagReviewScreen(onBack, onUser, onPost) }

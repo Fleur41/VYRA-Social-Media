@@ -201,6 +201,32 @@ data class CommentDto(
     @Json(name = "viewer_has_liked") val viewerHasLiked: Boolean = false,
 )
 
+/** A comment of the signed-in person, with what its post looks like. */
+@JsonClass(generateAdapter = true)
+data class MyCommentDto(
+    val id: String,
+    @Json(name = "post_id") val postId: String,
+    @Json(name = "parent_id") val parentId: String?,
+    val body: String,
+    @Json(name = "reply_count") val replyCount: Int,
+    @Json(name = "like_count") val likeCount: Int,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "post_author") val postAuthor: UserDto,
+    /** `null` for a post without a picture. */
+    @Json(name = "post_thumbnail_url") val thumbnailUrl: String?,
+)
+
+/** At most 100 at once. */
+@JsonClass(generateAdapter = true)
+data class PostIdsDto(@Json(name = "post_ids") val postIds: List<String>)
+
+/** At most 100 at once. */
+@JsonClass(generateAdapter = true)
+data class CommentIdsDto(@Json(name = "comment_ids") val commentIds: List<String>)
+
+@JsonClass(generateAdapter = true)
+data class RemovedDto(val removed: Int)
+
 @JsonClass(generateAdapter = true)
 data class NewCommentDto(val body: String, @Json(name = "parent_id") val parentId: String?)
 
@@ -260,6 +286,21 @@ interface PostApi {
     @POST("api/v1/posts/{id}/hide/")
     suspend fun hide(@Path("id") id: String)
 
+    @DELETE("api/v1/posts/{id}/hide/")
+    suspend fun unhide(@Path("id") id: String)
+
+    @POST("api/v1/me/activity/likes/remove/")
+    suspend fun removeLikes(@Body body: PostIdsDto): RemovedDto
+
+    @DELETE("api/v1/me/activity/viewed/")
+    suspend fun clearViewed(): RemovedDto
+
+    @GET
+    suspend fun myComments(@Url path: String): PageDto<MyCommentDto>
+
+    @POST("api/v1/me/activity/comments/remove/")
+    suspend fun removeComments(@Body body: CommentIdsDto): RemovedDto
+
     @GET
     suspend fun comments(@Url path: String): PageDto<CommentDto>
 
@@ -305,6 +346,10 @@ object Paths {
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     const val ARCHIVE = "api/v1/me/archive/"
     const val SAVED = "api/v1/me/saved/"
+    const val MY_LIKES = "api/v1/me/activity/likes/"
+    const val MY_COMMENTS = "api/v1/me/activity/comments/"
+    const val VIEWED = "api/v1/me/activity/viewed/"
+    const val NOT_INTERESTED = "api/v1/me/activity/not-interested/"
     const val PENDING_TAGS = "api/v1/me/tags/pending/"
     fun userPosts(username: String) = "api/v1/users/$username/posts/"
     fun userReels(username: String) = "api/v1/users/$username/posts/?kind=reel"

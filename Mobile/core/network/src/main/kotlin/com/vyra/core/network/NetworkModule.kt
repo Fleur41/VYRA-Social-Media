@@ -28,7 +28,7 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
-    fun moshi(): Moshi = Moshi.Builder().build()
+    fun moshi(): Moshi = Moshi.Builder().add(SendNulls).build()
 
     /** The base client, without a session. The signed-in client shares its connections. */
     @Provides
@@ -121,6 +121,10 @@ internal object NetworkModule {
     @Provides
     @Singleton
     fun preferencesApi(@SignedIn retrofit: Retrofit): PreferencesApi = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun screenTimeApi(@SignedIn retrofit: Retrofit): ScreenTimeApi = retrofit.create()
 
     @Provides
     @Singleton

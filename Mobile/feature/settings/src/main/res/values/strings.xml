@@ -180,4 +180,25 @@
     <string name="privacy_tags_waiting">See tags to review</string>
     <string name="archive_entry">Archive</string>
     <string name="saved_entry">Saved</string>
+    <string name="activity_entry">Your activity</string>
+    <string name="time_spent">Time spent</string>
+    <string name="time_spent_note">Time in VYRA over the last seven days, today included. Only you can see it.</string>
+    <string name="time_average">Daily average</string>
+    <string name="time_today">Today</string>
+    <string name="time_manage">Manage your time</string>
+    <string name="time_limit">Daily limit</string>
+    <string name="time_limit_note">We\'ll tell you when you reach it. You can keep using VYRA.</string>
+    <string name="time_breaks">Break reminder</string>
+    <string name="time_breaks_note">We\'ll suggest a break after this long without one.</string>
+    <string name="time_off">Off</string>
+    <string name="time_limit_reached">You\'ve reached your daily limit</string>
+    <string name="time_limit_reached_body">You set a limit of %1$s a day.</string>
+    <string name="time_break_due">Time for a break?</string>
+    <string name="time_break_due_body">You asked us to remind you after %1$s on VYRA.</string>
+    <string name="time_change">Change reminders</string>
+    <string name="time_ok">OK</string>
+    <string name="time_under_minute">Under 1 min</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$d h</string>
+    <string name="time_hours_minutes">%1$d h %2$d min</string>
 </resources>

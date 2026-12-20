@@ -243,7 +243,7 @@ internal fun languageName(tag: String?): String = when (tag) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun GroupTitle(@StringRes title: Int) = Text(
+internal fun GroupTitle(@StringRes title: Int) = Text(
     stringResource(title),
     style = MaterialTheme.typography.titleSmall,
     fontWeight = FontWeight.Bold,
@@ -273,7 +273,7 @@ private fun SwitchRow(@StringRes title: Int, @StringRes body: Int, on: Boolean, 
 private fun ChoiceRow(@StringRes title: Int, value: AllowedPeople, onClick: () -> Unit) = LinkRow(title, stringResource(value.label), onClick)
 
 @Composable
-private fun LinkRow(@StringRes title: Int, value: String? = null, onClick: () -> Unit) {
+internal fun LinkRow(@StringRes title: Int, value: String? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -291,7 +291,7 @@ private fun LinkRow(@StringRes title: Int, value: String? = null, onClick: () ->
 }
 
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

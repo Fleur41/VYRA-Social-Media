@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
@@ -136,6 +138,8 @@ fun SettingsScreen(
     onTwoFactor: () -> Unit,
     onEmail: () -> Unit,
     onInterests: () -> Unit,
+    onActivity: () -> Unit,
+    onTimeSpent: () -> Unit,
     onSaved: () -> Unit,
     onArchive: () -> Unit,
     onLanguage: () -> Unit,
@@ -167,6 +171,8 @@ fun SettingsScreen(
                 Row(R.string.theme, Icons.Outlined.DarkMode, stringResource(state.theme.label)) { choosingTheme = true },
                 Row(R.string.app_language, Icons.Outlined.Language, languageName(AppLanguage.chosen(LocalContext.current)), onClick = onLanguage),
                 Row(R.string.interests, Icons.Outlined.Interests, onClick = onInterests),
+                Row(R.string.activity_entry, Icons.Outlined.History, onClick = onActivity),
+                Row(R.string.time_spent, Icons.Outlined.Schedule, onClick = onTimeSpent),
                 Row(R.string.saved_entry, VyraIcons.Save, onClick = onSaved),
                 Row(R.string.archive_entry, Icons.Outlined.Archive, onClick = onArchive),
             ),

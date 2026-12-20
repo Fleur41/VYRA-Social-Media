@@ -26,10 +26,11 @@ def report_usage(user, date, seconds):
     return row
 
 
-def usage_summary(user, days=7):
-    today = timezone.localdate()
+def usage_summary(user, days=7, today=None):
+    """`today` is the device's date, which can be a day away from the server's (time zones)."""
+    today = today or timezone.localdate()
     since = today - timedelta(days=days - 1)
-    rows = {r.date: r.seconds for r in DailyUsage.objects.filter(user=user, date__gte=since)}
+    rows = {r.date: r.seconds for r in DailyUsage.objects.filter(user=user, date__range=(since, today))}
     series = [
         {"date": since + timedelta(days=i), "seconds": rows.get(since + timedelta(days=i), 0)} for i in range(days)
     ]

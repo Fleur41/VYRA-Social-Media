@@ -46,6 +46,8 @@ internal interface DataModule {
 
     @Binds fun preferences(repository: DefaultPreferencesRepository): PreferencesRepository
 
+    @Binds fun screenTime(repository: DefaultScreenTimeRepository): ScreenTimeRepository
+
     @Binds fun email(repository: DefaultEmailRepository): EmailRepository
 
     @Binds fun tags(repository: DefaultTagRepository): TagRepository

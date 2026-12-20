@@ -180,4 +180,25 @@
     <string name="privacy_tags_waiting">Ona utambulisho wa kukagua</string>
     <string name="archive_entry">Hifadhi</string>
     <string name="saved_entry">Zilizohifadhiwa</string>
+    <string name="activity_entry">Shughuli zako</string>
+    <string name="time_spent">Muda uliotumia</string>
+    <string name="time_spent_note">Muda ndani ya VYRA kwa siku saba zilizopita, pamoja na leo. Ni wewe tu unayeuona.</string>
+    <string name="time_average">Wastani wa siku</string>
+    <string name="time_today">Leo</string>
+    <string name="time_manage">Simamia muda wako</string>
+    <string name="time_limit">Kikomo cha siku</string>
+    <string name="time_limit_note">Tutakuambia ukikifikia. Unaweza kuendelea kutumia VYRA.</string>
+    <string name="time_breaks">Kikumbusho cha kupumzika</string>
+    <string name="time_breaks_note">Tutakupendekezea upumzike baada ya muda huu bila mapumziko.</string>
+    <string name="time_off">Imezimwa</string>
+    <string name="time_limit_reached">Umefikia kikomo chako cha siku</string>
+    <string name="time_limit_reached_body">Uliweka kikomo cha %1$s kwa siku.</string>
+    <string name="time_break_due">Upumzike kidogo?</string>
+    <string name="time_break_due_body">Uliomba tukukumbushe baada ya %1$s kwenye VYRA.</string>
+    <string name="time_change">Badilisha vikumbusho</string>
+    <string name="time_ok">Sawa</string>
+    <string name="time_under_minute">Chini ya dk 1</string>
+    <string name="time_minutes">dk %1$d</string>
+    <string name="time_hours">saa %1$d</string>
+    <string name="time_hours_minutes">saa %1$d dk %2$d</string>
 </resources>

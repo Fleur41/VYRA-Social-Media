@@ -73,6 +73,18 @@ internal class ApiPagingSource<D : Any, T : Any>(
     }
 }
 
+/** The most ids the server takes in one clean-up request. */
+internal const val MAX_IDS = 100
+
+/** Sends [items] one after another and stops at the first that fails. */
+internal suspend fun <T> inTurn(items: List<T>, send: suspend (T) -> Outcome<Unit>): Outcome<Unit> {
+    for (item in items) {
+        val result = send(item)
+        if (result is Outcome.Failure) return result
+    }
+    return Outcome.Success(Unit)
+}
+
 internal fun <D : Any, T : Any> apiPager(
     caller: ApiCaller,
     path: String,

@@ -17,6 +17,10 @@ import com.vyra.core.network.NewPostDto
 import com.vyra.core.network.NewReelDto
 import com.vyra.core.network.OnboardingApi
 import com.vyra.core.network.OnboardingSettingsDto
+import com.vyra.core.network.PostIdsDto
+import com.vyra.core.network.RemovedDto
+import com.vyra.core.network.MyCommentDto
+import com.vyra.core.network.CommentIdsDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.PostApi
 import com.vyra.core.network.SoundChangeDto
@@ -82,6 +86,11 @@ private class TrendingPosts : PostApi {
     override suspend fun unlike(id: String): LikeStateDto = error("unused")
     override suspend fun save(id: String) = Unit
     override suspend fun unsave(id: String) = Unit
+    override suspend fun unhide(id: String) = Unit
+    override suspend fun removeLikes(body: PostIdsDto): RemovedDto = error("unused")
+    override suspend fun clearViewed() = RemovedDto(1)
+    override suspend fun myComments(path: String): PageDto<MyCommentDto> = error("unused")
+    override suspend fun removeComments(body: CommentIdsDto): RemovedDto = error("unused")
     override suspend fun hide(id: String) = Unit
     override suspend fun comments(path: String): PageDto<CommentDto> = error("unused")
     override suspend fun comment(postId: String, body: NewCommentDto): CommentDto = error("unused")

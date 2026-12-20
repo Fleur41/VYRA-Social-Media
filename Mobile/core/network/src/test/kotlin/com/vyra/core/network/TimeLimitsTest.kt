@@ -1,0 +1,18 @@
+package com.vyra.core.network
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TimeLimitsTest {
+    private val moshi = NetworkModule.moshi()
+
+    @Test fun `turning a limit off is sent`() = assertEquals(
+        """{"daily_limit_minutes":null,"break_reminder_minutes":20}""",
+        moshi.adapter(TimeLimitsDto::class.java).toJson(TimeLimitsDto(null, 20)),
+    )
+
+    @Test fun `other settings that didn't change still aren't`() = assertEquals(
+        """{"review_tags":true}""",
+        moshi.adapter(PreferencesDto::class.java).toJson(PreferencesDto(reviewTags = true)),
+    )
+}

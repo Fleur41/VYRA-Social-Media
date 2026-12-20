@@ -3665,7 +3665,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedCommentList'
+                $ref: '#/components/schemas/PaginatedMyCommentList'
           description: ''
   /api/v1/me/activity/comments/remove/:
     post:
@@ -3797,8 +3797,10 @@ paths:
           description: ''
     post:
       operationId: me_activity_time_create
-      description: The app reports its running total for the day (every few minutes
-        and when it goes to the background).
+      description: |-
+        The app reports its running total for the day (every few minutes and when it goes to the background).
+
+        The answer's seven days end at the reported date.
       tags:
       - activity
       requestBody:
@@ -10770,6 +10772,87 @@ components:
       - reversed_at
       - target_id
       - target_type
+    MyComment:
+      type: object
+      description: One of your comments, with enough of its post to recognise it in
+        a list.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        post_id:
+          type: string
+          format: uuid
+          readOnly: true
+        parent_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mention'
+          readOnly: true
+        reply_count:
+          type: integer
+          readOnly: true
+        like_count:
+          type: integer
+          readOnly: true
+        viewer_has_liked:
+          type: boolean
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_delete:
+          type: boolean
+          readOnly: true
+        needs_approval:
+          type: boolean
+          readOnly: true
+          description: 'Post author only: from someone you restricted, visible only
+            to them and you until approved'
+        post_author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        post_thumbnail_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: null for a post without a picture
+      required:
+      - author
+      - body
+      - can_delete
+      - created_at
+      - edited_at
+      - id
+      - like_count
+      - mentions
+      - needs_approval
+      - parent_id
+      - post_author
+      - post_id
+      - post_thumbnail_url
+      - reply_count
+      - viewer_has_liked
     MyLegalStatus:
       type: object
       properties:
@@ -11708,6 +11791,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyAction'
+    PaginatedMyCommentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyComment'
     PaginatedMyResponseList:
       type: object
       required:

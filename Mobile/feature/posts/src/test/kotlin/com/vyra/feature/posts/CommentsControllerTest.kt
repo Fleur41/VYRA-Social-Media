@@ -8,6 +8,7 @@ import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.Comment
 import com.vyra.core.data.CommentLikes
 import com.vyra.core.data.CommentRepository
+import com.vyra.core.data.MyComment
 import com.vyra.core.data.User
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +33,8 @@ private class FakeComments : CommentRepository {
     override fun replies(commentId: String): Flow<PagingData<Comment>> = flowOf(PagingData.empty())
     override suspend fun add(postId: String, body: String, replyTo: String?) = error("unused")
     override suspend fun delete(postId: String, comment: Comment) = error("unused")
+    override fun mine() = flowOf(PagingData.empty<MyComment>())
+    override suspend fun deleteMine(comments: List<MyComment>) = error("unused")
     override suspend fun setLiked(commentId: String, liked: Boolean): Outcome<CommentLikes> {
         sent += liked
         return reply ?: answer.await()
