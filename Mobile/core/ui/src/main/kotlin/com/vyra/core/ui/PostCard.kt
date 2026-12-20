@@ -81,6 +81,8 @@ fun PostCard(
     onSend: (Post) -> Unit,
     onEdit: (Post) -> Unit,
     modifier: Modifier = Modifier,
+    /** A video in it has played for a second. */
+    onPlayed: () -> Unit = {},
 ) {
     var showTagged by rememberSaveable(post.id) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,7 +102,7 @@ fun PostCard(
             )
         }
         if (post.media.isNotEmpty()) {
-            MediaPager(post.media, post.tags, onUser) { showTagged = true }
+            MediaPager(post.media, post.tags, onUser, onPlayed) { showTagged = true }
         } else if (post.tags.isNotEmpty()) {
             TaggedWith(
                 post.tags,
@@ -247,6 +249,7 @@ private fun MediaPager(
     media: List<Media>,
     tags: List<PostTag> = emptyList(),
     onUser: (String) -> Unit = {},
+    onPlayed: () -> Unit = {},
     onTagged: () -> Unit = {},
 ) {
     val pager = rememberPagerState { media.size }
@@ -259,7 +262,7 @@ private fun MediaPager(
                 val description = item.altText.ifBlank { null }
                 val videoUrl = item.videoUrl
                 when {
-                    videoUrl != null -> TapToPlayVideo(videoUrl, item.imageUrl, description, Modifier.fillMaxSize())
+                    videoUrl != null -> TapToPlayVideo(videoUrl, item.imageUrl, description, Modifier.fillMaxSize(), onPlayed = onPlayed)
                     item.isVideo -> VideoNotice(item, Modifier.align(Alignment.Center))
                     else -> TaggedPhoto(item, description, tags, onUser)
                 }

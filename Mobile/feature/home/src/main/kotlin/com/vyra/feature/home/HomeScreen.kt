@@ -46,11 +46,14 @@ import com.vyra.core.data.PeopleRepository
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.StoryRepository
+import com.vyra.core.data.ViewSource
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraIcons
+import com.vyra.core.ui.POST_CONTENT
 import com.vyra.core.ui.PostActions
 import com.vyra.core.ui.PostCard
+import com.vyra.core.ui.ReportSeen
 import com.vyra.core.ui.ShowErrors
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
@@ -97,6 +100,10 @@ fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     val list = rememberLazyListState()
     ShowErrors(viewModel.actions, snackbar)
+    ReportSeen(list) { id ->
+        // A reel only counts once it plays.
+        feed.itemSnapshotList.items.find { it.id == id && !it.isReel }?.let { viewModel.actions.viewed(it, ViewSource.FEED) }
+    }
     // A post you just shared appears first: show it if you were at the top.
     val firstId = if (feed.itemCount > 0) feed.peek(0)?.id else null
     LaunchedEffect(firstId) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
@@ -130,7 +137,7 @@ fun HomeScreen(
             LazyColumn(Modifier.fillMaxSize(), list) {
                 item(key = "stories") { storyTray() }
                 pagingStatus(feed) { EmptyFeed(onFindPeople) }
-                items(feed.itemCount, key = feed.itemKey { it.id }) { index ->
+                items(feed.itemCount, key = feed.itemKey { it.id }, contentType = { POST_CONTENT }) { index ->
                     feed[index]?.let { post ->
                         PostCard(
                             post = post,
@@ -141,6 +148,7 @@ fun HomeScreen(
                             onReport = onReport,
                             onSend = onSend,
                             onEdit = onEdit,
+                            onPlayed = { viewModel.actions.viewed(post, ViewSource.FEED) },
                         )
                         Spacer(Modifier.height(12.dp))
                     }

@@ -11,6 +11,7 @@ import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostTool
 import com.vyra.core.data.PostToolsRepository
+import com.vyra.core.data.ViewSource
 import com.vyra.core.data.ShareChannel
 import com.vyra.core.data.ToolAccess
 import com.vyra.core.ui.PostActions
@@ -56,7 +57,7 @@ class ReelsViewModel @Inject constructor(
         _followError.value = null
     }
 
-    fun viewed(post: Post) = posts.reelViewed(post.id)
+    fun viewed(post: Post) = posts.viewed(post.id, ViewSource.REELS)
 
     /** The link to a video ends after a while. A fresh copy of the post brings a new one. */
     fun reload(post: Post, then: () -> Unit) {

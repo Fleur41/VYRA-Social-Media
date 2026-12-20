@@ -71,7 +71,7 @@ private fun video(status: String) = MediaDto(
 
 private class FakePostApi : PostApi {
     val requested = mutableListOf<String>()
-    val views = mutableListOf<List<String>>()
+    val views = mutableListOf<ViewsDto>()
     var pages: (String) -> PageDto<PostDto> = { PageDto(null, emptyList()) }
     var onLike: suspend (Boolean) -> LikeStateDto = { LikeStateDto(it, if (it) 10 else 9) }
 
@@ -92,7 +92,7 @@ private class FakePostApi : PostApi {
     override suspend fun createReel(body: NewReelDto) =
         post("reel").copy(caption = body.caption, isOwn = true, media = listOf(video("pending"))).also { reelBody = body }
     override suspend fun recordViews(body: ViewsDto) {
-        views += body.postIds
+        views += body
     }
     override suspend fun like(id: String) = onLike(true)
     override suspend fun unlike(id: String) = onLike(false)
@@ -317,14 +317,28 @@ class PostRepositoryTest {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun `reel views are sent together, each once`() = runTest {
+    @Test fun `views are sent together, each once, by where they were seen`() = runTest {
         val posts = DefaultPostRepository(api, ApiCaller(moshi), database.postDao(), backgroundScope, moshi)
-        listOf("a", "b", "a").forEach(posts::reelViewed)
+        listOf("a", "b", "a").forEach { posts.viewed(it, ViewSource.FEED) }
+        posts.viewed("r", ViewSource.REELS)
+        // Opened from the feed: it was already seen there.
+        posts.viewed("b", ViewSource.PROFILE)
         advanceTimeBy(6_000)
-        assertEquals(listOf(listOf("a", "b")), api.views)
-        posts.reelViewed("c")
+        assertEquals(listOf(ViewsDto(listOf("a", "b"), "feed"), ViewsDto(listOf("r"), "reels")), api.views)
+        api.views.clear()
+        val many = (1..60).map { "p$it" }
+        many.forEach { posts.viewed(it, ViewSource.FEED) }
         advanceTimeBy(6_000)
-        assertEquals(listOf(listOf("a", "b"), listOf("c")), api.views)
+        assertEquals(listOf(many.take(50), many.drop(50)), api.views.map { it.postIds })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `what was just seen doesn't come back after clearing the list`() = runTest {
+        val posts = DefaultPostRepository(api, ApiCaller(moshi), database.postDao(), backgroundScope, moshi)
+        posts.viewed("a", ViewSource.FEED)
+        posts.clearWatched()
+        advanceTimeBy(6_000)
+        assertEquals(emptyList<ViewsDto>(), api.views)
     }
 
     @Test fun `blocking someone removes their posts from every list`() = runBlocking {

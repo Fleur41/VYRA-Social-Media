@@ -10,6 +10,7 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.ViewSource
 import com.vyra.core.designsystem.text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,12 @@ class PostActions(private val posts: PostRepository, private val scope: Coroutin
     fun toggleSave(post: Post) = run { posts.setSaved(post.id, !post.isSaved) }
     fun toggleRepost(post: Post) = run { posts.setReposted(post.id, !post.isReposted) }
     fun hide(post: Post) = run { posts.hide(post.id) }
+
+    /** To call once the post was really seen, or the video in it played: see [ReportSeen]. Their own don't count. */
+    fun viewed(post: Post, source: ViewSource) {
+        if (!post.isOwn) posts.viewed(post.id, source)
+    }
+
     fun delete(post: Post) = run { posts.delete(post.id) }
 
     private val _archived = MutableStateFlow<Boolean?>(null)

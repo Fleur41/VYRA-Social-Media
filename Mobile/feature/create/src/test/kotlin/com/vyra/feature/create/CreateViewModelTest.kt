@@ -19,6 +19,7 @@ import com.vyra.core.data.PostRepository
 import com.vyra.core.data.PostOptions
 import com.vyra.core.data.ReelOptions
 import com.vyra.core.data.User
+import com.vyra.core.data.ViewSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +76,7 @@ internal class FakePosts : PostRepository {
             if (it is Outcome.Success) created = listOf(mediaId)
         }
 
-    override fun reelViewed(id: String) = Unit
+    override fun viewed(id: String, source: ViewSource) = Unit
     override fun reels(): Flow<PagingData<Post>> = flowOf()
     override fun home(): Flow<PagingData<Post>> = flowOf()
     override fun postsOf(username: String, grid: ProfileGrid): Flow<PagingData<Post>> = flowOf()

@@ -10,6 +10,7 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Post
 import com.vyra.core.data.PostRepository
+import com.vyra.core.data.ViewSource
 import com.vyra.core.ui.PostActions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,9 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-/** A post; with [comments], its comments open over it at once, as for a comment notification. */
+/** A post, opened from [source]; with [comments], its comments open over it at once, as for a comment notification. */
 @Serializable
-data class PostRoute(val id: String, val comments: Boolean = false)
+data class PostRoute(val id: String, val comments: Boolean = false, val source: ViewSource = ViewSource.OTHER)
 
 /** `post` is null while loading or when it's gone; [loading] tells them apart. */
 data class PostState(val post: Post? = null, val loading: Boolean = true, val error: AppError? = null)
@@ -46,6 +47,8 @@ class PostViewModel(
 
     /** Whether the comments open by themselves the first time the screen is shown. */
     val openComments: Boolean get() = route.comments
+
+    fun viewed(post: Post) = actions.viewed(post, route.source)
 
     private val loading = MutableStateFlow(true)
     private val error = MutableStateFlow<AppError?>(null)

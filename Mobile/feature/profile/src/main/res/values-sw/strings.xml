@@ -103,12 +103,12 @@
     <string name="activity_delete">Futa</string>
     <string name="activity_delete_question">Ufute ulichochagua?</string>
     <string name="activity_delete_body">Majibu ya maoni haya yatafutwa pia. Hili haliwezi kutenduliwa.</string>
-    <string name="activity_watched_note">Reels ulizotazama ndani ya siku 90 zilizopita.</string>
-    <string name="activity_watched_none">Bado hujatazama chochote</string>
-    <string name="activity_watched_none_body">Reels unazotazama zitaonekana hapa kwa siku 90. Ni wewe tu unayeweza kuziona.</string>
+    <string name="activity_watched_note">Machapisho uliyoona na reels ulizotazama ndani ya siku 90 zilizopita.</string>
+    <string name="activity_watched_none">Bado hujaona chochote</string>
+    <string name="activity_watched_none_body">Machapisho unayoona na reels unazotazama vitaonekana hapa kwa siku 90. Ni wewe tu unayeweza kuviona.</string>
     <string name="activity_clear">Futa zote</string>
     <string name="activity_clear_question">Ufute orodha ya ulizotazama?</string>
-    <string name="activity_clear_body">Orodha hii itafutwa, na huenda ukaonyeshwa reels hizi tena. Idadi ya watazamaji haibadiliki.</string>
+    <string name="activity_clear_body">Orodha hii itafutwa, na huenda ukaonyeshwa machapisho na reels hizi tena. Idadi ya watazamaji haibadiliki.</string>
     <string name="activity_hidden_note">Machapisho uliyosema hayakuvutii.</string>
     <string name="activity_hidden_none">Hakuna kitu hapa</string>
     <string name="activity_hidden_none_body">Machapisho unayosema hayakuvutii yataonekana hapa, ili uweze kubadilisha mawazo.</string>

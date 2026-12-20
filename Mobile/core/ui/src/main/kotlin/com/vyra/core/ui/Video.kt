@@ -57,6 +57,7 @@ import com.vyra.core.data.MediaCache
 import com.vyra.core.data.VideoProblem
 import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.R as DesignR
+import kotlinx.coroutines.delay
 
 /** A video on screen. Make one with [rememberVideo] and show it with [VideoFrame]. */
 @Stable
@@ -210,6 +211,8 @@ fun TapToPlayVideo(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
     playAtOnce: Boolean = false,
+    /** After it has played for a second. */
+    onPlayed: () -> Unit = {},
 ) {
     // Not saved: a video that was scrolled away doesn't start talking when it comes back.
     // Without a still, the player itself shows the first picture.
@@ -232,6 +235,13 @@ fun TapToPlayVideo(
         } else {
             val stop = { playing = false }
             val video = rememberVideo(url, playing, onInterrupted = stop, onEnded = stop)
+            val played by rememberUpdatedState(onPlayed)
+            LaunchedEffect(video.isPlaying) {
+                if (video.isPlaying) {
+                    delay(1_000)
+                    played()
+                }
+            }
             VideoFrame(video, Modifier.fillMaxSize(), contentScale, poster)
             when {
                 video.hasFailed -> VideoFailed(video::retry)

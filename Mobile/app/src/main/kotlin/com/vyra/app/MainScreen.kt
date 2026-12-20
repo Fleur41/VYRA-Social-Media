@@ -64,6 +64,7 @@ import com.vyra.core.data.Destination
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
 import com.vyra.core.data.ReportTarget
+import com.vyra.core.data.ViewSource
 import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.VyraTheme
 import com.vyra.core.push.OpenedNotification
@@ -277,7 +278,9 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
         },
     ) { padding ->
         val onUser = { username: String -> nav.navigate(UserRoute(username)) { launchSingleTop = true } }
-        val onPost = { id: String -> nav.navigate(PostRoute(id)) }
+        val onPostFrom = { id: String, source: ViewSource -> nav.navigate(PostRoute(id, source = source)) }
+        val onPost = { id: String -> onPostFrom(id, ViewSource.OTHER) }
+        val onProfilePost = { id: String -> onPostFrom(id, ViewSource.PROFILE) }
         val onPeople = { list: PeopleList, username: String -> nav.navigate(PeopleRoute(list, username)) }
         val onBack: () -> Unit = { nav.popBackStack() }
         val onReport = { target: ReportTarget, id: String, username: String ->
@@ -352,7 +355,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<HomeTab> {
                 HomeScreen(
                     onCreate = { creating = true },
-                    onPost = onPost,
+                    onPost = { onPostFrom(it, ViewSource.FEED) },
                     onComments = { commentsFor = it },
                     onUser = onUser,
                     onFindPeople = { nav.openTab(Tab.SEARCH) },
@@ -388,8 +391,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onUseSound = { nav.navigate(NewReelRoute(soundId = it)) { launchSingleTop = true } },
                 )
             }
-            composable<SimilarRoute> { SimilarScreen(onBack, onPost) }
-            composable<HashtagRoute> { HashtagScreen(onBack, onPost) }
+            composable<SimilarRoute> { SimilarScreen(onBack, onPost = { onPostFrom(it, ViewSource.EXPLORE) }) }
+            composable<HashtagRoute> { HashtagScreen(onBack, onPost = { onPostFrom(it, ViewSource.HASHTAG) }) }
             composable<ChatTab> {
                 ChatsScreen(
                     onChat = onChat,
@@ -404,7 +407,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 ChatScreen(
                     onBack = onBack,
                     onUser = onUser,
-                    onPost = onPost,
+                    onPost = { onPostFrom(it, ViewSource.SHARED) },
                     onReport = { onReport(ReportTarget.MESSAGE, it.id.orEmpty(), it.sender?.username.orEmpty()) },
                     onDetails = { nav.navigate(ChatDetailsRoute(it)) { launchSingleTop = true } },
                     onCall = { chatId, video -> nav.navigate(CallRoute(chatId = chatId, video = video)) { launchSingleTop = true } },
@@ -468,7 +471,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<SearchTab> {
                 SearchScreen(
                     onUser = onUser,
-                    onPost = onPost,
+                    onPost = onPostFrom,
                     onTag = { nav.navigate(HashtagRoute(it)) { launchSingleTop = true } },
                     onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } },
                     onOpportunities = { nav.navigate(OpportunitiesRoute) { launchSingleTop = true } },
@@ -561,7 +564,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 OwnProfileScreen(
                     onSettings = { nav.navigate(SettingsRoute) },
                     onEdit = { nav.navigate(EditProfileRoute) { launchSingleTop = true } },
-                    onPost = onPost,
+                    onPost = onProfilePost,
                     onPeople = onPeople,
                     stories = storySlots(true),
                 )
@@ -653,7 +656,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<UserRoute> {
                 UserProfileScreen(
                     onBack = onBack,
-                    onPost = onPost,
+                    onPost = onProfilePost,
                     onPeople = onPeople,
                     onReport = { onReport(ReportTarget.USER, it, it) },
                     onMessage = { nav.navigate(ChatRoute(username = it)) { launchSingleTop = true } },

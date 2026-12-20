@@ -52,6 +52,20 @@ data class PostTag(
     val isPending: Boolean = false,
 )
 
+/** Where someone came across a post; its author sees how many came from each. */
+enum class ViewSource(internal val api: String) {
+    FEED("feed"),
+    REELS("reels"),
+    EXPLORE("explore"),
+    PROFILE("profile"),
+    SEARCH("search"),
+    HASHTAG("hashtag"),
+
+    /** Someone sent it to them. */
+    SHARED("shared"),
+    OTHER("other"),
+}
+
 data class OriginalPost(val id: String, val author: User, val caption: String, val media: List<Media>)
 
 data class Post(

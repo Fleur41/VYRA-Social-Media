@@ -83,6 +83,7 @@ import com.vyra.core.data.SearchRepository
 import com.vyra.core.data.SearchTop
 import com.vyra.core.data.Topic
 import com.vyra.core.data.User
+import com.vyra.core.data.ViewSource
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.PersonRow
 import com.vyra.core.ui.RetryRow
@@ -229,7 +230,7 @@ class SearchViewModel @Inject constructor(
 @Composable
 fun SearchScreen(
     onUser: (String) -> Unit,
-    onPost: (String) -> Unit,
+    onPost: (String, ViewSource) -> Unit,
     onTag: (String) -> Unit,
     onCommunities: () -> Unit,
     onOpportunities: () -> Unit,
@@ -268,9 +269,9 @@ fun SearchScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
             when {
-                !searching && query.isBlank() -> Explore(viewModel, onPost, onCommunities, onLives, onOpportunities)
+                !searching && query.isBlank() -> Explore(viewModel, { onPost(it, ViewSource.EXPLORE) }, onCommunities, onLives, onOpportunities)
                 query.isBlank() -> Recent(viewModel, openUser, openTag)
-                else -> Results(viewModel, query, openUser, openTag, onPost)
+                else -> Results(viewModel, query, openUser, openTag) { onPost(it, ViewSource.SEARCH) }
             }
         }
     }

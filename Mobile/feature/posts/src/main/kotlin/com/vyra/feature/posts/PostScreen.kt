@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +42,10 @@ import com.vyra.core.data.Post
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.ui.LoadingRow
+import com.vyra.core.ui.POST_CONTENT
 import com.vyra.core.ui.PostCard
 import com.vyra.core.ui.PostTile
+import com.vyra.core.ui.ReportSeen
 import com.vyra.core.ui.RetryRow
 import com.vyra.core.ui.ShowErrors
 
@@ -73,6 +76,9 @@ fun PostScreen(
     var showComments by rememberSaveable { mutableStateOf(viewModel.openComments) }
 
     val post = state.post
+    val list = rememberLazyListState()
+    // A reel only counts once it plays.
+    ReportSeen(list) { if (post != null && !post.isReel) viewModel.viewed(post) }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -95,8 +101,8 @@ fun PostScreen(
     ) { padding ->
         val error = state.error
         when {
-            post != null -> LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-                item(key = "post") {
+            post != null -> LazyColumn(Modifier.fillMaxSize().padding(padding), list) {
+                item(key = post.id, contentType = POST_CONTENT) {
                     PostCard(
                         post = post,
                         actions = viewModel.actions,
@@ -106,6 +112,7 @@ fun PostScreen(
                         onReport = onReportPost,
                         onSend = onSendPost,
                         onEdit = onEditPost,
+                        onPlayed = { viewModel.viewed(post) },
                     )
                     post.original?.let { original ->
                         TextButton(onClick = { onPost(original.id) }, Modifier.padding(horizontal = 8.dp)) {

@@ -144,8 +144,8 @@ interface PostRepository {
     /** Others see the reel once the server has prepared its video. */
     suspend fun createReel(caption: String, mediaId: String, options: ReelOptions): Outcome<Unit>
 
-    /** Counts a reel that has played for a second. Sent a little later, several at once. */
-    fun reelViewed(id: String)
+    /** Counts a post that was on screen, or a reel that played, for a second. Sent a little later, several at once. */
+    fun viewed(id: String, source: ViewSource)
 }
 
 @Singleton
@@ -206,6 +206,8 @@ internal class DefaultPostRepository @Inject constructor(
     }
 
     override suspend fun clearWatched() = finishing {
+        // Sent later, they would bring back what is being cleared.
+        synchronized(unsentViews) { unsentViews.clear() }
         caller.call { api.clearViewed() }.map { dao.clearList(WATCHED) }
     }
 
@@ -369,16 +371,20 @@ internal class DefaultPostRepository @Inject constructor(
         }
     }
 
-    private val unsentViews = mutableSetOf<String>()
+    /** Where each was seen first. */
+    private val unsentViews = mutableMapOf<String, ViewSource>()
 
-    override fun reelViewed(id: String) {
-        val first = synchronized(unsentViews) { unsentViews.add(id) && unsentViews.size == 1 }
+    override fun viewed(id: String, source: ViewSource) {
+        val first = synchronized(unsentViews) { unsentViews.isEmpty().also { unsentViews.putIfAbsent(id, source) } }
+        // The others go along with the first.
         if (!first) return
         scope.launch {
             delay(VIEWS_DELAY)
-            val ids = synchronized(unsentViews) { unsentViews.toList().also { unsentViews.clear() } }
+            val views = synchronized(unsentViews) { unsentViews.toMap().also { unsentViews.clear() } }
             // Best effort: a lost view isn't worth bothering anyone about.
-            caller.call { api.recordViews(ViewsDto(ids, "reels")) }
+            views.keys.groupBy { views.getValue(it) }.forEach { (source, ids) ->
+                ids.chunked(MAX_VIEWS).forEach { some -> caller.call { api.recordViews(ViewsDto(some, source.api)) } }
+            }
         }
     }
 
@@ -416,6 +422,7 @@ internal class DefaultPostRepository @Inject constructor(
         const val WATCHED = "watched"
         const val NOT_INTERESTED = "not_interested"
         val PREPARING_CHECKS = listOf(3, 5, 10, 20, 30, 60, 120, 300)
+        const val MAX_VIEWS = 50
         val VIEWS_DELAY = 5.seconds
         fun userList(username: String) = "user:${username.lowercase()}"
     }
