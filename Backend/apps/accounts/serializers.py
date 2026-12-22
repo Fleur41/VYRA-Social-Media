@@ -33,6 +33,7 @@ class RelationshipSerializer(serializers.Serializer):
     is_muted = serializers.BooleanField()
     is_restricted = serializers.BooleanField(help_text="You restricted them. They are never told")
     is_close_friend = serializers.BooleanField()
+    is_story_hidden = serializers.BooleanField(help_text="You hide your stories from them. They are never told")
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -79,6 +80,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "is_muted": sg.is_muted(viewer, obj),
             "is_restricted": sg.has_restricted(viewer, obj),
             "is_close_friend": sg.is_close_friend(viewer, obj),
+            "is_story_hidden": sg.hides_story_from(viewer, obj),
         }
 
     def get_can_view_content(self, obj) -> bool:

@@ -77,7 +77,10 @@ def test_hiding_your_story_from_someone(make_user, client_for, post_story):
     a.post(f"{API}/highlights/", {"title": "Trip", "story_ids": [story["id"]]}, format="json")
     assert a.post(f"{API}/users/nosy/hide-story/").status_code == 204
     assert [e["user"]["username"] for e in a.get(f"{API}/me/story-hidden/").json()["results"]] == ["nosy"]
+    hidden = {u: a.get(f"{API}/users/{u}/").json()["relationship"]["is_story_hidden"] for u in ("nosy", "friend")}
+    assert hidden == {"nosy": True, "friend": False}
     n = client_for(nosy)
+    assert n.get(f"{API}/users/author/").json()["relationship"]["is_story_hidden"] is False  # they aren't told
     assert n.get(f"{API}/stories/{story['id']}/").status_code == 404
     assert n.get(f"{API}/users/author/stories/").json()["results"] == []
     assert n.get(f"{API}/users/author/highlights/").json() == []

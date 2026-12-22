@@ -204,4 +204,6 @@
     <string name="restricted_accounts">Restricted accounts</string>
     <string name="muted_accounts">Muted accounts</string>
     <string name="what_you_see">What you see</string>
+    <string name="audience_close_friends">Close friends</string>
+    <string name="hide_story_from">Hide story from</string>
 </resources>

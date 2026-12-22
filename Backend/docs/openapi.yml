@@ -14034,6 +14034,9 @@ components:
           description: You restricted them. They are never told
         is_close_friend:
           type: boolean
+        is_story_hidden:
+          type: boolean
+          description: You hide your stories from them. They are never told
       required:
       - follow_status
       - follows_you
@@ -14041,6 +14044,7 @@ components:
       - is_close_friend
       - is_muted
       - is_restricted
+      - is_story_hidden
     RemoveMemberRequest:
       type: object
       properties:

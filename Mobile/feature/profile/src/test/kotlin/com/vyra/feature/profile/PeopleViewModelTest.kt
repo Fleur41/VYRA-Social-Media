@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import java.lang.reflect.Proxy
 
-private object Me : AccountRepository {
+internal object Me : AccountRepository {
     override val account = MutableStateFlow<Account?>(
         Account("1", "amina", "a@example.com", true, "Amina", null, false, "", "", "", false, 0, 0, 0),
     )

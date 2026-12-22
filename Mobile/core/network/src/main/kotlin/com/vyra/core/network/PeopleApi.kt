@@ -17,6 +17,8 @@ data class RelationshipDto(
     @Json(name = "is_blocked") val isBlocked: Boolean,
     @Json(name = "is_muted") val isMuted: Boolean = false,
     @Json(name = "is_restricted") val isRestricted: Boolean = false,
+    @Json(name = "is_close_friend") val isCloseFriend: Boolean = false,
+    @Json(name = "is_story_hidden") val isStoryHidden: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)
@@ -69,7 +71,7 @@ interface PeopleApi {
     @GET
     suspend fun searchPage(@Url path: String): PageDto<UserDto>
 
-    /** Followers, following, follow requests, or blocked, restricted or muted people. */
+    /** Followers, following, follow requests, or one of your own lists, such as blocked people or close friends. */
     @GET
     suspend fun edges(@Url path: String): PageDto<EdgeDto>
 
@@ -96,6 +98,18 @@ interface PeopleApi {
 
     @DELETE("api/v1/users/{username}/restrict/")
     suspend fun unrestrict(@Path("username") username: String)
+
+    @POST("api/v1/users/{username}/close-friend/")
+    suspend fun addCloseFriend(@Path("username") username: String)
+
+    @DELETE("api/v1/users/{username}/close-friend/")
+    suspend fun removeCloseFriend(@Path("username") username: String)
+
+    @POST("api/v1/users/{username}/hide-story/")
+    suspend fun hideStory(@Path("username") username: String)
+
+    @DELETE("api/v1/users/{username}/hide-story/")
+    suspend fun unhideStory(@Path("username") username: String)
 
     @POST("api/v1/reports/")
     suspend fun report(@Body body: NewReportDto): ReportDto

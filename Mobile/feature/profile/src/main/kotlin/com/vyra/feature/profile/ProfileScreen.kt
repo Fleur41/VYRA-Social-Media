@@ -164,7 +164,16 @@ fun UserProfileScreen(
         topActions = {
             // Not on your own profile, which search can also open.
             state.profile?.takeIf { it.followStatus != null }?.let { profile ->
-                SafetyMenu(profile, state.changing, onReport, viewModel::setMuted, viewModel::setRestricted, viewModel::setBlocked)
+                SafetyMenu(
+                    profile,
+                    state.changing,
+                    onReport,
+                    onCloseFriend = viewModel::setCloseFriend,
+                    onHideStory = viewModel::setStoryHidden,
+                    onMute = viewModel::setMuted,
+                    onRestrict = viewModel::setRestricted,
+                    onBlock = viewModel::setBlocked,
+                )
             }
         },
         button = { profile ->
@@ -485,11 +494,15 @@ private fun SafetyMenu(
     profile: Profile,
     changing: Boolean,
     onReport: (String) -> Unit,
+    onCloseFriend: (Boolean) -> Unit,
+    onHideStory: (Boolean) -> Unit,
     onMute: (Boolean) -> Unit,
     onRestrict: (Boolean) -> Unit,
     onBlock: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    var befriending by rememberSaveable { mutableStateOf(false) }
+    var hiding by rememberSaveable { mutableStateOf(false) }
     var muting by rememberSaveable { mutableStateOf(false) }
     var restricting by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -506,6 +519,24 @@ private fun SafetyMenu(
             )
             // Blocking already does more than these.
             if (!profile.isBlocked) {
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(if (profile.isCloseFriend) R.string.close_friend_remove else R.string.close_friend_add))
+                    },
+                    enabled = !changing,
+                    onClick = {
+                        open = false
+                        if (profile.isCloseFriend) onCloseFriend(false) else befriending = true
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (profile.isStoryHidden) R.string.story_unhide else R.string.story_hide)) },
+                    enabled = !changing,
+                    onClick = {
+                        open = false
+                        if (profile.isStoryHidden) onHideStory(false) else hiding = true
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(if (profile.isMuted) R.string.unmute_person else R.string.mute_person)) },
                     enabled = !changing,
@@ -532,6 +563,38 @@ private fun SafetyMenu(
                 },
             )
         }
+    }
+    if (befriending) {
+        AlertDialog(
+            onDismissRequest = { befriending = false },
+            title = { Text(stringResource(R.string.close_friend_question, username)) },
+            text = { Text(stringResource(R.string.close_friend_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        befriending = false
+                        onCloseFriend(true)
+                    },
+                ) { Text(stringResource(R.string.add)) }
+            },
+            dismissButton = { TextButton(onClick = { befriending = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (hiding) {
+        AlertDialog(
+            onDismissRequest = { hiding = false },
+            title = { Text(stringResource(R.string.story_hide_question, username)) },
+            text = { Text(stringResource(R.string.story_hide_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        hiding = false
+                        onHideStory(true)
+                    },
+                ) { Text(stringResource(R.string.hide)) }
+            },
+            dismissButton = { TextButton(onClick = { hiding = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     if (muting) {
         AlertDialog(

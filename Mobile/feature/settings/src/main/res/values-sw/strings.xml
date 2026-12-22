@@ -204,4 +204,6 @@
     <string name="restricted_accounts">Akaunti ulizowekea mipaka</string>
     <string name="muted_accounts">Akaunti ulizonyamazisha</string>
     <string name="what_you_see">Unachokiona</string>
+    <string name="audience_close_friends">Marafiki wa karibu</string>
+    <string name="hide_story_from">Ficha hadithi kwa</string>
 </resources>

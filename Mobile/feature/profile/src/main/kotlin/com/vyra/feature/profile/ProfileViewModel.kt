@@ -42,7 +42,7 @@ data class UserRoute(val username: String)
 data class ProfileState(
     val profile: Profile? = null,
     val refreshing: Boolean = false,
-    /** While following, muting, restricting or blocking them, or taking it back. */
+    /** While following them, or something from the ⋮ menu, is waiting for the server. */
     val changing: Boolean = false,
     val error: AppError? = null,
 )
@@ -119,6 +119,14 @@ class UserProfileViewModel(
 
     fun setRestricted(restrict: Boolean) = change({ people.setRestricted(username, restrict) }) { profile, _ ->
         profile.copy(isRestricted = restrict)
+    }
+
+    fun setCloseFriend(add: Boolean) = change({ people.setCloseFriend(username, add) }) { profile, _ ->
+        profile.copy(isCloseFriend = add)
+    }
+
+    fun setStoryHidden(hide: Boolean) = change({ people.setStoryHidden(username, hide) }) { profile, _ ->
+        profile.copy(isStoryHidden = hide)
     }
 
     private fun <T> change(request: suspend () -> Outcome<T>, show: (Profile, T) -> Profile) {

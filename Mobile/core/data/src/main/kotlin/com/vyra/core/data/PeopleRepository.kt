@@ -30,6 +30,9 @@ interface PeopleRepository {
     /** [people], with whether you follow each of them where the list says so: followers and following. */
     fun connections(list: PeopleList, username: String): Flow<PagingData<Connection>>
 
+    /** Everyone in one of your own lists, all pages of it: for choosing who's in it. */
+    suspend fun everyone(list: PeopleList): Outcome<List<User>>
+
     /** Takes someone out of your followers. They aren't told. */
     suspend fun removeFollower(username: String): Outcome<Unit>
 
@@ -49,6 +52,12 @@ interface PeopleRepository {
      * chat with them moves to requests, where it stays after taking it back. They aren't told.
      */
     suspend fun setRestricted(username: String, restrict: Boolean): Outcome<Unit>
+
+    /** Close friends see what you share with close friends only. They aren't told when it's taken back. */
+    suspend fun setCloseFriend(username: String, add: Boolean): Outcome<Unit>
+
+    /** Hides your stories and highlights from someone, even a close friend. They aren't told. */
+    suspend fun setStoryHidden(username: String, hide: Boolean): Outcome<Unit>
 }
 
 @Singleton
@@ -75,6 +84,17 @@ internal class DefaultPeopleRepository @Inject constructor(
             Connection(edge.user.toUser(), edge.followStatus?.let(FollowStatus::of))
         }
 
+    override suspend fun everyone(list: PeopleList) = caller.call {
+        val everyone = mutableListOf<User>()
+        var path: String? = list.path(username = "")
+        while (path != null) {
+            val page = api.edges(path)
+            page.results.mapTo(everyone) { it.user.toUser() }
+            path = page.nextPath
+        }
+        everyone.toList()
+    }
+
     override suspend fun removeFollower(username: String) = caller.call { api.removeFollower(username) }.map {
         _followChanges.update { count -> count + 1 }
     }
@@ -86,6 +106,8 @@ internal class DefaultPeopleRepository @Inject constructor(
         PeopleList.BLOCKED -> Paths.BLOCKED
         PeopleList.RESTRICTED -> Paths.RESTRICTED
         PeopleList.MUTED -> Paths.MUTED
+        PeopleList.CLOSE_FRIENDS -> Paths.CLOSE_FRIENDS
+        PeopleList.STORY_HIDDEN -> Paths.STORY_HIDDEN
     }
 
     override suspend fun setFollowing(username: String, follow: Boolean) =
@@ -134,4 +156,10 @@ internal class DefaultPeopleRepository @Inject constructor(
                 chats.refresh(ChatBox.REQUESTS)
             }
         }
+
+    override suspend fun setCloseFriend(username: String, add: Boolean) =
+        caller.call { if (add) api.addCloseFriend(username) else api.removeCloseFriend(username) }
+
+    override suspend fun setStoryHidden(username: String, hide: Boolean) =
+        caller.call { if (hide) api.hideStory(username) else api.unhideStory(username) }
 }

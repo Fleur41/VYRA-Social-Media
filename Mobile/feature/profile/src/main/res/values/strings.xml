@@ -124,4 +124,25 @@
     <string name="mute_question">Mute @%1$s?</string>
     <string name="mute_body">You won\'t see their posts, reels and stories in Home, Reels, Explore or search, or hear when they go live. Their profile still shows everything. They aren\'t told.</string>
     <string name="muted_accounts">Muted accounts</string>
+    <string name="audience_close_friends">Close friends</string>
+    <string name="hide_story_from">Hide story from</string>
+    <string name="add">Add</string>
+    <string name="hide">Hide</string>
+    <string name="clear">Clear</string>
+    <string name="search_people">Search people</string>
+    <string name="no_people">Nobody found.</string>
+    <string name="close_friend_add">Add to close friends</string>
+    <string name="close_friend_remove">Remove from close friends</string>
+    <string name="close_friend_question">Add @%1$s to close friends?</string>
+    <string name="close_friend_body">They\'ll see the stories and posts you share with close friends only.</string>
+    <string name="story_hide">Hide your story</string>
+    <string name="story_unhide">Stop hiding your story</string>
+    <string name="story_hide_question">Hide your story from @%1$s?</string>
+    <string name="story_hide_body">They won\'t see your stories or highlights, even if they follow you or are a close friend. They aren\'t told.</string>
+    <string name="close_friends_note">Only they see the stories and posts you share with close friends. Nobody is told when you change this list.</string>
+    <string name="close_friends_empty">No close friends yet. Search for people to add them.</string>
+    <string name="story_hidden_note">They don\'t see your stories or highlights, even if they follow you or are a close friend. They aren\'t told.</string>
+    <string name="story_hidden_empty">You aren\'t hiding your story from anyone.</string>
+    <string name="chosen_followers">Your followers</string>
+    <string name="story_unhide_short">Unhide</string>
 </resources>

@@ -344,7 +344,7 @@ private fun Nobody() {
     )
 }
 
-private val PeopleList.title
+internal val PeopleList.title
     get() = when (this) {
         PeopleList.FOLLOWERS -> R.string.followers
         PeopleList.FOLLOWING -> R.string.following
@@ -352,4 +352,6 @@ private val PeopleList.title
         PeopleList.BLOCKED -> R.string.blocked_accounts
         PeopleList.RESTRICTED -> R.string.restricted_accounts
         PeopleList.MUTED -> R.string.muted_accounts
+        PeopleList.CLOSE_FRIENDS -> R.string.audience_close_friends
+        PeopleList.STORY_HIDDEN -> R.string.hide_story_from
     }

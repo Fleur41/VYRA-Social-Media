@@ -141,6 +141,8 @@ import com.vyra.feature.posts.PostScreen
 import com.vyra.feature.profile.EditProfileScreen
 import com.vyra.feature.profile.OwnProfileScreen
 import com.vyra.feature.profile.ProfileStorySlots
+import com.vyra.feature.profile.ChosenPeopleRoute
+import com.vyra.feature.profile.ChosenPeopleScreen
 import com.vyra.feature.profile.PeopleRoute
 import com.vyra.feature.profile.PeopleScreen
 import com.vyra.feature.profile.ActivityRoute
@@ -579,6 +581,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 SettingsScreen(
                     onBack = onBack,
                     onNotifications = context::openNotificationSettings,
+                    onCloseFriends = { nav.navigate(ChosenPeopleRoute(PeopleList.CLOSE_FRIENDS)) { launchSingleTop = true } },
+                    onStoryHidden = { nav.navigate(ChosenPeopleRoute(PeopleList.STORY_HIDDEN)) { launchSingleTop = true } },
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
                     onRestricted = { onPeople(PeopleList.RESTRICTED, "") },
                     onMuted = { onPeople(PeopleList.MUTED, "") },
@@ -673,6 +677,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<ReportRoute> { ReportScreen(onBack) }
+            composable<ChosenPeopleRoute> { ChosenPeopleScreen(onBack = onBack, onUser = onUser) }
             composable<PeopleRoute> { PeopleScreen(onBack, onUser) }
             composable<ActivityRoute> { ActivityScreen(onBack, onPost, onComment = { nav.navigate(PostRoute(it, comments = true)) }) }
             composable<ArchiveRoute> { ArchiveScreen(onBack, onPost) }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.HistoryToggleOff
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MailOutline
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -134,6 +136,8 @@ private class Section(@StringRes val title: Int, val rows: List<Row>)
 fun SettingsScreen(
     onBack: () -> Unit,
     onNotifications: () -> Unit,
+    onCloseFriends: () -> Unit,
+    onStoryHidden: () -> Unit,
     onBlocked: () -> Unit,
     onRestricted: () -> Unit,
     onMuted: () -> Unit,
@@ -185,6 +189,8 @@ fun SettingsScreen(
             R.string.who_can_see,
             listOf(
                 Row(R.string.privacy, Icons.Outlined.PrivacyTip, onClick = onPrivacy),
+                Row(R.string.audience_close_friends, Icons.Outlined.Stars, onClick = onCloseFriends),
+                Row(R.string.hide_story_from, Icons.Outlined.HistoryToggleOff, onClick = onStoryHidden),
                 Row(R.string.restricted_accounts, Icons.Outlined.PersonOff, onClick = onRestricted),
                 Row(R.string.blocked_accounts, Icons.Outlined.Block, onClick = onBlocked),
             ),

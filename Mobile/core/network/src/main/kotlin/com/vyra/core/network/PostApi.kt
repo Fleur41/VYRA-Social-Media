@@ -351,6 +351,8 @@ object Paths {
     const val BLOCKED = "api/v1/me/blocked/"
     const val MUTED = "api/v1/me/muted/"
     const val RESTRICTED = "api/v1/me/restricted/"
+    const val CLOSE_FRIENDS = "api/v1/me/close-friends/"
+    const val STORY_HIDDEN = "api/v1/me/story-hidden/"
     const val FOLLOW_REQUESTS = "api/v1/me/follow-requests/"
     const val ARCHIVE = "api/v1/me/archive/"
     const val SAVED = "api/v1/me/saved/"

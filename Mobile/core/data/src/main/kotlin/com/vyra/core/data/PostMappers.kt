@@ -100,6 +100,8 @@ internal fun ProfileDto.toProfile() = Profile(
     isBlocked = relationship?.isBlocked == true,
     isMuted = relationship?.isMuted == true,
     isRestricted = relationship?.isRestricted == true,
+    isCloseFriend = relationship?.isCloseFriend == true,
+    isStoryHidden = relationship?.isStoryHidden == true,
     canViewContent = canViewContent,
 )
 

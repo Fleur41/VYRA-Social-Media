@@ -124,4 +124,25 @@
     <string name="mute_question">Umnyamazishe @%1$s?</string>
     <string name="mute_body">Hutaona machapisho, reels na hadithi zake kwenye Nyumbani, Reels, Gundua au utafutaji, wala hutaarifiwa akienda mubashara. Wasifu wake bado utaonyesha kila kitu. Hataarifiwa.</string>
     <string name="muted_accounts">Akaunti ulizonyamazisha</string>
+    <string name="audience_close_friends">Marafiki wa karibu</string>
+    <string name="hide_story_from">Ficha hadithi kwa</string>
+    <string name="add">Ongeza</string>
+    <string name="hide">Ficha</string>
+    <string name="clear">Futa</string>
+    <string name="search_people">Tafuta watu</string>
+    <string name="no_people">Hakuna aliyepatikana.</string>
+    <string name="close_friend_add">Ongeza kwa marafiki wa karibu</string>
+    <string name="close_friend_remove">Ondoa kwa marafiki wa karibu</string>
+    <string name="close_friend_question">Umwongeze @%1$s kwa marafiki wa karibu?</string>
+    <string name="close_friend_body">Ataona hadithi na machapisho unayoshiriki na marafiki wa karibu pekee.</string>
+    <string name="story_hide">Mfiche hadithi yako</string>
+    <string name="story_unhide">Acha kumficha hadithi yako</string>
+    <string name="story_hide_question">Umfiche @%1$s hadithi yako?</string>
+    <string name="story_hide_body">Hataona hadithi zako wala vivutio vyako, hata kama anakufuata au ni rafiki wa karibu. Hataarifiwa.</string>
+    <string name="close_friends_note">Wao pekee ndio huona hadithi na machapisho unayoshiriki na marafiki wa karibu. Hakuna anayearifiwa ukibadilisha orodha hii.</string>
+    <string name="close_friends_empty">Bado huna marafiki wa karibu. Tafuta watu uwaongeze.</string>
+    <string name="story_hidden_note">Hawaoni hadithi zako wala vivutio vyako, hata kama wanakufuata au ni marafiki wa karibu. Hawaarifiwi.</string>
+    <string name="story_hidden_empty">Hujamficha mtu yeyote hadithi yako.</string>
+    <string name="chosen_followers">Wafuasi wako</string>
+    <string name="story_unhide_short">Acha kuficha</string>
 </resources>

@@ -45,6 +45,9 @@ private class FakeOnboarding : OnboardingRepository {
 private class FakePeople : PeopleRepository {
     override suspend fun setMuted(username: String, mute: Boolean) = Outcome.Success(Unit)
     override suspend fun setRestricted(username: String, restrict: Boolean) = Outcome.Success(Unit)
+    override suspend fun setCloseFriend(username: String, add: Boolean) = Outcome.Success(Unit)
+    override suspend fun setStoryHidden(username: String, hide: Boolean) = Outcome.Success(Unit)
+    override suspend fun everyone(list: PeopleList) = Outcome.Success(emptyList<User>())
     override val followChanges = MutableStateFlow(0)
     val follows = mutableListOf<Pair<String, Boolean>>()
 
