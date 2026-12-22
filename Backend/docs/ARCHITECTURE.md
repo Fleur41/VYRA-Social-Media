@@ -337,6 +337,12 @@ Decided by the product owner on 2026-12-06.
 - An address in use is refused by name, as at sign-up, but only after the password is checked. If someone takes the address while the link waits, confirming it fails and nothing changes.
 - A linked Google or Apple account is not affected: it is matched by the provider's id, not the email (ADR-043).
 
+## ADR-050: Posts are sent from a queue on the phone, and creating one can be repeated safely
+- Sharing closes the form at once. The app keeps its own copy of the photos or video in its private storage and sends them with WorkManager, so an upload goes on when the person leaves the screen or the app, and waits for a connection when there is none.
+- A phone that loses the server's answer can't know whether the post was made, so it has to send it again. `client_id` (random, made with the form) makes that safe for posts, reels and stories, as it already did for messages: the same author and id return the first one.
+- Uploads not used within a day are deleted here (`cleanup_orphan_media`). If one is gone by the time the post is sent, the app uploads it again.
+- Drafts use the same storage and stay on the phone only. Like everything else the app keeps, they are deleted on signing out.
+
 ## Scaling notes
 - The API is stateless (JWT), so it can scale horizontally behind a load balancer.
 - Throttle counters live in Redis.

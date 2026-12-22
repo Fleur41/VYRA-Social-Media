@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
 from apps.visual_search.hashing import dhash
+from common.idempotency import create_once
 from common.validators import strip_image_metadata, validate_image_file, validate_video_file
 
 from .models import Hashtag, Post, PostMedia
@@ -78,8 +79,18 @@ def _sync_people(post, tags=None):
         set_tags(post, post.author, tags)
 
 
+def create_post(*, author, client_id="", **fields):
+    """With a `client_id`, asking again returns the post made the first time."""
+    return create_once(
+        Post,
+        author=author,
+        client_id=client_id,
+        create=lambda: _create_post(author=author, client_id=client_id, **fields),
+    )
+
+
 @transaction.atomic
-def create_post(*, author, caption="", media_ids=(), tags=None, **fields):
+def _create_post(*, author, caption="", media_ids=(), tags=None, **fields):
     from apps.antispam.checks import screen
 
     screen(author, caption, "post")

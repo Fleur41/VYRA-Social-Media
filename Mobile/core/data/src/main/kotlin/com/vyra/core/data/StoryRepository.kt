@@ -49,7 +49,13 @@ data class Story(
 
 data class StoryViewer(val user: User, val reaction: String?)
 
-data class StoryDetails(val caption: String, val altText: String, val closeFriendsOnly: Boolean)
+data class StoryDetails(
+    val caption: String,
+    val altText: String,
+    val closeFriendsOnly: Boolean,
+    /** Sending the same one again never makes a second story. */
+    val clientId: String = "",
+)
 
 /** The ring around someone's photo on their profile. */
 enum class StoryRing {
@@ -212,10 +218,10 @@ internal class DefaultStoryRepository @Inject constructor(
         apiPager(caller, Paths.storyViewers(id), api::viewers) { StoryViewer(it.user.toUser(), it.reaction) }
 
     override suspend fun sharePhoto(jpeg: ByteArray, details: StoryDetails) =
-        share(storyUpload(jpeg, details.caption.trim(), details.altText.trim(), details.audience))
+        share(storyUpload(jpeg, details.caption.trim(), details.altText.trim(), details.audience, details.clientId))
 
     override suspend fun shareVideo(video: LocalVideo, details: StoryDetails, onProgress: (Float) -> Unit) =
-        share(storyUpload(video.body(onProgress), details.caption.trim(), details.altText.trim(), details.audience))
+        share(storyUpload(video.body(onProgress), details.caption.trim(), details.altText.trim(), details.audience, details.clientId))
 
     private suspend fun share(body: RequestBody) = caller.call { api.create(body) }.map { }.refreshing()
 

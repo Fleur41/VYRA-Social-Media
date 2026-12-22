@@ -32,6 +32,13 @@ def test_create_reel_extracts_original_audio(make_user, make_reel):
     assert audio.original_reel_id is not None
 
 
+def test_sending_a_reel_again_never_makes_a_second_one(make_user, client_for, upload_video, video_file):
+    user = make_user()
+    body = {"media_id": upload_video(user, video_file())["id"], "client_id": "phone-1"}
+    ids = {client_for(user).post("/api/v1/reels/create/", body).json()["id"] for _ in range(2)}
+    assert len(ids) == 1
+
+
 def test_silent_reel_has_no_audio(make_user, make_reel):
     reel = make_reel(make_user(), audio=False)
     assert reel["audio"] is None

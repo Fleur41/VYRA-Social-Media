@@ -8,14 +8,25 @@ from rest_framework.exceptions import ValidationError
 
 from apps.posts.models import Post, PostMedia
 from apps.posts.services import create_post
+from common.idempotency import create_once
 
 from .models import Audio, ReelAudio
 
 logger = logging.getLogger(__name__)
 
 
+def create_reel(*, author, client_id="", **fields):
+    """With a `client_id`, asking again returns the reel made the first time."""
+    return create_once(
+        Post,
+        author=author,
+        client_id=client_id,
+        create=lambda: _create_reel(author=author, client_id=client_id, **fields),
+    )
+
+
 @transaction.atomic
-def create_reel(*, author, media_id, caption="", audio_id=None, allow_audio_reuse=True, **fields):
+def _create_reel(*, author, media_id, caption="", audio_id=None, allow_audio_reuse=True, **fields):
     """
     A reel is a Post(kind=reel) with exactly one video. If `audio_id` is given the
     reel reuses that sound (with attribution); otherwise its own track becomes a

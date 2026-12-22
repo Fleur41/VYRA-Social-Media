@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.work)
     implementation(libs.firebase.messaging)
     testImplementation(libs.robolectric)
 }

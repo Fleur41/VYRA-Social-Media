@@ -48,6 +48,9 @@ class Post(TimeStampedModel):
     # Set when VYRA moderators remove the post: hidden everywhere, kept for appeals (apps/moderation).
     removed_at = models.DateTimeField(null=True, blank=True)
 
+    # Chosen by the app, so sending the same post again never makes a second one (common/idempotency.py).
+    client_id = models.CharField(max_length=64, blank=True)
+
     # Denormalised counters, updated atomically with F() in services.
     like_count = models.PositiveIntegerField(default=0)
     comment_count = models.PositiveIntegerField(default=0)
@@ -65,6 +68,9 @@ class Post(TimeStampedModel):
                 fields=["author", "repost_of"],
                 condition=models.Q(repost_of__isnull=False),
                 name="unique_repost_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["author", "client_id"], condition=~models.Q(client_id=""), name="unique_post_client_id"
             ),
         ]
 

@@ -150,6 +150,8 @@ data class NewPostDto(
     @Json(name = "allow_downloads") val allowDownloads: Boolean = false,
     @Json(name = "location_name") val locationName: String = "",
     val tags: List<NewTagDto> = emptyList(),
+    /** Sending the same one again never makes a second post. */
+    @Json(name = "client_id") val clientId: String = "",
 )
 
 /** Null fields aren't sent and stay as they are. */
@@ -177,6 +179,8 @@ data class NewReelDto(
     /** For the video's own sound, whether others may use it. */
     @Json(name = "allow_audio_reuse") val allowAudioReuse: Boolean = true,
     val tags: List<NewTagDto> = emptyList(),
+    /** Sending the same one again never makes a second post. */
+    @Json(name = "client_id") val clientId: String = "",
 )
 
 @JsonClass(generateAdapter = true)

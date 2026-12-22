@@ -12879,6 +12879,12 @@ components:
         location_name:
           type: string
           maxLength: 80
+        client_id:
+          type: string
+          default: ''
+          description: Chosen by the app; the same id again returns what was made
+            the first time
+          maxLength: 64
     PostIdsRequest:
       type: object
       properties:
@@ -13961,6 +13967,12 @@ components:
           items:
             $ref: '#/components/schemas/TagInputRequest'
           description: People to tag
+        client_id:
+          type: string
+          default: ''
+          description: Chosen by the app; the same id again returns what was made
+            the first time
+          maxLength: 64
       required:
       - media_id
     RefreshTokenRequest:
@@ -14857,6 +14869,12 @@ components:
         allow_replies:
           type: boolean
           default: true
+        client_id:
+          type: string
+          default: ''
+          description: Chosen by the app; the same id again returns what was made
+            the first time
+          maxLength: 64
       required:
       - file
     StoryIdsRequest:

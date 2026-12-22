@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from common.idempotency import create_once
 from common.validators import strip_image_metadata, validate_image_file, validate_video_file
 
 from .models import Story, StoryReaction, StoryView
@@ -35,10 +36,21 @@ ALLOWED_REACTIONS = {
 }
 
 
-def create_story(
+def create_story(*, author, client_id="", **fields):
+    """With a `client_id`, asking again returns the story made the first time."""
+    return create_once(
+        Story,
+        author=author,
+        client_id=client_id,
+        create=lambda: _create_story(author=author, client_id=client_id, **fields),
+    )
+
+
+def _create_story(
     *,
     author,
     file,
+    client_id="",
     caption="",
     alt_text="",
     audience=Story.Audience.FOLLOWERS,
@@ -65,6 +77,7 @@ def create_story(
         audience=audience,
         allow_reactions=allow_reactions,
         allow_replies=allow_replies,
+        client_id=client_id,
         processing_status=Story.ProcessingStatus.PENDING
         if media_type == Story.MediaType.VIDEO
         else Story.ProcessingStatus.READY,

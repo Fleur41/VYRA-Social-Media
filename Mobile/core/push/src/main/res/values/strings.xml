@@ -7,4 +7,8 @@
     <string name="push_incoming_voice_call">Incoming voice call</string>
     <string name="push_incoming_video_call">Incoming video call</string>
     <string name="account_update">There\'s an update about your account.</string>
+    <string name="channel_uploads">Uploads</string>
+    <string name="push_uploading">Sharing…</string>
+    <string name="push_upload_failed">Your post couldn\'t be shared</string>
+    <string name="push_upload_failed_body">Open VYRA to see why and try again.</string>
 </resources>

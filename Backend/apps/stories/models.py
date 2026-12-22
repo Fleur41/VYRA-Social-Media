@@ -47,9 +47,16 @@ class Story(TimeStampedModel):
     )  # removed by VYRA moderators (reversible on appeal)
     expires_at = models.DateTimeField(default=default_expiry, db_index=True)
     view_count = models.PositiveIntegerField(default=0)
+    # As on Post: the same story sent again never makes a second one.
+    client_id = models.CharField(max_length=64, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["author", "expires_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["author", "client_id"], condition=~models.Q(client_id=""), name="unique_story_client_id"
+            )
+        ]
         verbose_name_plural = "stories"
 
     @property

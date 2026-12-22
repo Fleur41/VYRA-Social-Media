@@ -50,6 +50,8 @@ internal interface DataModule {
 
     @Binds fun email(repository: DefaultEmailRepository): EmailRepository
 
+    @Binds fun outbox(outbox: DefaultOutbox): Outbox
+
     @Binds fun moderation(repository: DefaultModerationRepository): ModerationRepository
 
     @Binds fun tags(repository: DefaultTagRepository): TagRepository

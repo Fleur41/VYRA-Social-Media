@@ -217,10 +217,26 @@ class PostCreateSerializer(serializers.ModelSerializer):
     )
 
     tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="People to tag")
+    client_id = serializers.CharField(
+        max_length=64,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Chosen by the app; the same id again returns what was made the first time",
+    )
 
     class Meta:
         model = Post
-        fields = ("caption", "media_ids", "tags", "visibility", "comments_enabled", "allow_downloads", "location_name")
+        fields = (
+            "caption",
+            "media_ids",
+            "tags",
+            "visibility",
+            "comments_enabled",
+            "allow_downloads",
+            "location_name",
+            "client_id",
+        )
 
 
 class PostUpdateSerializer(serializers.ModelSerializer):

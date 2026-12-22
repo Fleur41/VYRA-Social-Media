@@ -15,6 +15,7 @@ dependencies {
     api(project(":core:datastore"))
     api(libs.paging.runtime)
     implementation(libs.moshi)
+    ksp(libs.moshi.codegen)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)

@@ -51,6 +51,8 @@ data class PostOptions(
     /** A place name the person typed; never coordinates. */
     val location: String = "",
     val tags: List<NewTag> = emptyList(),
+    /** Sending the same one again never makes a second post. */
+    val clientId: String = "",
 )
 
 /** `null` leaves something as it is. */
@@ -75,6 +77,8 @@ data class ReelOptions(
     /** For the video's own sound: whether others may use it in their reels. */
     val allowSoundReuse: Boolean = true,
     val tags: List<NewTag> = emptyList(),
+    /** Sending the same one again never makes a second post. */
+    val clientId: String = "",
 )
 
 enum class ProfileGrid { POSTS, REELS, TAGGED }
@@ -334,6 +338,7 @@ internal class DefaultPostRepository @Inject constructor(
             allowDownloads = options.allowDownloads,
             locationName = options.location.trim(),
             tags = options.tags.map { it.toDto() },
+            clientId = options.clientId,
         )
         caller.call { api.create(body) }
             .map { dao.prepend(toEntity(it), listOf(HOME, userList(it.author.username))) }
@@ -352,6 +357,7 @@ internal class DefaultPostRepository @Inject constructor(
             audioId = options.soundId,
             allowAudioReuse = options.allowSoundReuse,
             tags = options.tags.map { it.toDto() },
+            clientId = options.clientId,
         )
         caller.call { api.createReel(body) }.map {
             val profile = userList(it.author.username)

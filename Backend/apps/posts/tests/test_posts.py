@@ -2,6 +2,7 @@ import io
 
 import pytest
 from PIL import Image
+from rest_framework.exceptions import ValidationError
 
 from apps.posts.models import Post, PostMedia
 
@@ -35,6 +36,49 @@ def test_two_step_post_with_media(make_user, client_for, image_file):
     # media can't be reused
     again = client.post("/api/v1/posts/", {"caption": "x", "media_ids": [m1["id"]]}, format="json")
     assert again.status_code == 400
+
+
+def test_sending_a_post_again_never_makes_a_second_one(make_user, client_for, image_file):
+    a, b = make_user("a"), make_user("b")
+    media = upload(client_for(a), image_file()).json()
+    body = {"caption": "Once", "media_ids": [media["id"]], "client_id": "phone-1"}
+    first = client_for(a).post("/api/v1/posts/", body, format="json")
+    again = client_for(a).post("/api/v1/posts/", body, format="json")
+    assert first.status_code == again.status_code == 201
+    assert first.json()["id"] == again.json()["id"]
+    assert "client_id" not in again.json()
+    # ids are per person, and posts without one stay separate
+    other = client_for(b).post("/api/v1/posts/", {"caption": "Mine", "client_id": "phone-1"}, format="json")
+    assert other.status_code == 201 and other.json()["id"] != first.json()["id"]
+    for _ in range(2):
+        assert client_for(b).post("/api/v1/posts/", {"caption": "No id"}, format="json").status_code == 201
+    assert Post.objects.count() == 4
+
+
+def test_the_same_post_sent_twice_at_once_answers_with_the_winner(make_user):
+    from common.idempotency import create_once
+
+    user = make_user()
+
+    def lose():
+        # what the other request did between our check and our insert
+        Post.objects.create(author=user, caption="Winner", client_id="x")
+        raise ValidationError({"media_ids": ["already used"]})
+
+    # The savepoint takes the winner back here, as both share one connection, so the real error comes out.
+    with pytest.raises(ValidationError):
+        create_once(Post, author=user, client_id="x", create=lose)
+    winner = Post.objects.create(author=user, caption="Winner", client_id="x")
+    answers = iter([Post.objects.none(), Post.objects.filter(pk=winner.pk)])
+
+    class Racing:
+        class objects:  # noqa: N801
+            filter = staticmethod(lambda **kwargs: next(answers))
+
+    def insert():
+        return Post.objects.create(author=user, caption="Loser", client_id="x")
+
+    assert create_once(Racing, author=user, client_id="x", create=insert) == winner
 
 
 def test_cannot_attach_someone_elses_media(make_user, client_for, image_file):

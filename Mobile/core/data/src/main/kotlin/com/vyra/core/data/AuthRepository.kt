@@ -61,6 +61,7 @@ internal class DefaultAuthRepository @Inject constructor(
     private val media: MediaCache,
     private val search: SearchRepository,
     private val screenTime: ScreenTimeRepository,
+    private val outbox: Outbox,
 ) : AuthRepository {
 
     override val isSignedIn = tokenStore.tokens.map { it != null }.distinctUntilChanged()
@@ -122,6 +123,8 @@ internal class DefaultAuthRepository @Inject constructor(
     }
 
     override suspend fun clearLocalData() {
+        // First, so nothing is sent for whoever signs in next.
+        outbox.clear()
         accountDao.clear()
         postDao.clearAll()
         stories.clear()

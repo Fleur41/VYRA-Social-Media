@@ -35,6 +35,12 @@ def test_create_story_expires_in_24h(make_user, post_story):
     assert timedelta(hours=23, minutes=59) < expires - created <= timedelta(hours=24, seconds=1)
 
 
+def test_sending_a_story_again_never_makes_a_second_one(make_user, post_story):
+    user = make_user()
+    assert post_story(user, client_id="phone-1")["id"] == post_story(user, client_id="phone-1")["id"]
+    assert post_story(user)["id"] != post_story(user)["id"]
+
+
 def test_expired_story_is_never_served(make_user, client_for, post_story):
     author, fan = make_user("author"), make_user("fan")
     client_for(fan).post("/api/v1/users/author/follow/")

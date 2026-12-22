@@ -50,6 +50,13 @@ class ReelCreateSerializer(serializers.Serializer):
     comments_enabled = serializers.BooleanField(default=True)
     allow_downloads = serializers.BooleanField(default=False)
     tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="People to tag")
+    client_id = serializers.CharField(
+        max_length=64,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Chosen by the app; the same id again returns what was made the first time",
+    )
 
 
 class AudioUpdateSerializer(serializers.ModelSerializer):

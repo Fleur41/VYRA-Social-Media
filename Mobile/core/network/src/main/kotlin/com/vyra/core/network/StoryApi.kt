@@ -150,14 +150,16 @@ interface StoryApi {
     suspend fun setArchive(@Body body: StoryArchiveSettingDto): StoryArchiveSettingDto
 }
 
-fun storyUpload(jpeg: ByteArray, caption: String, altText: String, audience: String): RequestBody =
-    form("file", jpeg).withStory(caption, altText, audience)
+fun storyUpload(jpeg: ByteArray, caption: String, altText: String, audience: String, clientId: String = ""): RequestBody =
+    form("file", jpeg).withStory(caption, altText, audience, clientId)
 
-fun storyUpload(video: RequestBody, caption: String, altText: String, audience: String): RequestBody =
-    form("file", video).withStory(caption, altText, audience)
+fun storyUpload(video: RequestBody, caption: String, altText: String, audience: String, clientId: String = ""): RequestBody =
+    form("file", video).withStory(caption, altText, audience, clientId)
 
-private fun MultipartBody.Builder.withStory(caption: String, altText: String, audience: String) =
+private fun MultipartBody.Builder.withStory(caption: String, altText: String, audience: String, clientId: String) =
     addFormDataPart("caption", caption)
         .addFormDataPart("alt_text", altText)
         .addFormDataPart("audience", audience)
+        // Sending the same one again never makes a second story.
+        .addFormDataPart("client_id", clientId)
         .build()

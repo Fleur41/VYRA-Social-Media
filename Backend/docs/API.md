@@ -97,7 +97,7 @@ Age rules (`apps/accounts/age.py`, all configurable): teens (under `ADULT_AGE`, 
 |---|---|---|
 | POST | `media/` | multipart `file, alt_text?` → media id (step 1). Videos start with `processing_status: pending`; the worker transcodes them to H.264 MP4 without metadata (shorter side ≤ 1080) and replaces the upload. Media objects carry `renditions: [{label, url, width, height, size}]`, largest first (720p and 480p when the source is bigger), so the app can pick a smaller file on slow or metered connections |
 | GET / PATCH / DELETE | `media/{id}/` | poll processing status (`ready` / `failed` + `processing_error`) / PATCH `{alt_text}` to change the description, before or after posting / discard an unattached upload |
-| POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name` (step 2) |
+| POST | `posts/` | `caption, media_ids[], tags[]?, visibility, comments_enabled, allow_downloads, location_name, client_id?` (step 2). Sent again with the same `client_id`, it answers with the post made the first time; the same goes for reels and stories |
 | GET / PATCH / DELETE | `posts/{id}/` | PATCH/DELETE author only; PATCH `is_archived` to archive; PATCH `tags` replaces the tagged people. An edit can't leave a post without both caption and media (400) |
 | POST / DELETE | `posts/{id}/repost/` | `caption?`; only public posts of public accounts. DELETE undoes your repost (of the original, when given a repost) → `{repost_count}`. Posts carry `viewer_has_reposted` and `can_repost` |
 | GET | `feed/?order=ranked\|latest` | me + people I follow; muted & hidden excluded. Ranked by default (or the `home_feed_order` setting), each post with a `reason`. Ranked pages use `?page=` and `?refresh=1`; latest uses `?cursor=`. Just follow `next` |
@@ -159,7 +159,7 @@ A reel is a post with `kind: "reel"` (one video), so likes, comments, saves, rep
 | Method | Path | Notes |
 |---|---|---|
 | GET | `reels/?order=ranked\|latest` | vertical feed (visible reels; muted accounts and hidden reels excluded). Ranked by default with a `reason`, and your own reels left out; `latest` is newest first and includes them |
-| POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads, tags?` (as in `posts/`). People tagged, or mentioned in the caption, are told once the video is ready |
+| POST | `reels/create/` | `media_id` (processed video), `caption, audio_id?, allow_audio_reuse, visibility, comments_enabled, allow_downloads, tags?, client_id?` (as in `posts/`). People tagged, or mentioned in the caption, are told once the video is ready |
 | GET | `reels/{id}/` | reel + `audio` attribution |
 | GET / PATCH | `audio/{id}/` | sound details; PATCH (creator only) `title, allow_reuse, allow_download` |
 | GET | `audio/{id}/reels/` | reels using this sound |
@@ -170,7 +170,7 @@ Without `audio_id`, the reel's own soundtrack becomes a new "Original audio" aft
 Stories expire after 24 hours. Expired stories are never returned here, and they're purged every 15 minutes unless they're in a highlight or the author turned on `archive_stories`.
 | Method | Path | Notes |
 |---|---|---|
-| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions, allow_replies`. Video stories (≤ `MAX_STORY_VIDEO_SECONDS`, 60) start `processing_status: pending` and are visible only to you until the worker has transcoded them |
+| POST | `stories/` | multipart `file, caption?, alt_text?, audience (followers/close_friends), allow_reactions, allow_replies, client_id?`. Video stories (≤ `MAX_STORY_VIDEO_SECONDS`, 60) start `processing_status: pending` and are visible only to you until the worker has transcoded them |
 | GET | `stories/tray/` | Home circles: `[{user, has_unseen, latest_at, story_count}]`, me first |
 | GET | `users/{username}/stories/` | active stories, oldest first |
 | GET / DELETE | `stories/{id}/` | `view_count` is shown only to the author |

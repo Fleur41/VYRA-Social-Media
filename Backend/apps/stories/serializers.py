@@ -57,6 +57,13 @@ class StoryCreateSerializer(serializers.Serializer):
     audience = serializers.ChoiceField(choices=Story.Audience.choices, default=Story.Audience.FOLLOWERS)
     allow_reactions = serializers.BooleanField(default=True)
     allow_replies = serializers.BooleanField(default=True)
+    client_id = serializers.CharField(
+        max_length=64,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Chosen by the app; the same id again returns what was made the first time",
+    )
 
 
 class StoryReplySerializer(serializers.Serializer):

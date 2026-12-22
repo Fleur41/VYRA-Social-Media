@@ -7,4 +7,8 @@
     <string name="push_incoming_voice_call">Simu ya sauti inaingia</string>
     <string name="push_incoming_video_call">Simu ya video inaingia</string>
     <string name="account_update">Kuna taarifa mpya kuhusu akaunti yako.</string>
+    <string name="channel_uploads">Upakiaji</string>
+    <string name="push_uploading">Inashiriki…</string>
+    <string name="push_upload_failed">Chapisho lako halikuweza kushirikiwa</string>
+    <string name="push_upload_failed_body">Fungua VYRA uone sababu na ujaribu tena.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.vyra.core.data.Destination
 import com.vyra.core.data.NotificationKind
 import com.vyra.core.data.NotificationTray
+import com.vyra.core.data.Upload
 import com.vyra.core.designsystem.R as DesignR
 import com.vyra.core.ui.text
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,6 +27,9 @@ internal enum class Channel(val id: String, val label: Int, val importance: Int)
     MESSAGES("messages", R.string.channel_messages, NotificationManagerCompat.IMPORTANCE_HIGH),
     ACTIVITY("social", R.string.channel_activity, NotificationManagerCompat.IMPORTANCE_DEFAULT),
     GENERAL("general", R.string.channel_general, NotificationManagerCompat.IMPORTANCE_DEFAULT),
+
+    /** Without a sound: it's there for as long as something is sent. */
+    UPLOADS("uploads", R.string.channel_uploads, NotificationManagerCompat.IMPORTANCE_LOW),
 
     /** Rings like the phone does, with its ringtone. */
     CALLS("calls", R.string.channel_calls, NotificationManagerCompat.IMPORTANCE_HIGH),
@@ -156,6 +160,49 @@ internal class AndroidNotificationTray @Inject constructor(
             .apply { flags = flags or Notification.FLAG_INSISTENT }
         manager.notify(tag, ID, notification)
     }
+
+    /** [percent] is `null` while there's nothing to count. */
+    fun uploading(upload: Upload, percent: Int?): Notification {
+        createChannels()
+        return NotificationCompat.Builder(context, Channel.UPLOADS.id)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(BRAND)
+            .setContentTitle(context.getString(R.string.push_uploading))
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setProgress(100, percent ?: 0, percent == null)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp(upload.creation.id))
+            .build()
+    }
+
+    fun showUploadFailed(upload: Upload) {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        if (needsPermission && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        createChannels()
+        val notification = NotificationCompat.Builder(context, Channel.GENERAL.id)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(BRAND)
+            .setContentTitle(context.getString(R.string.push_upload_failed))
+            .setContentText(context.getString(R.string.push_upload_failed_body))
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setContentIntent(openApp(upload.creation.id))
+            .setAutoCancel(true)
+            .build()
+        manager.notify("upload-${upload.creation.id}", ID, notification)
+    }
+
+    /** Where it was left: the bar with the uploads is above the tabs. */
+    private fun openApp(id: String): PendingIntent = PendingIntent.getActivity(
+        context,
+        id.hashCode(),
+        checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
 
     override fun clearCall(callId: String) = manager.cancel(callTag(callId), ID)
 
