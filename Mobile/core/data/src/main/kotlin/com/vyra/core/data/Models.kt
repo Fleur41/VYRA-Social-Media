@@ -39,6 +39,11 @@ sealed interface SignInResult {
     data object SignedIn : SignInResult
     data class TwoFactorNeeded(val challenge: String) : SignInResult
 
+    /** The sign-in was right, but the account is suspended. [token] shows why and takes an appeal, for half an hour. */
+    data class Suspended(val token: String) : SignInResult {
+        override fun toString() = "Suspended(hidden)"
+    }
+
     /** A new person: ask for the [SignUpDetails]. */
     data class SignUpNeeded(val suggestedUsername: String, val displayName: String, val email: String) : SignInResult
 }

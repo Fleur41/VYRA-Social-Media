@@ -177,6 +177,8 @@ import com.vyra.feature.settings.LanguageRoute
 import com.vyra.feature.settings.LanguageScreen
 import com.vyra.feature.settings.PasswordRoute
 import com.vyra.feature.settings.PasswordScreen
+import com.vyra.feature.settings.AccountStatusRoute
+import com.vyra.feature.settings.AccountStatusScreen
 import com.vyra.feature.settings.PrivacyRoute
 import com.vyra.feature.settings.PrivacyScreen
 import com.vyra.feature.settings.TimeReminders
@@ -350,6 +352,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 is Destination.CommunityPost -> nav.navigate(CommunityPostRoute(destination.id)) { launchSingleTop = true }
                 is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
                 is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
+                Destination.AccountStatus -> nav.navigate(AccountStatusRoute) { launchSingleTop = true }
                 Destination.DataExport -> nav.navigate(DataExportRoute) { launchSingleTop = true }
                 is Destination.Live -> nav.navigate(LiveRoute(destination.id)) { launchSingleTop = true }
                 is Destination.Call ->
@@ -586,6 +589,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onBlocked = { onPeople(PeopleList.BLOCKED, "") },
                     onRestricted = { onPeople(PeopleList.RESTRICTED, "") },
                     onMuted = { onPeople(PeopleList.MUTED, "") },
+                    onAccountStatus = { nav.navigate(AccountStatusRoute) { launchSingleTop = true } },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
@@ -605,6 +609,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<DevicesRoute> { DevicesScreen(onBack) }
             composable<PasswordRoute> { PasswordScreen(onBack) }
+            composable<AccountStatusRoute> { AccountStatusScreen(onBack) }
             composable<PrivacyRoute> { PrivacyScreen(onBack, onReviewTags = { onDestination(Destination.TagReview) }) }
             composable<InterestsRoute> { InterestsScreen(onBack) }
             composable<TimeSpentRoute> { TimeSpentScreen(onBack) }

@@ -148,12 +148,22 @@ class AppealCreateSerializer(serializers.Serializer):
     message = serializers.CharField(max_length=1000)
 
 
-class CredentialsSerializer(serializers.Serializer):
-    login = serializers.CharField(help_text="Username or email")
-    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+class SuspensionAccessSerializer(serializers.Serializer):
+    """Either the token from the refused sign-in, or the login and password."""
+
+    token = serializers.CharField(
+        required=False, max_length=500, help_text="`suspension_token` from the `account_suspended` error"
+    )
+    login = serializers.CharField(required=False, help_text="Username or email")
+    password = serializers.CharField(required=False, write_only=True, style={"input_type": "password"})
+
+    def validate(self, attrs):
+        if not attrs.get("token") and not (attrs.get("login") and attrs.get("password")):
+            raise serializers.ValidationError("Send the token, or the login and password.")
+        return attrs
 
 
-class SuspensionAppealSerializer(CredentialsSerializer):
+class SuspensionAppealSerializer(SuspensionAccessSerializer):
     message = serializers.CharField(max_length=1000)
 
 

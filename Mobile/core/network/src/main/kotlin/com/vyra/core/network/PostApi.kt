@@ -335,6 +335,7 @@ object Paths {
     const val MY_MISSIONS = "api/v1/me/missions/"
     const val MY_OPPORTUNITIES = "api/v1/me/opportunities/"
     const val SAVED_OPPORTUNITIES = "api/v1/me/opportunities/saved/"
+    const val MY_DECISIONS = "api/v1/me/moderation/"
     const val MY_PROBLEMS = "api/v1/me/problems/"
     const val LIVES_NOW = "api/v1/lives/?status=live"
     const val TRENDING_POSTS = "api/v1/explore/trending/"

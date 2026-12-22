@@ -62,6 +62,9 @@ sealed interface Destination {
     /** "Download your data", once a copy is ready. */
     data object DataExport : Destination
 
+    /** What VYRA's moderators decided about this person. */
+    data object AccountStatus : Destination
+
     /** A call ringing for this person; with [answer], answered at once. */
     data class Call(val id: String, val answer: Boolean = false) : Destination
 

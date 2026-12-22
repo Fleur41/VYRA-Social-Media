@@ -5536,22 +5536,22 @@ paths:
   /api/v1/moderation/suspension/:
     post:
       operationId: moderation_suspension_create
-      description: '**public** – a suspended person can''t sign in; with their password
-        they can see why here.'
+      description: |-
+        **public** – a suspended person can't sign in; with their password, or the token their
+        refused sign-in returned, they can see why here.
       tags:
       - moderation
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CredentialsRequest'
+              $ref: '#/components/schemas/SuspensionAccessRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/CredentialsRequest'
+              $ref: '#/components/schemas/SuspensionAccessRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/CredentialsRequest'
-        required: true
+              $ref: '#/components/schemas/SuspensionAccessRequest'
       security:
       - {}
       responses:
@@ -9061,20 +9061,6 @@ components:
       description: |-
         * `direct` - Direct
         * `group` - Group
-    CredentialsRequest:
-      type: object
-      properties:
-        login:
-          type: string
-          minLength: 1
-          description: Username or email
-        password:
-          type: string
-          writeOnly: true
-          minLength: 1
-      required:
-      - login
-      - password
     DailyResult:
       type: object
       properties:
@@ -15004,9 +14990,32 @@ components:
       - explanation
       - personalized
       - results
+    SuspensionAccessRequest:
+      type: object
+      description: Either the token from the refused sign-in, or the login and password.
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: '`suspension_token` from the `account_suspended` error'
+          maxLength: 500
+        login:
+          type: string
+          minLength: 1
+          description: Username or email
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
     SuspensionAppealRequest:
       type: object
+      description: Either the token from the refused sign-in, or the login and password.
       properties:
+        token:
+          type: string
+          minLength: 1
+          description: '`suspension_token` from the `account_suspended` error'
+          maxLength: 500
         login:
           type: string
           minLength: 1
@@ -15020,9 +15029,7 @@ components:
           minLength: 1
           maxLength: 1000
       required:
-      - login
       - message
-      - password
     SuspensionStatus:
       type: object
       properties:

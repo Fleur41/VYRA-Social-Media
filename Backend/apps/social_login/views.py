@@ -38,16 +38,12 @@ def _verify(provider, data):
 def _sign_in(request, user):
     """Same checks as password sign-in: suspensions, two-factor, then VYRA's own tokens."""
     if not user.is_active:
-        from apps.moderation.services import active_suspension
+        from apps.moderation.services import active_suspension, suspension_refusal
 
         suspension = active_suspension(user)
         if suspension is not None:
-            until = suspension.expires_at.isoformat() if suspension.expires_at else "until lifted"
-            return error_response(
-                "account_suspended",
-                f"This account is suspended ({until}). See moderation/suspension/ for details and to appeal.",
-                status.HTTP_403_FORBIDDEN,
-            )
+            message, details = suspension_refusal(user, suspension)
+            return error_response("account_suspended", message, status.HTTP_403_FORBIDDEN, details)
         return error_response("invalid_token", "This account can't sign in.", status.HTTP_401_UNAUTHORIZED)
     from apps.twofactor import services as two_factor
 

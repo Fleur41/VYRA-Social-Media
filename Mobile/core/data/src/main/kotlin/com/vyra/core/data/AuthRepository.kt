@@ -152,6 +152,7 @@ internal class DefaultAuthRepository @Inject constructor(
         return when (error.code) {
             "two_factor_required" ->
                 (error.details["challenge"] as? String)?.let { SignInResult.TwoFactorNeeded(it) }
+            "account_suspended" -> (error.details["suspension_token"] as? String)?.let { SignInResult.Suspended(it) }
             "signup_required" -> SignInResult.SignUpNeeded(
                 suggestedUsername = error.details["suggested_username"] as? String ?: "",
                 displayName = error.details["display_name"] as? String ?: "",

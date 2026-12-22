@@ -35,6 +35,13 @@ interface PublicApi {
     @POST("api/v1/auth/email/verify/confirm/")
     suspend fun confirmEmail(@Body body: EmailConfirm)
 
+    /** The token comes with the refused sign-in. */
+    @POST("api/v1/moderation/suspension/")
+    suspend fun suspension(@Body body: SuspensionTokenDto): SuspensionDto
+
+    @POST("api/v1/moderation/suspension/appeal/")
+    suspend fun appealSuspension(@Body body: SuspensionAppealDto): AppealDto
+
     @GET("api/v1/legal/")
     suspend fun legalDocuments(): List<LegalDocumentDto>
 

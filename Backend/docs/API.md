@@ -138,10 +138,10 @@ Posts include `mentions: [{id, username}]` (the @names to turn into links) and `
 | GET / POST | `reports/` | POST `target_type, target_id (uuid, or username for user), reason, details?`. Types: `post, comment, user, community, community_post, community_comment, live, live_comment, opportunity, auri_message` (your own AURI replies only), `story` (a live story you can see; kept past 24 hours until the report is decided; removal hides it, reversible on appeal while it still exists), `message` (a message someone else sent in a chat or request you're in; only that message is sent to moderators, and removing it works like unsending). Reporting the same open target twice returns the first report. 400 if you can't see the target |
 | GET | `me/moderation/` | decisions about my account or content: `kind, reason, note, content, expires_at, reversed_at, appeal, can_appeal` (never who reported) |
 | POST | `me/moderation/{action_id}/appeal/` | `{message}`; once per decision, within `MODERATION_APPEAL_DAYS` (30); 409 otherwise |
-| POST | `moderation/suspension/` | **public**, `{login, password}` → `{suspended, action}`; 404 if the details don't match a suspended account. Throttle: `auth_login` |
-| POST | `moderation/suspension/appeal/` | **public**, `{login, password, message}` → 201 |
+| POST | `moderation/suspension/` | **public**, `{token}` or `{login, password}` → `{suspended, action}`; 404 if the details don't match a suspended account or the token is over 30 minutes old. Throttle: `auth_login` |
+| POST | `moderation/suspension/appeal/` | **public**, `{token, message}` or `{login, password, message}` → 201 |
 
-A suspended account's login returns `403 account_suspended` (only with the right password).
+A suspended account's sign-in returns `403 account_suspended` (only with the right password, or a linked Google or Apple account), with `details.suspension_token` for the two suspension endpoints.
 
 ### Staff queue (`is_staff` or the `moderation.review_report` permission; 403 otherwise)
 The token must come from a two-factor sign-in (`mfa` claim); otherwise 403 `two_factor_required` (`STAFF_REQUIRE_2FA`).

@@ -6,4 +6,5 @@
     <string name="channel_calls">Calls</string>
     <string name="push_incoming_voice_call">Incoming voice call</string>
     <string name="push_incoming_video_call">Incoming video call</string>
+    <string name="account_update">There\'s an update about your account.</string>
 </resources>

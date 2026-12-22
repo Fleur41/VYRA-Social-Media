@@ -220,15 +220,12 @@ def _raise_if_suspended(login, password):
     """With the right password, a suspended person learns they're suspended (and where to appeal)."""
     from rest_framework.exceptions import PermissionDenied
 
-    from apps.moderation.services import suspended_account
+    from apps.moderation.services import suspended_account, suspension_refusal
 
     user, suspension = suspended_account(login, password)
     if user is not None:
-        until = suspension.expires_at.isoformat() if suspension.expires_at else "until lifted"
-        raise PermissionDenied(
-            f"This account is suspended ({until}). See moderation/suspension/ for details and to appeal.",
-            code="account_suspended",
-        )
+        message, details = suspension_refusal(user, suspension)
+        raise PermissionDenied({"detail": message, **details}, code="account_suspended")
 
 
 class LoginSerializer(serializers.Serializer):

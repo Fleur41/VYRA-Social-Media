@@ -14,13 +14,17 @@ class PendingAuth @Inject constructor() {
     var challenge: String? = null
     var google: GoogleSignUp? = null
 
+    /** From [SignInResult.Suspended]. */
+    var suspension: String? = null
+
     data class GoogleSignUp(val credential: GoogleCredential, val prefill: SignInResult.SignUpNeeded)
 
     fun clear() {
         challenge = null
         google = null
+        suspension = null
     }
 }
 
 /** Where to go after the server's answer. Being signed in needs no step: the app switches by itself. */
-enum class NextStep { TWO_FACTOR, SIGN_UP }
+enum class NextStep { TWO_FACTOR, SIGN_UP, SUSPENDED }

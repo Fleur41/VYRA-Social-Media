@@ -72,6 +72,16 @@ class AuthViewModelsTest {
         assertNull(model.state.value.error)
     }
 
+    @Test fun `a suspended account goes to its own screen, without the password`() {
+        auth.answer = Outcome.Success(SignInResult.Suspended("secret"))
+        val model = SignInViewModel(auth, pending)
+        model.onLogin("amina")
+        model.onPassword("right")
+        model.submit()
+        assertEquals(NextStep.SUSPENDED, model.state.value.next)
+        assertEquals("secret", pending.suspension)
+    }
+
     @Test fun `two-factor keeps the challenge for the next screen`() {
         auth.answer = Outcome.Success(SignInResult.TwoFactorNeeded("abc"))
         val model = SignInViewModel(auth, pending)

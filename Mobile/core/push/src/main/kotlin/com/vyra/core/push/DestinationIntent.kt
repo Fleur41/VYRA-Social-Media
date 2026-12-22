@@ -25,6 +25,7 @@ internal fun Intent.putNotification(opened: OpenedNotification): Intent {
         is Destination.JoinRequests -> "join_requests" to it.slug
         is Destination.Opportunity -> "opportunity" to it.id
         Destination.DataExport -> "data_export" to ""
+        Destination.AccountStatus -> "account_status" to ""
         is Destination.Live -> "live" to it.id
         is Destination.Call -> (if (it.answer) "call_answer" else "call") to it.id
     }
@@ -50,6 +51,7 @@ fun Intent.openedNotification(): OpenedNotification? {
         "join_requests" -> target.takeIf(SLUG::matches)?.let(Destination::JoinRequests)
         "opportunity" -> target.takeIf(ID::matches)?.let(Destination::Opportunity)
         "data_export" -> Destination.DataExport
+        "account_status" -> Destination.AccountStatus
         "live" -> target.takeIf(ID::matches)?.let(Destination::Live)
         "call" -> target.takeIf(ID::matches)?.let { Destination.Call(it) }
         "call_answer" -> target.takeIf(ID::matches)?.let { Destination.Call(it, answer = true) }

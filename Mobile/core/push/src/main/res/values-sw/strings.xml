@@ -6,4 +6,5 @@
     <string name="channel_calls">Simu</string>
     <string name="push_incoming_voice_call">Simu ya sauti inaingia</string>
     <string name="push_incoming_video_call">Simu ya video inaingia</string>
+    <string name="account_update">Kuna taarifa mpya kuhusu akaunti yako.</string>
 </resources>

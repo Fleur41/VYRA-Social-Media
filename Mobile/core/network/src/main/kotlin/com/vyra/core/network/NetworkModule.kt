@@ -136,6 +136,10 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun moderationApi(@SignedIn retrofit: Retrofit): ModerationApi = retrofit.create()
+
+    @Provides
+    @Singleton
     fun liveApi(@SignedIn retrofit: Retrofit): LiveApi = retrofit.create()
 
     @Provides

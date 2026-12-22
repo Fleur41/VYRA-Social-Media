@@ -8,16 +8,6 @@
     <string name="report_opportunity">Why are you reporting this listing?</string>
     <string name="report_user">Why are you reporting @%1$s?</string>
     <string name="report_privacy">They won\'t know who reported them.</string>
-    <string name="reason_spam">Spam</string>
-    <string name="reason_harassment">Harassment or bullying</string>
-    <string name="reason_hate">Hate speech</string>
-    <string name="reason_violence">Violence or dangerous content</string>
-    <string name="reason_nudity">Nudity or sexual content</string>
-    <string name="reason_scam">Scam or fraud</string>
-    <string name="reason_impersonation">Pretending to be someone else</string>
-    <string name="reason_ip">Uses someone\'s work without permission</string>
-    <string name="reason_self_harm">Self-harm</string>
-    <string name="reason_other">Something else</string>
     <string name="details">Anything else we should know? (optional)</string>
     <string name="send_report">Submit report</string>
     <string name="sent_title">Thanks for letting us know</string>

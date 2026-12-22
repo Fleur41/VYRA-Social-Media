@@ -187,6 +187,13 @@ class PushHandlerTest {
         assertEquals(Destination.CommunityPost(CHAT), intent.openedNotification()?.destination)
     }
 
+    @Test fun `a moderator's decision opens the account status`() = runTest {
+        handler.handle(mapOf("type" to "moderation", "channel" to "account", "title" to "VYRA", "body" to "x"), isAppVisible = false)
+        assertEquals(listOf("There's an update about your account."), shown)
+        val intent = shadowOf(system.activeNotifications.single().notification.contentIntent).savedIntent
+        assertEquals(Destination.AccountStatus, intent.openedNotification()?.destination)
+    }
+
     @Test fun `a call rings over the lock screen until it stops ringing`() = runTest {
         handler.handle(ringing, isAppVisible = false)
         val call = system.activeNotifications.single().notification

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.apps import apps as django_apps
 from django.conf import settings
+from django.core import signing
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -222,6 +223,9 @@ def _notify(user):
 
 # --- the staff queue ---------------------------------------------------------------
 
+SUSPENSION_SALT = "moderation.suspension"
+SUSPENSION_TOKEN_SECONDS = 30 * 60  # long enough to write an appeal
+
 DECISIONS = ["dismiss", "confirm", "remove_content", "warn", "suspend", "end_live"]
 
 
@@ -379,6 +383,31 @@ def purge_old_snapshots():
         .exclude(content_snapshot="")
         .update(content_snapshot="")
     )
+
+
+def suspension_refusal(user, suspension):
+    """
+    The 403 details for a sign-in refused because of a suspension. The token stands in for the password or
+    the Google sign-in that was just checked, so the app needn't keep either to show why and take an appeal.
+    """
+    until = suspension.expires_at.isoformat() if suspension.expires_at else "until lifted"
+    return (
+        f"This account is suspended ({until}). See moderation/suspension/ for details and to appeal.",
+        {"suspension_token": signing.dumps(str(user.pk), salt=SUSPENSION_SALT)},
+    )
+
+
+def suspended_account_by_token(token):
+    """(user, suspension) for a fresh token while the account is still suspended; else (None, None)."""
+    from django.contrib.auth import get_user_model
+
+    try:
+        user_id = signing.loads(token, salt=SUSPENSION_SALT, max_age=SUSPENSION_TOKEN_SECONDS)
+    except signing.BadSignature:  # expired ones too
+        return None, None
+    user = get_user_model().objects.filter(pk=user_id, is_active=False).first()
+    suspension = active_suspension(user) if user else None
+    return (user, suspension) if suspension else (None, None)
 
 
 def suspended_account(login, password):

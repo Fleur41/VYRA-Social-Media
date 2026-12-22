@@ -206,4 +206,7 @@
     <string name="what_you_see">What you see</string>
     <string name="audience_close_friends">Close friends</string>
     <string name="hide_story_from">Hide story from</string>
+    <string name="account_status">Account status</string>
+    <string name="account_status_good">All good</string>
+    <string name="account_status_good_body">Nothing you\'ve shared has been removed, and there are no warnings on your account.</string>
 </resources>

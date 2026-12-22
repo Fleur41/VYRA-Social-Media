@@ -266,5 +266,9 @@ private fun PendingAuth.stepFor(result: SignInResult): NextStep? = when (result)
         challenge = result.challenge
         NextStep.TWO_FACTOR
     }
+    is SignInResult.Suspended -> {
+        suspension = result.token
+        NextStep.SUSPENDED
+    }
     is SignInResult.SignUpNeeded -> NextStep.SIGN_UP
 }

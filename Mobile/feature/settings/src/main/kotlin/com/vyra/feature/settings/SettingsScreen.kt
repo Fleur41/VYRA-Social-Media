@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -142,6 +143,7 @@ fun SettingsScreen(
     onRestricted: () -> Unit,
     onMuted: () -> Unit,
     onDevices: () -> Unit,
+    onAccountStatus: () -> Unit,
     onPassword: () -> Unit,
     onTwoFactor: () -> Unit,
     onEmail: () -> Unit,
@@ -170,6 +172,7 @@ fun SettingsScreen(
                 Row(R.string.password_entry, Icons.Outlined.Lock, onClick = onPassword),
                 Row(R.string.tfa_title, Icons.Outlined.VerifiedUser, onClick = onTwoFactor),
                 Row(R.string.devices, Icons.Outlined.Devices, onClick = onDevices),
+                Row(R.string.account_status, Icons.Outlined.Shield, onClick = onAccountStatus),
             ),
         ),
         Section(

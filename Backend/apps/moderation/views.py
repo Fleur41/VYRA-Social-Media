@@ -18,7 +18,6 @@ from .serializers import (
     AppealCreateSerializer,
     AppealDecisionSerializer,
     AppealStatusSerializer,
-    CredentialsSerializer,
     MyActionSerializer,
     QueueItemSerializer,
     ReportCreateSerializer,
@@ -26,6 +25,7 @@ from .serializers import (
     ResolveResultSerializer,
     ResolveSerializer,
     StaffAppealSerializer,
+    SuspensionAccessSerializer,
     SuspensionAppealSerializer,
     SuspensionStatusSerializer,
 )
@@ -222,22 +222,26 @@ class MyAppealView(APIView):
 
 
 def _suspension_for(data):
-    user, suspension = services.suspended_account(data["login"], data["password"])
+    if data.get("token"):
+        user, suspension = services.suspended_account_by_token(data["token"])
+    else:
+        user, suspension = services.suspended_account(data["login"], data["password"])
     if user is None:
         raise NotFound("No suspension found for these details.")
     return user, suspension
 
 
-@extend_schema(tags=["moderation"], request=CredentialsSerializer, responses=SuspensionStatusSerializer)
+@extend_schema(tags=["moderation"], request=SuspensionAccessSerializer, responses=SuspensionStatusSerializer)
 class SuspensionStatusView(APIView):
-    """**public** – a suspended person can't sign in; with their password they can see why here."""
+    """**public** – a suspended person can't sign in; with their password, or the token their
+    refused sign-in returned, they can see why here."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
     throttle_scope = "auth_login"
 
     def post(self, request):
-        ser = CredentialsSerializer(data=request.data)
+        ser = SuspensionAccessSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         _, suspension = _suspension_for(ser.validated_data)
         return Response({"suspended": True, "action": MyActionSerializer(suspension).data})

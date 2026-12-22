@@ -57,6 +57,7 @@ import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.VyraColors
 import com.vyra.core.designsystem.text
+import com.vyra.core.ui.label
 
 /**
  * Reporting as on Instagram, in steps: the reason from a list, then anything to add, then thanks, with blocking
@@ -249,17 +250,3 @@ private fun Intro(title: String, body: String) {
         Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
-
-private val ReportReason.label
-    get() = when (this) {
-        ReportReason.SPAM -> R.string.reason_spam
-        ReportReason.HARASSMENT -> R.string.reason_harassment
-        ReportReason.HATE -> R.string.reason_hate
-        ReportReason.VIOLENCE -> R.string.reason_violence
-        ReportReason.NUDITY -> R.string.reason_nudity
-        ReportReason.SCAM -> R.string.reason_scam
-        ReportReason.IMPERSONATION -> R.string.reason_impersonation
-        ReportReason.INTELLECTUAL_PROPERTY -> R.string.reason_ip
-        ReportReason.SELF_HARM -> R.string.reason_self_harm
-        ReportReason.OTHER -> R.string.reason_other
-    }

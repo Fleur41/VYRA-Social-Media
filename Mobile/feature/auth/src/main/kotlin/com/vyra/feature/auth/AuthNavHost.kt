@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable private data object SignUp
 @Serializable private data object TwoFactor
 @Serializable private data object Reset
+@Serializable private data object Suspended
 
 /** Every screen for people who aren't signed in. The app leaves it once there is a session. */
 @Composable
@@ -20,6 +21,7 @@ fun AuthNavHost(google: GoogleSignIn) {
         when (step) {
             NextStep.TWO_FACTOR -> nav.navigate(TwoFactor)
             NextStep.SIGN_UP -> nav.navigate(SignUp)
+            NextStep.SUSPENDED -> nav.navigate(Suspended)
         }
     }
     NavHost(nav, startDestination = Welcome) {
@@ -44,6 +46,7 @@ fun AuthNavHost(google: GoogleSignIn) {
             SignUpScreen(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(SignIn) { popUpTo(Welcome) } })
         }
         composable<TwoFactor> { TwoFactorScreen(onBack = { nav.popBackStack() }) }
+        composable<Suspended> { SuspendedScreen(onBack = { nav.popBackStack() }) }
         composable<Reset> { ResetScreen(onBack = { nav.popBackStack() }) }
     }
 }

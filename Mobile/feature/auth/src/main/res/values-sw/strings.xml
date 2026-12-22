@@ -43,4 +43,9 @@
     <string name="create_new_account">Fungua akaunti mpya</string>
     <string name="have_account">Tayari una akaunti?</string>
     <string name="sign_up_body">Shiriki picha, reels na hadithi na watu wako.</string>
+    <string name="suspended_title">Akaunti yako imesimamishwa</string>
+    <string name="suspended_body">Huwezi kuingia, na watu wengine hawawezi kuona wasifu wala machapisho yako. Hakuna kilichofutwa.</string>
+    <string name="suspended_over_title">Tafadhali ingia tena</string>
+    <string name="suspended_over_body">Huenda usimamishaji umeisha, au ukurasa huu umekaa wazi muda mrefu.</string>
+    <string name="suspended_back">Rudi kuingia</string>
 </resources>

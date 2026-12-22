@@ -137,6 +137,12 @@ def test_two_factor_and_suspension_still_apply(anon, make_user):
     _suspend(user)
     res = anon.post(f"{API}/auth/social/google/", {"id_token": id_token(sub="g-9")}, format="json")
     assert res.status_code == 403 and res.json()["error"]["code"] == "account_suspended"
+    # without a password, the token is how they see why and appeal
+    token = res.json()["error"]["details"]["suspension_token"]
+    seen = anon.post(f"{API}/moderation/suspension/", {"token": token}, format="json")
+    assert seen.status_code == 200 and seen.json()["action"]["reason"] == "spam"
+    appeal = {"token": token, "message": "This wasn't me"}
+    assert anon.post(f"{API}/moderation/suspension/appeal/", appeal, format="json").status_code == 201
 
 
 def test_link_unlink_and_set_a_first_password(anon, make_user, client_for):

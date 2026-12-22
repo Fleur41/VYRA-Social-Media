@@ -206,4 +206,7 @@
     <string name="what_you_see">Unachokiona</string>
     <string name="audience_close_friends">Marafiki wa karibu</string>
     <string name="hide_story_from">Ficha hadithi kwa</string>
+    <string name="account_status">Hali ya akaunti</string>
+    <string name="account_status_good">Kila kitu kiko sawa</string>
+    <string name="account_status_good_body">Hakuna ulichoshiriki kilichoondolewa, na akaunti yako haina maonyo.</string>
 </resources>

@@ -129,10 +129,35 @@ def test_suspension_signs_out_blocks_login_and_can_be_appealed(make_user, client
     res = anon.post(f"{API}/moderation/suspension/appeal/", {**creds, "message": "Please reconsider"}, format="json")
     assert res.status_code == 201 and res.json()["status"] == "open"
 
+    # the refused sign-in's token does the same without the password, and nothing else
+    token = login.json()["error"]["details"]["suspension_token"]
+    status = anon.post(f"{API}/moderation/suspension/", {"token": token}, format="json").json()
+    assert status["action"]["appeal"]["status"] == "open" and status["action"]["can_appeal"] is False
+    again = anon.post(f"{API}/moderation/suspension/appeal/", {"token": token, "message": "x"}, format="json")
+    assert again.status_code == 409
+    assert anon.post(f"{API}/moderation/suspension/", {"token": token + "x"}, format="json").status_code == 404
+    assert anon.post(f"{API}/moderation/suspension/", {"login": "troll"}, format="json").status_code == 400
+
     # suspensions end on their own
     ModerationAction.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
     assert services.lift_expired_suspensions() == 1
     assert anon.post(f"{API}/auth/login/", creds, format="json").status_code == 200
+
+
+def test_a_suspension_token_expires(make_user, anon, monkeypatch):
+    user = make_user("troll")
+    action = ModerationAction.objects.create(kind="suspend", target_user=user, reason="spam")
+    services._suspend(user)
+    _, details = services.suspension_refusal(user, action)
+    assert services.suspended_account_by_token(details["suspension_token"]) == (user, action)
+    # once the suspension is over it shows nothing
+    services.reverse(user, action)
+    assert services.suspended_account_by_token(details["suspension_token"]) == (None, None)
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    ModerationAction.objects.update(reversed_at=None)
+    monkeypatch.setattr(services, "SUSPENSION_TOKEN_SECONDS", -1)
+    assert services.suspended_account_by_token(details["suspension_token"]) == (None, None)
 
 
 def test_staff_accounts_cant_be_suspended_from_the_queue(make_user, client_for, moderators):

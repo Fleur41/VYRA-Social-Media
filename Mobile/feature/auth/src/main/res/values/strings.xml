@@ -43,4 +43,9 @@
     <string name="create_new_account">Create new account</string>
     <string name="have_account">Already have an account?</string>
     <string name="sign_up_body">Share photos, reels and stories with your people.</string>
+    <string name="suspended_title">Your account is suspended</string>
+    <string name="suspended_body">You can\'t sign in, and other people can\'t see your profile or posts. Nothing has been deleted.</string>
+    <string name="suspended_over_title">Please sign in again</string>
+    <string name="suspended_over_body">The suspension may be over, or this page was open too long.</string>
+    <string name="suspended_back">Back to sign in</string>
 </resources>
