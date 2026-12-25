@@ -265,7 +265,7 @@ Roles: `owner` > `admin` > `moderator` > `member`. Public communities are readab
 | GET / DELETE | `communities/{slug}/bans/` · `bans/{username}/` | list bans · unban |
 | POST | `communities/{slug}/transfer/` | owner: `{username}`; you become an admin |
 | GET | `communities/{slug}/mod-log/` | moderators+: every moderation action |
-| GET / POST | `communities/{slug}/posts/?include_removed=` | members post `{body, link_url?}`. Throttle: `community_posts` |
+| GET / POST | `communities/{slug}/posts/?include_removed=&removed=` | members post `{body, link_url?}`. Moderators: `include_removed=true` adds removed posts, `removed=true` lists only those. Throttle: `community_posts` |
 | GET | `communities/{slug}/posts/pinned/` | up to 3 |
 | GET / PATCH / DELETE | `community-posts/{id}/` | edit/delete: the author |
 | POST | `community-posts/{id}/remove/` · `restore/` | moderators+, `{reason?}` |

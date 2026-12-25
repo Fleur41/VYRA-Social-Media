@@ -147,4 +147,10 @@
     <string name="community_role_admin">Admin</string>
     <string name="community_role_moderator">Moderator</string>
     <string name="community_role_member">Member</string>
+    <string name="community_edit_post">Edit</string>
+    <string name="community_edit_post_title">Edit post</string>
+    <string name="community_removed_posts">Removed posts</string>
+    <string name="community_no_removed_posts">No removed posts.</string>
+    <string name="community_restore">Restore</string>
+    <string name="community_restored">Restored</string>
 </resources>

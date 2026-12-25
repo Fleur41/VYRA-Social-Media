@@ -1,5 +1,6 @@
 package com.vyra.feature.communities
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
@@ -92,6 +93,7 @@ internal class PostMenuActions(
     val onDelete: (CommunityPost) -> Unit,
     val onRemove: (CommunityPost, String) -> Unit,
     val onPin: (CommunityPost, Boolean) -> Unit,
+    val onEdit: (CommunityPost) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,7 +164,7 @@ fun CommunityScreen(
                 },
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
-                val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned)
+                val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned, viewModel.editor::start)
                 LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests, onMembers, onManage) }
                     if (community.isMember) {
@@ -200,7 +202,20 @@ fun CommunityScreen(
             }
         }
     }
-    if (writing) NewPostSheet(viewModel, onDismiss = { writing = false })
+    if (writing) {
+        val form by viewModel.newPost.collectAsStateWithLifecycle()
+        PostSheet(
+            title = R.string.new_post,
+            button = R.string.publish,
+            form = form,
+            canSend = form.canSend,
+            onBody = viewModel::onBody,
+            onLink = viewModel::onLink,
+            onSend = { viewModel.publish(onDone = { writing = false }) },
+            onDismiss = { writing = false },
+        )
+    }
+    EditPostSheet(viewModel.editor)
     if (leaving && community != null) {
         AlertDialog(
             onDismissRequest = { leaving = false },
@@ -431,7 +446,7 @@ internal fun Author(user: User, time: Instant, edited: Boolean, onUser: (String)
 }
 
 @Composable
-private fun LinkRow(url: String) {
+internal fun LinkRow(url: String) {
     val uris = LocalUriHandler.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -451,6 +466,7 @@ internal fun PostMenu(post: CommunityPost, isOwn: Boolean, canModerate: Boolean,
     IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         if (isOwn) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.community_edit_post)) }, onClick = { open = false; actions.onEdit(post) })
             DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { open = false; deleting = true })
         } else {
             DropdownMenuItem(text = { Text(stringResource(R.string.report)) }, onClick = { open = false; actions.onReport(post) })
@@ -519,18 +535,26 @@ internal fun ReasonDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NewPostSheet(viewModel: CommunityViewModel, onDismiss: () -> Unit) {
-    val form by viewModel.newPost.collectAsStateWithLifecycle()
+private fun PostSheet(
+    @StringRes title: Int,
+    @StringRes button: Int,
+    form: NewPostState,
+    canSend: Boolean,
+    onBody: (String) -> Unit,
+    onLink: (String) -> Unit,
+    onSend: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
-            Text(stringResource(R.string.new_post), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             OutlinedTextField(
                 value = form.body,
-                onValueChange = viewModel::onBody,
+                onValueChange = onBody,
                 placeholder = { Text(stringResource(R.string.post_placeholder)) },
                 minLines = 4,
                 enabled = !form.sending,
@@ -538,7 +562,7 @@ private fun NewPostSheet(viewModel: CommunityViewModel, onDismiss: () -> Unit) {
             )
             OutlinedTextField(
                 value = form.link,
-                onValueChange = viewModel::onLink,
+                onValueChange = onLink,
                 label = { Text(stringResource(R.string.link_optional)) },
                 placeholder = { Text("https://") },
                 singleLine = true,
@@ -548,12 +572,28 @@ private fun NewPostSheet(viewModel: CommunityViewModel, onDismiss: () -> Unit) {
             )
             form.error?.let { ErrorMessage(it.reason()) }
             VyraButton(
-                text = stringResource(R.string.publish),
-                onClick = { viewModel.publish(onDone = onDismiss) },
-                enabled = form.canSend,
+                text = stringResource(button),
+                onClick = onSend,
+                enabled = canSend || form.sending,
                 loading = form.sending,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
+}
+
+/** Shows while [editor] has a post open. */
+@Composable
+internal fun EditPostSheet(editor: PostEditor) {
+    val edit = editor.edit.collectAsStateWithLifecycle().value ?: return
+    PostSheet(
+        title = R.string.community_edit_post_title,
+        button = R.string.community_save,
+        form = edit.form,
+        canSend = edit.canSave,
+        onBody = editor::onBody,
+        onLink = editor::onLink,
+        onSend = editor::save,
+        onDismiss = editor::close,
+    )
 }

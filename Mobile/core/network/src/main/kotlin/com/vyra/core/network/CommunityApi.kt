@@ -148,6 +148,13 @@ interface CommunityApi {
     @GET("api/v1/community-posts/{id}/")
     suspend fun post(@Path("id") id: String): CommunityPostDto
 
+    @PATCH("api/v1/community-posts/{id}/")
+    suspend fun editPost(@Path("id") id: String, @Body body: NewCommunityPostDto): CommunityPostDto
+
+    /** Moderators: undoes [removePost]. */
+    @POST("api/v1/community-posts/{id}/restore/")
+    suspend fun restorePost(@Path("id") id: String): CommunityPostDto
+
     @DELETE("api/v1/community-posts/{id}/")
     suspend fun deletePost(@Path("id") id: String)
 

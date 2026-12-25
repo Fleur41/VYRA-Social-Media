@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,6 +86,7 @@ fun ManageCommunityScreen(
     onMembers: (String) -> Unit,
     onRequests: (String) -> Unit,
     onBanned: (String) -> Unit,
+    onRemovedPosts: (String) -> Unit,
     onLog: (String) -> Unit,
     onHandOver: (String) -> Unit,
     onDeleted: () -> Unit,
@@ -130,6 +132,7 @@ fun ManageCommunityScreen(
                 ManageRow(R.string.community_members, Icons.Outlined.Group) { onMembers(slug) }
                 if (community.isPrivate) ManageRow(R.string.join_requests, Icons.Outlined.PersonAdd) { onRequests(slug) }
                 ManageRow(R.string.community_banned, Icons.Outlined.Block) { onBanned(slug) }
+                ManageRow(R.string.community_removed_posts, Icons.Outlined.RestoreFromTrash) { onRemovedPosts(slug) }
                 ManageRow(R.string.community_log, Icons.Outlined.History) { onLog(slug) }
                 if (community.isOwner) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)

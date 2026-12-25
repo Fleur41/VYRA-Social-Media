@@ -17,6 +17,7 @@ import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.JoinRequest
 import com.vyra.core.data.NewCommunity
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -192,6 +193,50 @@ data class NewPostState(
     val canSend get() = !sending && body.isNotBlank()
 }
 
+/** The author's own post being changed. */
+data class PostEdit(val post: CommunityPost, val form: NewPostState) {
+    val canSave get() = form.canSend && (form.body.trim() != post.body || form.link != post.link.orEmpty())
+}
+
+/** Editing a post, the same on a community's page and on the post's own. */
+class PostEditor(
+    private val communities: CommunityRepository,
+    private val scope: CoroutineScope,
+    private val onSaved: (CommunityPost) -> Unit,
+) {
+    private val _edit = MutableStateFlow<PostEdit?>(null)
+    val edit: StateFlow<PostEdit?> = _edit.asStateFlow()
+
+    fun start(post: CommunityPost) {
+        _edit.value = PostEdit(post, NewPostState(post.body, post.link.orEmpty()))
+    }
+
+    fun onBody(value: String) = change { it.copy(body = value.take(MAX_POST), error = null) }
+
+    fun onLink(value: String) = change { it.copy(link = value.trim().take(500), error = null) }
+
+    fun close() {
+        if (_edit.value?.form?.sending != true) _edit.value = null
+    }
+
+    fun save() {
+        val edit = _edit.value ?: return
+        if (!edit.canSave) return
+        change { it.copy(sending = true, error = null) }
+        scope.launch {
+            when (val result = communities.editPost(edit.post.id, edit.form.body, edit.form.link)) {
+                is Outcome.Success -> {
+                    _edit.value = null
+                    onSaved(result.data)
+                }
+                is Outcome.Failure -> change { it.copy(sending = false, error = result.error) }
+            }
+        }
+    }
+
+    private fun change(block: (NewPostState) -> NewPostState) = _edit.update { it?.copy(form = block(it.form)) }
+}
+
 data class CommunityState(
     val community: Community? = null,
     val loadError: AppError? = null,
@@ -215,6 +260,8 @@ class CommunityViewModel(
 
     private val _state = MutableStateFlow(CommunityState())
     val state: StateFlow<CommunityState> = _state.asStateFlow()
+
+    val editor = PostEditor(communities, viewModelScope) { reloadPosts() }
 
     private val _newPost = MutableStateFlow(NewPostState())
     val newPost: StateFlow<NewPostState> = _newPost.asStateFlow()
@@ -341,6 +388,8 @@ class CommunityPostViewModel(
 
     private val _state = MutableStateFlow(CommunityPostState())
     val state: StateFlow<CommunityPostState> = _state.asStateFlow()
+
+    val editor = PostEditor(communities, viewModelScope) { saved -> _state.update { it.copy(post = saved) } }
 
     val me: StateFlow<String?> = accounts.account.map { it?.username }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

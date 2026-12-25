@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -293,6 +294,49 @@ fun BannedMembersScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel:
                 }
             }
             pagingFooter(banned)
+        }
+    }
+}
+
+/** What moderators removed, with the reason, to put back what shouldn't have gone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RemovedPostsScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: RemovedPostsViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val posts = viewModel.posts.collectAsLazyPagingItems()
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbar(state.error, snackbar, viewModel::dismissError)
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.community_removed_posts), fontWeight = FontWeight.Bold) },
+                navigationIcon = { BackButton(onBack) },
+            )
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            pagingStatus(posts) { Nothing(R.string.community_no_removed_posts) }
+            items(posts.itemCount, key = posts.itemKey { it.id }) { index ->
+                posts[index]?.let { post ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Author(post.author, post.createdAt, post.isEdited, onUser, Modifier.weight(1f))
+                            if (post.id in state.restored) {
+                                Text(stringResource(R.string.community_restored), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                SmallButton(stringResource(R.string.community_restore), primary = false) { viewModel.restore(post.id) }
+                            }
+                        }
+                        Text(post.body)
+                        post.link?.let { LinkRow(it) }
+                        if (post.removalReason.isNotBlank()) Reason(post.removalReason)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+            pagingFooter(posts)
         }
     }
 }

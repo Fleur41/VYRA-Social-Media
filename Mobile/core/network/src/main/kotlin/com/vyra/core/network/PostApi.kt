@@ -385,6 +385,7 @@ object Paths {
             .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
     fun opportunityResponses(id: String) = "api/v1/opportunities/$id/responses/"
     fun communityPosts(slug: String) = "api/v1/communities/$slug/posts/"
+    fun removedCommunityPosts(slug: String) = communityPosts(slug) + "?removed=true"
     fun communityComments(postId: String) = "api/v1/community-posts/$postId/comments/"
     fun joinRequests(slug: String) = "api/v1/communities/$slug/requests/"
     /** Newest first; [team] is only those who run it. */

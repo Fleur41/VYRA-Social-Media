@@ -196,3 +196,19 @@ def test_blocked_authors_are_hidden(make_user, client_for, make_community):
     m.post(f"{API}/communities/photo-club/posts/", {"body": "hello"}, format="json")
     Block.objects.create(blocker=owner, blocked=member)
     assert client_for(owner).get(f"{API}/communities/photo-club/posts/").json()["results"] == []
+
+
+def test_moderators_list_only_removed_posts(make_user, client_for, make_community):
+    owner, member = make_user("owner"), make_user("member1")
+    make_community(owner)
+    m, o = client_for(member), client_for(owner)
+    m.post(f"{API}/communities/photo-club/join/")
+    url = f"{API}/communities/photo-club/posts/"
+    kept, gone = (m.post(url, {"body": b}, format="json").json()["id"] for b in ("Kept", "Gone"))
+    o.post(f"{API}/community-posts/{gone}/remove/", {"reason": "spam"}, format="json")
+    removed = o.get(f"{url}?removed=true").json()["results"]
+    assert [(p["id"], p["is_removed"], p["removal_reason"]) for p in removed] == [(gone, True, "spam")]
+    assert m.get(f"{url}?removed=true").status_code == 403
+    o.post(f"{API}/community-posts/{gone}/restore/")
+    assert o.get(f"{url}?removed=true").json()["results"] == []
+    assert {p["id"] for p in m.get(url).json()["results"]} == {kept, gone}

@@ -56,6 +56,8 @@ private class FakeCommunityApi : CommunityApi {
     override suspend fun newPost(slug: String, body: NewCommunityPostDto) = post()
     override suspend fun post(id: String) = post()
     override suspend fun deletePost(id: String) = Unit
+    override suspend fun editPost(id: String, body: NewCommunityPostDto) = post().also { calls += "edit:${body.body}:${body.linkUrl}" }
+    override suspend fun restorePost(id: String) = post().also { calls += "restore:$id" }
     override suspend fun removePost(id: String, body: ReasonDto) = post().also { calls += "remove:${body.reason}" }
     override suspend fun pin(id: String) = post(pinned = true).also { calls += "pin" }
     override suspend fun unpin(id: String) = post().also { calls += "unpin" }
@@ -156,6 +158,12 @@ class CommunityRepositoryTest {
         assertEquals(CommunityRole.ADMIN, entry("change_role", mapOf("from" to "member", "to" to "admin")).newRole)
         assertEquals(listOf("name", "rules"), entry("update_settings", mapOf("fields" to listOf("name", "rules"))).fields)
         assertNull(entry("something_new", emptyMap()).action)
+    }
+
+    @Test fun `editing a post can take its link away, and a removed one can come back`() = runTest {
+        repository.editPost("p1", " Hello ", " ")
+        repository.restorePost("p1")
+        assertEquals(listOf("edit:Hello:", "restore:p1"), api.calls)
     }
 
     @Test fun `an empty link is no link`() {

@@ -1686,6 +1686,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: removed
+        schema:
+          type: boolean
+        description: 'Moderators: only removed posts'
       - in: path
         name: slug
         schema:
@@ -1710,6 +1715,11 @@ paths:
         schema:
           type: boolean
         description: 'Moderators: also list removed posts'
+      - in: query
+        name: removed
+        schema:
+          type: boolean
+        description: 'Moderators: only removed posts'
       - in: path
         name: slug
         schema:

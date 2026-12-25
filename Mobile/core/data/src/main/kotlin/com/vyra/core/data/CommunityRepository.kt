@@ -96,6 +96,8 @@ data class CommunityPost(
     val commentCount: Int,
     val createdAt: Instant,
     val isEdited: Boolean,
+    /** Why a moderator removed it, if they said. */
+    val removalReason: String = "",
 )
 
 data class CommunityComment(val id: String, val postId: String, val author: User, val body: String, val createdAt: Instant)
@@ -179,10 +181,15 @@ interface CommunityRepository {
     suspend fun pinned(slug: String): Outcome<List<CommunityPost>>
     suspend fun newPost(slug: String, body: String, link: String): Outcome<CommunityPost>
     suspend fun post(id: String): Outcome<CommunityPost>
+    suspend fun editPost(id: String, body: String, link: String): Outcome<CommunityPost>
     suspend fun deletePost(id: String): Outcome<Unit>
 
     /** Moderators: hides a post. It stays in the community's mod log. */
     suspend fun removePost(id: String, reason: String): Outcome<Unit>
+
+    /** Moderators: what was removed, newest first. */
+    fun removedPosts(slug: String): Flow<PagingData<CommunityPost>>
+    suspend fun restorePost(id: String): Outcome<Unit>
     suspend fun setPinned(id: String, pinned: Boolean): Outcome<CommunityPost>
 
     /** Oldest first. */
@@ -260,7 +267,15 @@ internal class DefaultCommunityRepository @Inject constructor(
 
     override suspend fun post(id: String) = caller.call { api.post(id) }.map { it.toCommunityPost() }
 
+    override suspend fun editPost(id: String, body: String, link: String) =
+        caller.call { api.editPost(id, NewCommunityPostDto(body.trim(), link.trim())) }.map { it.toCommunityPost() }
+
     override suspend fun deletePost(id: String) = caller.call { api.deletePost(id) }
+
+    override fun removedPosts(slug: String) =
+        apiPager(caller, Paths.removedCommunityPosts(slug), api::posts, CommunityPostDto::toCommunityPost)
+
+    override suspend fun restorePost(id: String) = caller.call { api.restorePost(id) }.map { }
 
     override suspend fun removePost(id: String, reason: String) =
         caller.call { api.removePost(id, ReasonDto(reason.trim())) }.map { }
@@ -359,6 +374,7 @@ internal fun CommunityPostDto.toCommunityPost() = CommunityPost(
     commentCount = commentCount,
     createdAt = instant(createdAt),
     isEdited = editedAt != null,
+    removalReason = removalReason,
 )
 
 internal fun CommunityCommentDto.toCommunityComment() =

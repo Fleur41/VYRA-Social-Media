@@ -13,6 +13,7 @@ import com.vyra.core.data.BannedMember
 import com.vyra.core.data.Community
 import com.vyra.core.data.CommunityChanges
 import com.vyra.core.data.CommunityMember
+import com.vyra.core.data.CommunityPost
 import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.CommunityRole
 import com.vyra.core.data.ModLogEntry
@@ -45,6 +46,9 @@ data class CommunityMembersRoute(val slug: String, val handOver: Boolean = false
 
 @Serializable
 data class BannedMembersRoute(val slug: String)
+
+@Serializable
+data class RemovedPostsRoute(val slug: String)
 
 @Serializable
 data class CommunityLogRoute(val slug: String)
@@ -272,6 +276,32 @@ class CommunityMembersViewModel(
             }
         }
     }
+}
+
+data class RemovedPostsState(val restored: Set<String> = emptySet(), val error: AppError? = null)
+
+@HiltViewModel
+class RemovedPostsViewModel(slug: String, private val communities: CommunityRepository) : ViewModel() {
+
+    @Inject constructor(handle: SavedStateHandle, communities: CommunityRepository) :
+        this(handle.toRoute<RemovedPostsRoute>().slug, communities)
+
+    val posts: Flow<PagingData<CommunityPost>> = communities.removedPosts(slug).cachedIn(viewModelScope)
+
+    private val _state = MutableStateFlow(RemovedPostsState())
+    val state: StateFlow<RemovedPostsState> = _state.asStateFlow()
+
+    fun restore(id: String) {
+        if (id in _state.value.restored) return
+        _state.update { it.copy(restored = it.restored + id, error = null) }
+        viewModelScope.launch {
+            (communities.restorePost(id) as? Outcome.Failure)?.let { failed ->
+                _state.update { it.copy(restored = it.restored - id, error = failed.error) }
+            }
+        }
+    }
+
+    fun dismissError() = _state.update { it.copy(error = null) }
 }
 
 data class BannedMembersState(val lifted: Set<String> = emptySet(), val error: AppError? = null)

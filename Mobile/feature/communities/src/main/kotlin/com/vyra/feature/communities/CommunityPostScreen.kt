@@ -129,6 +129,7 @@ fun CommunityPostScreen(
                         onDelete = { viewModel.deletePost() },
                         onRemove = { _, reason -> viewModel.removePost(reason) },
                         onPin = { _, pinned -> viewModel.setPinned(pinned) },
+                        onEdit = viewModel.editor::start,
                     )
                     CommunityPostItem(post, state.community, me, actions, onUser, onOpen = null)
                 }
@@ -156,6 +157,7 @@ fun CommunityPostScreen(
             }
         }
     }
+    EditPostSheet(viewModel.editor)
 }
 
 @Composable

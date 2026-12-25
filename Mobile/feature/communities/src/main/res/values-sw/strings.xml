@@ -147,4 +147,10 @@
     <string name="community_role_admin">Msimamizi mkuu</string>
     <string name="community_role_moderator">Msimamizi</string>
     <string name="community_role_member">Mwanachama</string>
+    <string name="community_edit_post">Hariri</string>
+    <string name="community_edit_post_title">Hariri chapisho</string>
+    <string name="community_removed_posts">Machapisho yaliyoondolewa</string>
+    <string name="community_no_removed_posts">Hakuna machapisho yaliyoondolewa.</string>
+    <string name="community_restore">Rejesha</string>
+    <string name="community_restored">Limerejeshwa</string>
 </resources>

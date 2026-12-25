@@ -76,6 +76,10 @@ private class FakeCommunities : CommunityRepository {
     override fun requests(slug: String): Flow<PagingData<JoinRequest>> = flowOf(PagingData.empty())
     override suspend fun decide(slug: String, username: String, approve: Boolean) = decide
     override val changes = MutableStateFlow(0)
+    var edit: Outcome<CommunityPost> = Outcome.Success(postOf("p1").copy(body = "Bye", isEdited = true))
+    override suspend fun editPost(id: String, body: String, link: String) = edit
+    override fun removedPosts(slug: String): Flow<PagingData<CommunityPost>> = flowOf(PagingData.empty())
+    override suspend fun restorePost(id: String) = act
     var changed: CommunityChanges? = null
     var act: Outcome<Unit> = Outcome.Success(Unit)
     override fun members(slug: String, query: String, team: Boolean): Flow<PagingData<CommunityMember>> = flowOf(PagingData.empty())
@@ -235,6 +239,35 @@ class CommunityViewModelsTest {
         banned.unban("dan")
         assertTrue(manage.state.value.deleted)
         assertEquals(setOf("dan"), banned.state.value.lifted)
+    }
+
+    @Test fun `an edited post shows at once, and a failure keeps what was typed`() = runTest {
+        val vm = CommunityPostViewModel("p1", communities, NoAccount)
+        val editor = vm.editor
+        editor.start(vm.state.value.post!!)
+        assertFalse(editor.edit.value!!.canSave)
+        editor.onBody("Bye")
+        val saved = communities.edit
+        communities.edit = offline
+        editor.save()
+        assertEquals("Bye", editor.edit.value!!.form.body)
+        assertEquals(AppError.Offline, editor.edit.value!!.form.error)
+        communities.edit = saved
+        editor.save()
+        assertNull(editor.edit.value)
+        assertEquals("Bye", vm.state.value.post!!.body)
+        assertTrue(vm.state.value.post!!.isEdited)
+    }
+
+    @Test fun `a post that couldn't be restored can be tried again`() = runTest {
+        val vm = RemovedPostsViewModel("runners", communities)
+        communities.act = offline
+        vm.restore("p1")
+        assertEquals(emptySet<String>(), vm.state.value.restored)
+        assertEquals(AppError.Offline, vm.state.value.error)
+        communities.act = Outcome.Success(Unit)
+        vm.restore("p1")
+        assertEquals(setOf("p1"), vm.state.value.restored)
     }
 
     @Test fun `deleting the post closes it`() = runTest {

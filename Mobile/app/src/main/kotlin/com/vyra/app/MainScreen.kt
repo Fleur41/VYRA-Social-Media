@@ -107,6 +107,8 @@ import com.vyra.feature.communities.ManageCommunityRoute
 import com.vyra.feature.communities.ManageCommunityScreen
 import com.vyra.feature.communities.NewCommunityRoute
 import com.vyra.feature.communities.NewCommunityScreen
+import com.vyra.feature.communities.RemovedPostsRoute
+import com.vyra.feature.communities.RemovedPostsScreen
 import com.vyra.feature.create.CreateScreen
 import com.vyra.feature.create.EditPostRoute
 import com.vyra.feature.create.EditPostScreen
@@ -610,6 +612,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onMembers = { nav.navigate(CommunityMembersRoute(it)) { launchSingleTop = true } },
                     onRequests = { onDestination(Destination.JoinRequests(it)) },
                     onBanned = { nav.navigate(BannedMembersRoute(it)) { launchSingleTop = true } },
+                    onRemovedPosts = { nav.navigate(RemovedPostsRoute(it)) { launchSingleTop = true } },
                     onLog = { nav.navigate(CommunityLogRoute(it)) { launchSingleTop = true } },
                     onHandOver = { nav.navigate(CommunityMembersRoute(it, handOver = true)) { launchSingleTop = true } },
                     // Its own page is gone too.
@@ -619,6 +622,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             composable<EditCommunityRoute> { EditCommunityScreen(onBack) }
             composable<CommunityMembersRoute> { CommunityMembersScreen(onBack, onUser) }
             composable<BannedMembersRoute> { BannedMembersScreen(onBack, onUser) }
+            composable<RemovedPostsRoute> { RemovedPostsScreen(onBack, onUser) }
             composable<CommunityLogRoute> { CommunityLogScreen(onBack, onUser) }
             composable<ProfileTab> {
                 OwnProfileScreen(

@@ -241,7 +241,10 @@ class ModLogView(generics.ListAPIView):
 
 @extend_schema(
     tags=TAGS,
-    parameters=[OpenApiParameter("include_removed", bool, description="Moderators: also list removed posts")],
+    parameters=[
+        OpenApiParameter("include_removed", bool, description="Moderators: also list removed posts"),
+        OpenApiParameter("removed", bool, description="Moderators: only removed posts"),
+    ],
 )
 class CommunityPostListCreateView(generics.ListAPIView):
     queryset = CommunityPost.objects.none()  # schema hint; real queryset in get_queryset()
@@ -253,10 +256,12 @@ class CommunityPostListCreateView(generics.ListAPIView):
 
     def get_queryset(self):
         community = selectors.readable_community(self.request.user, self.kwargs["slug"])
-        include_removed = self.request.query_params.get("include_removed") in ("1", "true")
+        only_removed = self.request.query_params.get("removed") in ("1", "true")
+        include_removed = only_removed or self.request.query_params.get("include_removed") in ("1", "true")
         if include_removed:
             selectors.require_rank(self.request.user, community, R.MODERATOR)
-        return selectors.posts_in(self.request.user, community, include_removed).select_related("community")
+        posts = selectors.posts_in(self.request.user, community, include_removed).select_related("community")
+        return posts.filter(removed_at__isnull=False) if only_removed else posts
 
     @extend_schema(request=CommunityPostWriteSerializer, responses={201: CommunityPostSerializer})
     def post(self, request, slug):
