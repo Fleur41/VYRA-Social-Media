@@ -120,4 +120,21 @@
         <item quantity="one">%d more waiting</item>
         <item quantity="other">%d more waiting</item>
     </plurals>
+    <string name="camera_gallery">Gallery</string>
+    <string name="camera_flip">Switch camera</string>
+    <string name="camera_flash_on">Turn the flash on</string>
+    <string name="camera_flash_off">Turn the flash off</string>
+    <string name="camera_take_photo">Take photo</string>
+    <string name="camera_record">Record</string>
+    <string name="camera_stop">Stop recording</string>
+    <string name="camera_photo">Photo</string>
+    <string name="camera_video">Video</string>
+    <string name="camera_unavailable">The camera can\'t be used right now. Another app may be using it.</string>
+    <string name="camera_photo_failed">The photo couldn\'t be taken. Try again.</string>
+    <string name="camera_video_failed">The video couldn\'t be recorded. Try again.</string>
+    <string name="camera_no_sound">No sound</string>
+    <string name="camera_allow_mic">Allow microphone</string>
+    <string name="camera_access_title">VYRA needs your camera to take photos and videos</string>
+    <string name="camera_access_body">You can also choose something from your gallery.</string>
+    <string name="camera_allow">Allow camera</string>
 </resources>

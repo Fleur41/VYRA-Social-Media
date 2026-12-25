@@ -92,6 +92,7 @@ class MediaCache @Inject constructor(
     suspend fun clear() = withContext(Dispatchers.IO) {
         File(context.cacheDir, CHAT_FILES).deleteRecursively()
         File(context.cacheDir, ContentDocumentReader.RECORDINGS).deleteRecursively()
+        File(context.cacheDir, Captures.FOLDER).deleteRecursively()
         videos.keys.toList().forEach(videos::removeResource)
         SingletonImageLoader.get(context).run {
             memoryCache?.clear()

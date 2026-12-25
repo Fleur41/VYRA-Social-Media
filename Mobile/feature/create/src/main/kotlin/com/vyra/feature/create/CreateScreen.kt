@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,6 +70,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -105,10 +110,26 @@ fun CreateScreen(
     }
     var describing by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var capturing by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val hasCamera = remember { context.hasCamera }
     var tagging by rememberSaveable { mutableStateOf(false) }
 
     if (tagging) {
         TagPeopleScreen(state.photos, state.tags, viewModel::tag, viewModel::untag, onDone = { tagging = false })
+        return
+    }
+
+    if (capturing) {
+        CameraScreen(
+            kind = CaptureKind.PHOTO,
+            maxSeconds = 0,
+            onCaptured = {
+                viewModel.addPhotos(listOf(it))
+                capturing = false
+            },
+            onClose = { capturing = false },
+        )
         return
     }
 
@@ -134,6 +155,7 @@ fun CreateScreen(
             enabled = enabled,
             canAdd = state.photos.size < CreateViewModel.MAX_PHOTOS,
             onAdd = pick,
+            onCamera = if (hasCamera) ({ capturing = true }) else null,
             onRemove = viewModel::removePhoto,
             onDescribe = { describing = it },
         )
@@ -202,6 +224,8 @@ private fun MediaStrip(
     enabled: Boolean,
     canAdd: Boolean,
     onAdd: () -> Unit,
+    /** `null` on phones without a camera. */
+    onCamera: (() -> Unit)?,
     onRemove: (String) -> Unit,
     onDescribe: (String) -> Unit,
 ) {
@@ -212,20 +236,28 @@ private fun MediaStrip(
         items(photos, key = { it.uri }) { photo -> PhotoTile(photo, enabled, onRemove, onDescribe) }
         if (canAdd) {
             item(key = "add") {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                    modifier = Modifier
-                        .size(if (photos.isEmpty()) TILE_WIDTH else TILE_WIDTH / 2, TILE_HEIGHT)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(enabled = enabled, role = Role.Button, onClick = onAdd),
-                ) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, Modifier.size(32.dp))
-                    Text(stringResource(R.string.add_photos), style = MaterialTheme.typography.labelLarge)
-                }
+                AddTile(Icons.Outlined.AddPhotoAlternate, R.string.add_photos, if (photos.isEmpty()) TILE_WIDTH else TILE_WIDTH / 2, enabled, onAdd)
+            }
+            if (onCamera != null) {
+                item(key = "camera") { AddTile(Icons.Outlined.PhotoCamera, R.string.camera_take_photo, TILE_WIDTH / 2, enabled, onCamera) }
             }
         }
+    }
+}
+
+@Composable
+private fun AddTile(icon: ImageVector, @StringRes label: Int, width: Dp, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .size(width, TILE_HEIGHT)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(icon, contentDescription = null, Modifier.size(32.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

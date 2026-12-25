@@ -61,6 +61,7 @@ import coil3.compose.AsyncImage
 import com.vyra.core.data.LocalVideo
 import com.vyra.core.data.VideoProblem
 import com.vyra.core.designsystem.Avatar
+import com.vyra.core.ui.LightStatusIcons
 import com.vyra.core.ui.TapToPlayVideo
 import com.vyra.core.ui.text
 
@@ -75,7 +76,7 @@ private val PILL = Color(0xFF262626)
 fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me by viewModel.me.collectAsStateWithLifecycle()
-    val pick = rememberPicker(PickVisualMedia.ImageAndVideo, viewModel.isDraft, viewModel::onPicked)
+    val media = rememberMediaSource(PickVisualMedia.ImageAndVideo, viewModel.isDraft, viewModel::onPicked)
     var discarding by rememberSaveable { mutableStateOf(false) }
     var describing by rememberSaveable { mutableStateOf(false) }
     val isEmpty = state.uri == null
@@ -90,6 +91,20 @@ fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewM
         }
     }
     LaunchedEffect(done) { if (done) onClose() }
+    if (media.capturing) {
+        CameraScreen(
+            kind = CaptureKind.BOTH,
+            maxSeconds = LocalVideo.MAX_STORY_SECONDS,
+            onCaptured = {
+                viewModel.onPicked(it)
+                media.close()
+            },
+            onClose = { if (isEmpty) onClose() else media.close() },
+            onGallery = media.gallery,
+        )
+        return
+    }
+    LightStatusIcons()
     BackHandler(enabled = (state.hasChanges || busy) && !done, onBack = leave)
 
     Column(
@@ -103,7 +118,7 @@ fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewM
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(16.dp)).background(PILL)) {
             val uri = state.uri
             when {
-                uri == null -> EmptyStory(pick, Modifier.align(Alignment.Center))
+                uri == null -> EmptyStory(media.open, Modifier.align(Alignment.Center))
                 state.isVideo -> TapToPlayVideo(uri, posterUrl = null, description = null, Modifier.fillMaxSize(), playAtOnce = true)
                 else -> AsyncImage(
                     model = uri,
@@ -112,7 +127,7 @@ fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewM
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            TopControls(state, leave, pick, onDescribe = { describing = true })
+            TopControls(state, leave, media.open, onDescribe = { describing = true })
             if (!isEmpty) CaptionOverlay(state.caption, state.isEditable, viewModel::onCaption, Modifier.align(Alignment.BottomCenter))
         }
         Messages(state)

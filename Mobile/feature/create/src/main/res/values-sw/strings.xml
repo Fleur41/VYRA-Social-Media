@@ -119,4 +119,21 @@
         <item quantity="one">%d nyingine inasubiri</item>
         <item quantity="other">%d nyingine zinasubiri</item>
     </plurals>
+    <string name="camera_gallery">Matunzio</string>
+    <string name="camera_flip">Badilisha kamera</string>
+    <string name="camera_flash_on">Washa mwako</string>
+    <string name="camera_flash_off">Zima mwako</string>
+    <string name="camera_take_photo">Piga picha</string>
+    <string name="camera_record">Rekodi</string>
+    <string name="camera_stop">Simamisha kurekodi</string>
+    <string name="camera_photo">Picha</string>
+    <string name="camera_video">Video</string>
+    <string name="camera_unavailable">Kamera haiwezi kutumika kwa sasa. Huenda programu nyingine inaitumia.</string>
+    <string name="camera_photo_failed">Picha haikupigwa. Jaribu tena.</string>
+    <string name="camera_video_failed">Video haikurekodiwa. Jaribu tena.</string>
+    <string name="camera_no_sound">Bila sauti</string>
+    <string name="camera_allow_mic">Ruhusu maikrofoni</string>
+    <string name="camera_access_title">VYRA inahitaji kamera yako kupiga picha na video</string>
+    <string name="camera_access_body">Unaweza pia kuchagua kitu kutoka kwenye matunzio yako.</string>
+    <string name="camera_allow">Ruhusu kamera</string>
 </resources>

@@ -99,12 +99,12 @@ internal fun FormScreen(
     if (discarding) LeaveDialog(drafts, onDiscard = onClose, onKeep = { discarding = false })
 }
 
-/** The system's picker, opened right away the first time unless it's for a draft: there's nothing to do without a photo or video. */
+/** The system's picker; with [openAtOnce], opened right away the first time. */
 @Composable
-internal fun rememberPicker(type: PickVisualMedia.VisualMediaType, isDraft: Boolean, onPicked: (String) -> Unit): () -> Unit {
+internal fun rememberPicker(type: PickVisualMedia.VisualMediaType, openAtOnce: Boolean, onPicked: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let { onPicked(it.toString()) } }
     val open = { launcher.launch(PickVisualMediaRequest(type)) }
-    var opened by rememberSaveable { mutableStateOf(isDraft) }
+    var opened by rememberSaveable { mutableStateOf(!openAtOnce) }
     LaunchedEffect(Unit) {
         if (!opened) {
             opened = true

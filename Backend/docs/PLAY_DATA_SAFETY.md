@@ -62,8 +62,8 @@ Permissions in the release build (`aapt2 dump badging` on the prod release APK, 
 | `INTERNET`, `ACCESS_NETWORK_STATE` | App | Talking to the server; knowing when the phone is offline |
 | `POST_NOTIFICATIONS`, `WAKE_LOCK`, `c2dm…RECEIVE` | App, Firebase Messaging | Pushes, asked for at a helpful moment |
 | `USE_FULL_SCREEN_INTENT` | App (calls) | An incoming call rings full screen on a locked phone, as a phone call does. Play Console declaration: "Calling" |
-| `RECORD_AUDIO` | App (voice notes, calls), LiveKit | Voice notes in chat, audio in calls and lives; asked for only when one starts |
-| `CAMERA` | App (video calls), LiveKit | Video calls and going live; asked for only then |
+| `RECORD_AUDIO` | App (voice notes, calls, camera), LiveKit | Voice notes in chat, audio in calls and lives, sound in recorded stories and reels; asked for only when one starts |
+| `CAMERA` | App (camera, video calls), LiveKit | Taking photos and videos for posts, stories and reels, video calls and going live; asked for only then |
 | `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older) | LiveKit, calls | Audio routing to speaker and headsets |
 | `FOREGROUND_SERVICE`, `…_PHONE_CALL`, `…_MICROPHONE`, `…_CAMERA` | App (calls) | A call keeps going with the screen off or in another app, with an ongoing-call notification. Play Console foreground-service declaration needed (below) |
 | `FOREGROUND_SERVICE_DATA_SYNC` | App (uploads) | A post, reel or story the person shared keeps uploading after they leave the app, with a notification while it does. Play Console foreground-service declaration needed (below) |

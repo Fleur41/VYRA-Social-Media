@@ -57,7 +57,7 @@ import com.vyra.core.ui.text
 @Composable
 fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pick = rememberPicker(PickVisualMedia.VideoOnly, viewModel.isDraft, viewModel::onPicked)
+    val media = rememberMediaSource(PickVisualMedia.VideoOnly, viewModel.isDraft, viewModel::onPicked)
     val enabled = state.keeping == Keeping.NO
     var tagging by rememberSaveable { mutableStateOf(false) }
     var choosingAudience by rememberSaveable { mutableStateOf(false) }
@@ -65,6 +65,19 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
     if (tagging) {
         // A video has no still place to put a name, so people are tagged in the whole reel.
         TagPeopleScreen(photos = emptyList(), state.tags, viewModel::tag, viewModel::untag, onDone = { tagging = false })
+        return
+    }
+    if (media.capturing) {
+        CameraScreen(
+            kind = CaptureKind.VIDEO,
+            maxSeconds = LocalVideo.MAX_REEL_SECONDS,
+            onCaptured = {
+                viewModel.onPicked(it)
+                media.close()
+            },
+            onClose = { if (state.isEmpty) onClose() else media.close() },
+            onGallery = media.gallery,
+        )
         return
     }
     FormScreen(
@@ -81,7 +94,7 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
             }
         },
     ) {
-        ReelPreview(state.uri, enabled, pick, Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
+        ReelPreview(state.uri, enabled, media.open, Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.usesSound) ChosenSound(state, viewModel::loadSound, viewModel::removeSound)
             state.problem?.let { ErrorMessage(it.text(LocalVideo.MAX_REEL_SECONDS)) }
