@@ -11,10 +11,13 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.data.AccountRepository
 import com.vyra.core.data.InterestedPerson
 import com.vyra.core.data.LocationType
+import com.vyra.core.data.MAX_TOPICS
 import com.vyra.core.data.NewOpportunity
 import com.vyra.core.data.Opportunity
 import com.vyra.core.data.OpportunityKind
 import com.vyra.core.data.OpportunityRepository
+import com.vyra.core.data.topicsOf
+import com.vyra.core.data.topicsText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -37,6 +40,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 @Serializable
@@ -44,6 +48,10 @@ data object OpportunitiesRoute
 
 @Serializable
 data object NewOpportunityRoute
+
+/** The same form, filled in. */
+@Serializable
+data class EditOpportunityRoute(val id: String)
 
 @Serializable
 data class OpportunityRoute(val id: String)
@@ -169,6 +177,7 @@ class InterestedViewModel(id: String, opportunities: OpportunityRepository) : Vi
 }
 
 data class NewOpportunityState(
+    val topics: String = "",
     val kind: OpportunityKind? = null,
     val title: String = "",
     val description: String = "",
@@ -176,15 +185,40 @@ data class NewOpportunityState(
     val locationText: String = "",
     val startDate: LocalDate? = null,
     val startTime: LocalTime? = null,
+    val endDate: LocalDate? = null,
+    val endTime: LocalTime? = null,
     val applyBy: LocalDate? = null,
     val isPaid: Boolean = false,
     val compensation: String = "",
     val link: String = "",
     val accessibilityNotes: String = "",
+    /** Times are set in it, and the listing keeps it. */
+    val zone: ZoneId,
+    /** The listing being edited, as it was. */
+    val original: Opportunity? = null,
+    val loading: Boolean = false,
+    val loadError: AppError? = null,
     val saving: Boolean = false,
     val error: AppError? = null,
-    val created: String? = null,
+    /** The listing's id, once it's published or changed. */
+    val saved: String? = null,
 ) {
+    val isChanged get() = original != null && original.toForm() != copy(saving = false, error = null, saved = null, loading = false)
+
+    /** Dates that weren't touched stay as they were, to the second. */
+    val startsAt get() = at(startDate, startTime, original?.startsAt)
+    val endsAt get() = at(endDate, endTime, original?.endsAt)
+
+    /** Open until the end of that day, unless the listing had its own time. */
+    val applyByAt: Instant?
+        get() = original?.applyBy?.takeIf { it.atZone(zone).toLocalDate() == applyBy } ?: at(applyBy, LocalTime.of(23, 59), null)
+
+    private fun at(day: LocalDate?, time: LocalTime?, before: Instant?): Instant? {
+        if (day == null || time == null) return null
+        val picked = day.atTime(time).atZone(zone).toInstant()
+        return before?.takeIf { it.truncatedTo(ChronoUnit.MINUTES) == picked } ?: picked
+    }
+
     /** What the server would refuse anyway, checked before sending. */
     val missing: Missing?
         get() = when {
@@ -194,28 +228,73 @@ data class NewOpportunityState(
             locationType != LocationType.REMOTE && locationText.isBlank() -> Missing.PLACE
             kind.needsStart && startDate == null -> Missing.START
             startDate != null && startTime == null -> Missing.START_TIME
+            endDate != null && endTime == null -> Missing.END_TIME
+            endsAt?.isBefore(startsAt ?: endsAt) == true -> Missing.END_BEFORE_START
+            topicsOf(topics).size > MAX_TOPICS -> Missing.TOPICS
             link.isNotBlank() && !link.trim().startsWith("https://") -> Missing.HTTPS
             else -> null
         }
 
-    val canSave get() = !saving && missing == null
+    val canSave get() = !saving && missing == null && (original == null || isChanged)
 
-    enum class Missing { KIND, TITLE, DESCRIPTION, PLACE, START, START_TIME, HTTPS }
+    enum class Missing { KIND, TITLE, DESCRIPTION, PLACE, START, START_TIME, END_TIME, END_BEFORE_START, TOPICS, HTTPS }
+}
+
+private fun Opportunity.toForm(): NewOpportunityState {
+    val start = startsAt?.atZone(zone)?.toLocalDateTime()
+    val end = endsAt?.atZone(zone)?.toLocalDateTime()
+    return NewOpportunityState(
+        topics = topics.joinToString(", "),
+        kind = kind,
+        title = title,
+        description = description,
+        locationType = locationType,
+        locationText = locationText,
+        startDate = start?.toLocalDate(),
+        startTime = start?.toLocalTime()?.truncatedTo(ChronoUnit.MINUTES),
+        endDate = end?.toLocalDate(),
+        endTime = end?.toLocalTime()?.truncatedTo(ChronoUnit.MINUTES),
+        applyBy = applyBy?.atZone(zone)?.toLocalDate(),
+        isPaid = isPaid,
+        compensation = compensation,
+        link = link.orEmpty(),
+        accessibilityNotes = accessibilityNotes,
+        zone = zone,
+        original = this,
+    )
 }
 
 @HiltViewModel
 class NewOpportunityViewModel(
+    /** `null` for a new listing. */
+    private val id: String?,
     private val opportunities: OpportunityRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
-    @Inject constructor(opportunities: OpportunityRepository) : this(opportunities, Clock.systemDefaultZone())
+    /** The new form's route has no id, the edit form's does. */
+    @Inject constructor(handle: SavedStateHandle, opportunities: OpportunityRepository) :
+        this(handle.get<String>("id"), opportunities, Clock.systemDefaultZone())
 
-    /** Times are set in the organizer's own zone, and the listing keeps it. */
-    val zone: ZoneId get() = clock.zone
-
-    private val _state = MutableStateFlow(NewOpportunityState())
+    /** A new listing's times are in the organizer's own zone; one being edited keeps its zone. */
+    private val _state = MutableStateFlow(NewOpportunityState(zone = clock.zone, loading = id != null))
     val state: StateFlow<NewOpportunityState> = _state.asStateFlow()
+    val isEditing get() = id != null
+
+    init {
+        load()
+    }
+
+    fun load() {
+        if (id == null) return
+        _state.update { it.copy(loading = true, loadError = null) }
+        viewModelScope.launch {
+            _state.value = when (val result = opportunities.opportunity(id)) {
+                is Outcome.Success -> result.data.toForm()
+                is Outcome.Failure -> _state.value.copy(loading = false, loadError = result.error)
+            }
+        }
+    }
 
     fun onKind(value: OpportunityKind) = edit { it.copy(kind = value) }
 
@@ -227,9 +306,18 @@ class NewOpportunityViewModel(
 
     fun onLocationText(value: String) = edit { it.copy(locationText = value.take(120)) }
 
-    fun onStartDate(value: LocalDate?) = edit { it.copy(startDate = value, startTime = if (value == null) null else it.startTime) }
+    /** Without a start there's no end either. */
+    fun onStartDate(value: LocalDate?) = edit {
+        if (value == null) it.copy(startDate = null, startTime = null, endDate = null, endTime = null) else it.copy(startDate = value)
+    }
 
     fun onStartTime(value: LocalTime) = edit { it.copy(startTime = value) }
+
+    fun onEndDate(value: LocalDate?) = edit { it.copy(endDate = value, endTime = if (value == null) null else it.endTime) }
+
+    fun onEndTime(value: LocalTime) = edit { it.copy(endTime = value) }
+
+    fun onTopics(value: String) = edit { it.copy(topics = topicsText(value)) }
 
     fun onApplyBy(value: LocalDate?) = edit { it.copy(applyBy = value) }
 
@@ -251,20 +339,22 @@ class NewOpportunityViewModel(
                 kind = kind,
                 title = form.title,
                 description = form.description,
+                topics = topicsOf(form.topics),
                 locationType = form.locationType,
                 locationText = form.locationText,
-                zone = zone,
-                startsAt = form.startTime?.let { time -> form.startDate?.atTime(time)?.atZone(zone)?.toInstant() },
-                // Open until the end of that day.
-                applyBy = form.applyBy?.atTime(LocalTime.of(23, 59))?.atZone(zone)?.toInstant(),
+                zone = form.zone,
+                startsAt = form.startsAt,
+                endsAt = form.endsAt,
+                applyBy = form.applyByAt,
                 isPaid = form.isPaid,
                 compensation = form.compensation,
                 link = form.link,
                 accessibilityNotes = form.accessibilityNotes,
             )
+            val result = if (id == null) opportunities.create(listing) else opportunities.update(id, listing)
             _state.update {
-                when (val result = opportunities.create(listing)) {
-                    is Outcome.Success -> it.copy(saving = false, created = result.data.id)
+                when (result) {
+                    is Outcome.Success -> it.copy(saving = false, saved = result.data.id)
                     is Outcome.Failure -> it.copy(saving = false, error = result.error)
                 }
             }

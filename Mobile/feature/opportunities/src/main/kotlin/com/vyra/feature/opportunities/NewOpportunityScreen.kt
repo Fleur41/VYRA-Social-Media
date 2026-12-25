@@ -1,5 +1,6 @@
 package com.vyra.feature.opportunities
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,10 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyra.core.data.LocationType
+import com.vyra.core.data.MAX_TOPICS
 import com.vyra.core.data.OpportunityKind
 import com.vyra.core.designsystem.ErrorMessage
+import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
+import com.vyra.core.ui.LoadingRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -69,18 +74,29 @@ import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewModel: NewOpportunityViewModel = hiltViewModel()) {
+fun NewOpportunityScreen(onClose: () -> Unit, onSaved: (String) -> Unit, viewModel: NewOpportunityViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.created) { state.created?.let(onCreated) }
+    LaunchedEffect(state.saved) { state.saved?.let(onSaved) }
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (state.isChanged) discarding = true else onClose() }
+    BackHandler(enabled = viewModel.isEditing) { if (!state.saving) leave() }
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.new_listing), fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } },
+                title = { Text(stringResource(if (viewModel.isEditing) R.string.edit_listing else R.string.new_listing), fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = leave, enabled = !state.saving) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } },
             )
         },
     ) { padding ->
+        if (state.loading) {
+            LoadingRow(Modifier.padding(padding))
+            return@Scaffold
+        }
+        state.loadError?.let {
+            ScreenMessage(stringResource(R.string.listing_failed), it.text(), onRetry = viewModel::load, modifier = Modifier.padding(padding))
+            return@Scaffold
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -94,6 +110,16 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
             }
             Field(state.title, viewModel::onTitle, R.string.listing_title, state.saving, singleLine = true)
             Field(state.description, viewModel::onDescription, R.string.listing_description, state.saving, minLines = 4)
+
+            OutlinedTextField(
+                value = state.topics,
+                onValueChange = viewModel::onTopics,
+                label = { Text(stringResource(R.string.listing_topics)) },
+                supportingText = { Text(stringResource(R.string.listing_topics_hint, MAX_TOPICS)) },
+                isError = state.missing == NewOpportunityState.Missing.TOPICS,
+                enabled = !state.saving,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Heading(R.string.where)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -117,6 +143,14 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
                 onPick = { picking = Picking.START },
                 onClear = { viewModel.onStartDate(null) },
             )
+            if (state.startDate != null) {
+                DateRow(
+                    label = stringResource(R.string.ends_optional),
+                    value = state.endDate?.let { dayText(it) + (state.endTime?.let { time -> ", " + timeText(time) }.orEmpty()) },
+                    onPick = { picking = Picking.END },
+                    onClear = { viewModel.onEndDate(null) },
+                )
+            }
             DateRow(
                 label = stringResource(R.string.apply_by_optional),
                 value = state.applyBy?.let { dayText(it) },
@@ -124,7 +158,7 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
                 onClear = { viewModel.onApplyBy(null) },
             )
             Text(
-                stringResource(R.string.times_in_zone, viewModel.zone.id),
+                stringResource(R.string.times_in_zone, state.zone.id),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -154,10 +188,10 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
             state.missing?.takeIf { it != NewOpportunityState.Missing.HTTPS }?.let {
                 Text(stringResource(it.hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            state.error?.let { ErrorMessage(it.text()) }
+            state.error?.let { ErrorMessage(it.reason()) }
             Text(stringResource(R.string.review_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             VyraButton(
-                text = stringResource(R.string.publish_listing),
+                text = stringResource(if (viewModel.isEditing) R.string.save_listing else R.string.publish_listing),
                 onClick = viewModel::save,
                 enabled = state.canSave,
                 loading = state.saving,
@@ -170,8 +204,17 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
             viewModel.onStartDate(it)
             picking = Picking.START_TIME
         }
-        Picking.START_TIME -> PickTime(state.startTime, onDismiss = { picking = null }) {
+        Picking.START_TIME -> PickTime(R.string.start_time, state.startTime, onDismiss = { picking = null }) {
             viewModel.onStartTime(it)
+            picking = null
+        }
+        // Most things end the day they start.
+        Picking.END -> PickDate(state.endDate ?: state.startDate, viewModel.today(), onDismiss = { picking = null }) {
+            viewModel.onEndDate(it)
+            picking = Picking.END_TIME
+        }
+        Picking.END_TIME -> PickTime(R.string.end_time, state.endTime ?: state.startTime?.plusHours(1), onDismiss = { picking = null }) {
+            viewModel.onEndTime(it)
             picking = null
         }
         Picking.APPLY_BY -> PickDate(state.applyBy, viewModel.today(), onDismiss = { picking = null }) {
@@ -180,9 +223,19 @@ fun NewOpportunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewM
         }
         null -> Unit
     }
+    if (discarding) {
+        AlertDialog(
+            onDismissRequest = { discarding = false },
+            title = { Text(stringResource(R.string.listing_discard_question)) },
+            confirmButton = {
+                TextButton(onClick = onClose) { Text(stringResource(R.string.listing_discard), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.listing_keep_editing)) } },
+        )
+    }
 }
 
-private enum class Picking { START, START_TIME, APPLY_BY }
+private enum class Picking { START, START_TIME, END, END_TIME, APPLY_BY }
 
 private val NewOpportunityState.Missing.hint
     get() = when (this) {
@@ -192,6 +245,9 @@ private val NewOpportunityState.Missing.hint
         NewOpportunityState.Missing.PLACE -> R.string.missing_place
         NewOpportunityState.Missing.START -> R.string.missing_start
         NewOpportunityState.Missing.START_TIME -> R.string.missing_start_time
+        NewOpportunityState.Missing.END_TIME -> R.string.missing_end_time
+        NewOpportunityState.Missing.END_BEFORE_START -> R.string.end_before_start
+        NewOpportunityState.Missing.TOPICS -> R.string.too_many_topics
         NewOpportunityState.Missing.HTTPS -> R.string.https_only
     }
 
@@ -263,11 +319,11 @@ private fun PickDate(current: LocalDate?, now: Instant, onDismiss: () -> Unit, o
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickTime(current: LocalTime?, onDismiss: () -> Unit, onPicked: (LocalTime) -> Unit) {
+private fun PickTime(title: Int, current: LocalTime?, onDismiss: () -> Unit, onPicked: (LocalTime) -> Unit) {
     val state = rememberTimePickerState(initialHour = current?.hour ?: 9, initialMinute = current?.minute ?: 0)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.start_time)) },
+        title = { Text(stringResource(title)) },
         text = { TimePicker(state) },
         confirmButton = { TextButton(onClick = { onPicked(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

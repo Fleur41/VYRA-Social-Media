@@ -16,7 +16,10 @@ import com.vyra.core.data.CommunityMember
 import com.vyra.core.data.CommunityPost
 import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.CommunityRole
+import com.vyra.core.data.MAX_TOPICS
 import com.vyra.core.data.ModLogEntry
+import com.vyra.core.data.topicsOf
+import com.vyra.core.data.topicsText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview

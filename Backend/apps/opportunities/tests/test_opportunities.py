@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from apps.moderation.models import Report
 from apps.notifications.models import Device
 from apps.notifications.push.base import FakePushProvider
 from apps.opportunities.models import Opportunity
@@ -173,3 +174,57 @@ def test_opt_in_reminders_sent_once(make_user, client_for, post_opp):
     assert send_opportunity_reminders() == 0
     [(token, message)] = FakePushProvider.outbox
     assert token == "tok-fan" and message.title == "Starting soon" and message.body == "Looking for a beat maker"
+
+
+def test_a_closed_listing_cannot_skip_the_scam_check(make_user, client_for, post_opp):
+    scammer = make_user("scammer")
+    opp = post_opp(scammer)
+    s = client_for(scammer)
+    url = f"{API}/opportunities/{opp['id']}/"
+    s.post(f"{url}close/")
+    res = s.patch(url, {"description": "Just pay a small registration fee."}, format="json")
+    assert res.json()["status"] == "under_review"
+    assert s.post(f"{url}reopen/").status_code == 409
+    assert Report.objects.filter(opportunity_id=opp["id"]).count() == 1
+
+
+def test_an_approved_listing_stays_up_when_only_its_date_changes(make_user, client_for, post_opp):
+    organizer = make_user("organizer")
+    opp = post_opp(organizer, description="There is no registration fee.")
+    assert opp["status"] == "under_review"
+    Opportunity.objects.filter(pk=opp["id"]).update(status=Opportunity.Status.OPEN)  # approved by staff
+    Report.objects.all().delete()
+    o = client_for(organizer)
+    url = f"{API}/opportunities/{opp['id']}/"
+    res = o.patch(url, {"apply_by": _iso(timezone.now() + timedelta(days=3))}, format="json")
+    assert res.json()["status"] == "open"
+    # New wording that matches is checked again, and does reach the staff queue.
+    assert o.patch(url, {"title": "Pay a deposit"}, format="json").json()["status"] == "under_review"
+    assert Report.objects.filter(opportunity_id=opp["id"]).count() == 1
+
+
+def test_a_new_date_is_reminded_again_and_the_reminder_can_change(make_user, client_for, post_opp):
+    organizer, fan = make_user("organizer"), make_user("fan")
+    opp = post_opp(organizer, kind="event", starts_at=_iso(timezone.now() + timedelta(hours=5)))
+    url = f"{API}/opportunities/{opp['id']}/"
+    f, o = client_for(fan), client_for(organizer)
+    assert f.post(f"{url}save/", {"remind": True}).json()["viewer_remind"] is True
+    assert f.get(f"{API}/me/opportunities/saved/").json()["results"][0]["opportunity"]["viewer_remind"] is True
+    assert send_opportunity_reminders() == 1
+    o.patch(url, {"title": "Beat makers meet"}, format="json")
+    assert send_opportunity_reminders() == 0
+    o.patch(url, {"starts_at": _iso(timezone.now() + timedelta(hours=8))}, format="json")
+    assert send_opportunity_reminders() == 1
+    res = f.post(f"{url}save/", {"remind": False}).json()
+    assert (res["viewer_saved"], res["viewer_remind"], res["save_count"]) == (True, False, 1)
+
+
+def test_dates_can_be_taken_away(make_user, client_for, post_opp):
+    organizer = make_user("organizer")
+    start = timezone.now() + timedelta(days=2)
+    opp = post_opp(organizer, starts_at=_iso(start), ends_at=_iso(start + timedelta(hours=2)))
+    url = f"{API}/opportunities/{opp['id']}/"
+    o = client_for(organizer)
+    assert o.patch(url, {"ends_at": _iso(start - timedelta(hours=1))}, format="json").status_code == 400
+    res = o.patch(url, {"starts_at": None, "ends_at": None}, format="json").json()
+    assert (res["starts_at"], res["ends_at"]) == (None, None)

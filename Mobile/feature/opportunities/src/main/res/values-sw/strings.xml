@@ -101,4 +101,17 @@
     <string name="change">Badilisha</string>
     <string name="ok">Sawa</string>
     <string name="start_time">Saa ya kuanza</string>
+    <string name="edit_listing">Hariri tangazo</string>
+    <string name="save_listing">Hifadhi mabadiliko</string>
+    <string name="listing_topics">Mada (si lazima)</string>
+    <string name="listing_topics_hint">Hadi %1$d, zikitenganishwa kwa mkato. Zinasaidia watu kulipata.</string>
+    <string name="ends_optional">Linaisha (si lazima)</string>
+    <string name="end_time">Saa ya kuisha</string>
+    <string name="missing_end_time">Chagua saa ya kuisha.</string>
+    <string name="end_before_start">Mwisho hauwezi kuwa kabla ya mwanzo.</string>
+    <string name="too_many_topics">Mada ni nyingi mno.</string>
+    <string name="listing_discard_question">Utupe mabadiliko yako?</string>
+    <string name="listing_discard">Tupa</string>
+    <string name="listing_keep_editing">Endelea kuhariri</string>
+    <string name="saved_listing">Tangazo lililohifadhiwa</string>
 </resources>

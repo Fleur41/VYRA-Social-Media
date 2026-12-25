@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -91,6 +92,7 @@ fun OpportunityScreen(
     onUser: (String) -> Unit,
     onCommunity: (String) -> Unit,
     onInterested: (String) -> Unit,
+    onEdit: (String) -> Unit,
     onReport: (Opportunity) -> Unit,
     viewModel: OpportunityViewModel = hiltViewModel(),
 ) {
@@ -105,6 +107,13 @@ fun OpportunityScreen(
         }
     }
     LaunchedEffect(state.gone) { if (state.gone) onBack() }
+    // Back from the form, the listing may have changed.
+    var shown by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (shown) viewModel.load()
+        shown = true
+        onPauseOrDispose { }
+    }
     val opportunity = state.opportunity
     val isMine = opportunity != null && opportunity.organizer.username == me
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -117,7 +126,7 @@ fun OpportunityScreen(
                 actions = {
                     if (opportunity != null) {
                         if (!isMine) SaveButton(opportunity, state.busy, viewModel)
-                        ListingMenu(opportunity, isMine, onReport = { onReport(opportunity) }, onDelete = { deleting = true })
+                        ListingMenu(opportunity, isMine, onEdit = { onEdit(opportunity.id) }, onReport = { onReport(opportunity) }, onDelete = { deleting = true })
                     }
                 },
             )
@@ -185,7 +194,7 @@ private fun Details(opportunity: Opportunity, onUser: (String) -> Unit, onCommun
         ) {
             opportunity.startsAt?.let { start ->
                 val text = dateText(start, opportunity.zone)
-                Fact(Icons.Outlined.Event, opportunity.endsAt?.let { stringResource(R.string.from_to, text, dateText(it, opportunity.zone)) } ?: text)
+                Fact(Icons.Outlined.Event, opportunity.endsAt?.let { stringResource(R.string.from_to, text, endText(start, it, opportunity.zone)) } ?: text)
             }
             opportunity.applyBy?.let { Fact(Icons.Outlined.HourglassBottom, stringResource(R.string.apply_by, dateText(it, opportunity.zone))) }
             Fact(Icons.Outlined.Place, placeText(opportunity))
@@ -294,20 +303,20 @@ private fun Organizer(opportunity: Opportunity, onUser: (String) -> Unit, onComm
 @Composable
 private fun SaveButton(opportunity: Opportunity, busy: Boolean, viewModel: OpportunityViewModel) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { if (opportunity.isSaved) viewModel.unsave() else asking = true }, enabled = !busy) {
+    // A reminder only makes sense when there's a date to be reminded of.
+    val dated = opportunity.startsAt != null || opportunity.applyBy != null
+    IconButton(onClick = { if (opportunity.isSaved && !dated) viewModel.unsave() else asking = true }, enabled = !busy) {
         if (opportunity.isSaved) {
-            Icon(Icons.Filled.Bookmark, stringResource(R.string.unsave))
+            Icon(Icons.Filled.Bookmark, stringResource(if (dated) R.string.saved_listing else R.string.unsave))
         } else {
             Icon(Icons.Filled.BookmarkBorder, stringResource(R.string.save))
         }
     }
     if (asking) {
-        // A reminder only makes sense when there's a date to be reminded of.
-        val dated = opportunity.startsAt != null || opportunity.applyBy != null
-        var remind by rememberSaveable { mutableStateOf(dated) }
+        var remind by rememberSaveable { mutableStateOf(if (opportunity.isSaved) opportunity.hasReminder else dated) }
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.save_question)) },
+            title = { Text(stringResource(if (opportunity.isSaved) R.string.saved_listing else R.string.save_question)) },
             text = {
                 if (dated) {
                     Row(
@@ -321,18 +330,34 @@ private fun SaveButton(opportunity: Opportunity, busy: Boolean, viewModel: Oppor
                     Text(stringResource(R.string.save_body))
                 }
             },
-            confirmButton = { TextButton(onClick = { asking = false; viewModel.save(dated && remind) }) { Text(stringResource(R.string.save)) } },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        if (!opportunity.isSaved || remind != opportunity.hasReminder) viewModel.save(dated && remind)
+                    },
+                ) { Text(stringResource(if (opportunity.isSaved) R.string.ok else R.string.save)) }
+            },
+            dismissButton = {
+                if (opportunity.isSaved) {
+                    TextButton(onClick = { asking = false; viewModel.unsave() }) { Text(stringResource(R.string.unsave)) }
+                } else {
+                    TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) }
+                }
+            },
         )
     }
 }
 
 @Composable
-private fun ListingMenu(opportunity: Opportunity, isMine: Boolean, onReport: () -> Unit, onDelete: () -> Unit) {
+private fun ListingMenu(opportunity: Opportunity, isMine: Boolean, onEdit: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         if (isMine) {
+            if (opportunity.status != OpportunityStatus.REMOVED) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.edit_listing)) }, onClick = { open = false; onEdit() })
+            }
             DropdownMenuItem(text = { Text(stringResource(R.string.delete_listing)) }, onClick = { open = false; onDelete() })
         } else {
             DropdownMenuItem(text = { Text(stringResource(R.string.report_listing)) }, onClick = { open = false; onReport() })

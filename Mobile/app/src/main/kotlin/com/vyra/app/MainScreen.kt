@@ -145,6 +145,7 @@ import com.vyra.feature.missions.MissionsScreen
 import com.vyra.feature.notifications.NotificationPrompt
 import com.vyra.feature.notifications.NotificationsScreen
 import com.vyra.feature.notifications.openNotificationSettings
+import com.vyra.feature.opportunities.EditOpportunityRoute
 import com.vyra.feature.opportunities.InterestedRoute
 import com.vyra.feature.opportunities.InterestedScreen
 import com.vyra.feature.opportunities.NewOpportunityRoute
@@ -278,6 +279,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
             !screen.hasRoute<EditCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
+            !screen.hasRoute<EditOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
             !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<TwoFactorSettingsRoute>() &&
             !screen.hasRoute<InterestsRoute>() && !screen.hasRoute<EmailRoute>() &&
@@ -556,15 +558,17 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 NewOpportunityScreen(
                     onClose = onBack,
                     // Back from the new listing leads to the list, not to the form again.
-                    onCreated = { nav.navigate(OpportunityRoute(it)) { popUpTo<NewOpportunityRoute> { inclusive = true } } },
+                    onSaved = { nav.navigate(OpportunityRoute(it)) { popUpTo<NewOpportunityRoute> { inclusive = true } } },
                 )
             }
+            composable<EditOpportunityRoute> { NewOpportunityScreen(onClose = onBack, onSaved = { onBack() }) }
             composable<OpportunityRoute> {
                 OpportunityScreen(
                     onBack = onBack,
                     onUser = onUser,
                     onCommunity = { onDestination(Destination.Community(it)) },
                     onInterested = { nav.navigate(InterestedRoute(it)) { launchSingleTop = true } },
+                    onEdit = { nav.navigate(EditOpportunityRoute(it)) { launchSingleTop = true } },
                     onReport = { onReport(ReportTarget.OPPORTUNITY, it.id, it.organizer.username) },
                 )
             }

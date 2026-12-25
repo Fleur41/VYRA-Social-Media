@@ -91,6 +91,8 @@ data class Opportunity(
     val communityName: String?,
     val communitySlug: String?,
     val isSaved: Boolean,
+    /** A reminder is on; only for a saved one. */
+    val hasReminder: Boolean,
     val hasResponded: Boolean,
     val createdAt: Instant,
 ) {
@@ -103,10 +105,12 @@ data class NewOpportunity(
     val kind: OpportunityKind,
     val title: String,
     val description: String,
+    val topics: List<String>,
     val locationType: LocationType,
     val locationText: String,
     val zone: ZoneId,
     val startsAt: Instant?,
+    val endsAt: Instant?,
     val applyBy: Instant?,
     val isPaid: Boolean,
     val compensation: String,
@@ -125,10 +129,13 @@ interface OpportunityRepository {
 
     /** A listing that looks like a scam waits for review before others see it. */
     suspend fun create(listing: NewOpportunity): Outcome<Opportunity>
+
+    /** The organizer's: replaces all of it. New wording that looks like a scam waits for review again. */
+    suspend fun update(id: String, listing: NewOpportunity): Outcome<Opportunity>
     suspend fun delete(id: String): Outcome<Unit>
     suspend fun setOpen(id: String, open: Boolean): Outcome<Opportunity>
 
-    /** [remind] pushes a reminder before the deadline or start. */
+    /** [remind] pushes a reminder before the deadline or start. Saving again changes it. */
     suspend fun save(id: String, remind: Boolean): Outcome<Opportunity>
     suspend fun unsave(id: String): Outcome<Opportunity>
 
@@ -151,30 +158,15 @@ internal class DefaultOpportunityRepository @Inject constructor(
     override fun mine() = apiPager(caller, Paths.MY_OPPORTUNITIES, api::opportunities, OpportunityDto::toOpportunity)
 
     override fun saved() = apiPager(caller, Paths.SAVED_OPPORTUNITIES, api::saved) { saved: SavedOpportunityDto ->
-        saved.opportunity.toOpportunity().copy(isSaved = true)
+        saved.opportunity.toOpportunity().copy(isSaved = true, hasReminder = saved.remind)
     }
 
     override suspend fun opportunity(id: String) = caller.call { api.opportunity(id) }.map { it.toOpportunity() }
 
-    override suspend fun create(listing: NewOpportunity) = caller.call {
-        api.create(
-            NewOpportunityDto(
-                kind = listing.kind.api,
-                title = listing.title.trim(),
-                description = listing.description.trim(),
-                topics = emptyList(),
-                locationType = listing.locationType.api,
-                locationText = if (listing.locationType == LocationType.REMOTE) "" else listing.locationText.trim(),
-                timezone = listing.zone.id,
-                startsAt = listing.startsAt?.let { iso(it, listing.zone) },
-                applyBy = listing.applyBy?.let { iso(it, listing.zone) },
-                isPaid = listing.isPaid,
-                compensation = if (listing.isPaid) listing.compensation.trim() else "",
-                externalUrl = listing.link.trim(),
-                accessibilityNotes = listing.accessibilityNotes.trim(),
-            ),
-        )
-    }.map { it.toOpportunity() }
+    override suspend fun create(listing: NewOpportunity) = caller.call { api.create(listing.toDto()) }.map { it.toOpportunity() }
+
+    override suspend fun update(id: String, listing: NewOpportunity) =
+        caller.call { api.update(id, listing.toDto()) }.map { it.toOpportunity() }
 
     override suspend fun delete(id: String) = caller.call { api.delete(id) }
 
@@ -196,6 +188,23 @@ internal class DefaultOpportunityRepository @Inject constructor(
             InterestedPerson(response.user.toUser(), response.message, instant(response.createdAt))
         }
 }
+
+private fun NewOpportunity.toDto() = NewOpportunityDto(
+    kind = kind.api,
+    title = title.trim(),
+    description = description.trim(),
+    topics = topics,
+    locationType = locationType.api,
+    locationText = if (locationType == LocationType.REMOTE) "" else locationText.trim(),
+    timezone = zone.id,
+    startsAt = startsAt?.let { iso(it, zone) },
+    endsAt = endsAt?.let { iso(it, zone) },
+    applyBy = applyBy?.let { iso(it, zone) },
+    isPaid = isPaid,
+    compensation = if (isPaid) compensation.trim() else "",
+    externalUrl = link.trim(),
+    accessibilityNotes = accessibilityNotes.trim(),
+)
 
 private fun iso(time: Instant, zone: ZoneId): String = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time.atZone(zone))
 
@@ -231,6 +240,7 @@ internal fun OpportunityDto.toOpportunity() = Opportunity(
     communityName = provenance.community?.name,
     communitySlug = provenance.community?.slug,
     isSaved = viewerSaved,
+    hasReminder = viewerRemind,
     hasResponded = viewerResponded,
     createdAt = instant(createdAt),
 )

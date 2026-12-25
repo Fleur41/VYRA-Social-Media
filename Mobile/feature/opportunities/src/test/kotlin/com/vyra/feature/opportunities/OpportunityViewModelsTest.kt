@@ -38,7 +38,7 @@ import java.time.ZoneId
 private fun listingOf(saved: Boolean = false, responded: Boolean = false) = Opportunity(
     "o1", OpportunityKind.EVENT, "Hackathon", "Build", emptyList(), LocationType.REMOTE, "", ZoneId.of("UTC"),
     null, null, null, false, "", null, null, "", OpportunityStatus.OPEN, "", 0,
-    User("u1", "ben", "Ben", null, false), Instant.EPOCH, false, null, null, saved, responded, Instant.EPOCH,
+    User("u1", "ben", "Ben", null, false), Instant.EPOCH, false, null, null, saved, false, responded, Instant.EPOCH,
 )
 
 private class FakeOpportunities : OpportunityRepository {
@@ -50,8 +50,10 @@ private class FakeOpportunities : OpportunityRepository {
         flowOf(PagingData.empty<Opportunity>()).also { kinds += kind }
     override fun mine(): Flow<PagingData<Opportunity>> = flowOf(PagingData.empty())
     override fun saved(): Flow<PagingData<Opportunity>> = flowOf(PagingData.empty())
-    override suspend fun opportunity(id: String): Outcome<Opportunity> = Outcome.Success(listingOf())
+    var current: Outcome<Opportunity> = Outcome.Success(listingOf())
+    override suspend fun opportunity(id: String) = current
     override suspend fun create(listing: NewOpportunity): Outcome<Opportunity> = Outcome.Success(listingOf()).also { created = listing }
+    override suspend fun update(id: String, listing: NewOpportunity): Outcome<Opportunity> = Outcome.Success(listingOf()).also { created = listing }
     override suspend fun delete(id: String) = Outcome.Success(Unit)
     override suspend fun setOpen(id: String, open: Boolean): Outcome<Opportunity> = Outcome.Success(listingOf())
     override suspend fun save(id: String, remind: Boolean): Outcome<Opportunity> = Outcome.Success(listingOf(saved = true))
@@ -79,7 +81,7 @@ class OpportunityViewModelsTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test fun `a listing needs what the server would ask for`() {
-        val vm = NewOpportunityViewModel(opportunities, nairobi)
+        val vm = NewOpportunityViewModel(null, opportunities, nairobi)
         assertEquals(NewOpportunityState.Missing.KIND, vm.state.value.missing)
         vm.onKind(OpportunityKind.EVENT)
         vm.onTitle("Hackathon")
@@ -98,7 +100,7 @@ class OpportunityViewModelsTest {
     }
 
     @Test fun `times are the organizer's own, and the deadline is the end of that day`() = runTest {
-        val vm = NewOpportunityViewModel(opportunities, nairobi)
+        val vm = NewOpportunityViewModel(null, opportunities, nairobi)
         vm.onKind(OpportunityKind.EVENT)
         vm.onTitle("Hackathon")
         vm.onDescription("Build things")
@@ -110,11 +112,63 @@ class OpportunityViewModelsTest {
         assertEquals(Instant.parse("2026-12-13T03:00:00Z"), sent.startsAt)
         assertEquals(Instant.parse("2026-12-12T20:59:00Z"), sent.applyBy)
         assertEquals(ZoneId.of("Africa/Nairobi"), sent.zone)
-        assertEquals("o1", vm.state.value.created)
+        assertEquals("o1", vm.state.value.saved)
+    }
+
+    @Test fun `an end needs a time after the start, and goes with it`() {
+        val vm = NewOpportunityViewModel(null, opportunities, nairobi)
+        vm.onKind(OpportunityKind.PROJECT)
+        vm.onTitle("Hackathon")
+        vm.onDescription("Build things")
+        vm.onStartDate(LocalDate.of(2026, 12, 13))
+        vm.onStartTime(LocalTime.of(9, 0))
+        vm.onEndDate(LocalDate.of(2026, 12, 13))
+        assertEquals(NewOpportunityState.Missing.END_TIME, vm.state.value.missing)
+        vm.onEndTime(LocalTime.of(8, 0))
+        assertEquals(NewOpportunityState.Missing.END_BEFORE_START, vm.state.value.missing)
+        vm.onEndTime(LocalTime.of(11, 0))
+        assertTrue(vm.state.value.canSave)
+        vm.onTopics("a b c d e f")
+        assertEquals(NewOpportunityState.Missing.TOPICS, vm.state.value.missing)
+        vm.onStartDate(null)
+        assertNull(vm.state.value.endDate)
+        assertNull(vm.state.value.endTime)
+    }
+
+    @Test fun `editing keeps the zone, and dates that weren't touched`() = runTest {
+        val tokyo = ZoneId.of("Asia/Tokyo")
+        val start = Instant.parse("2026-12-20T01:30:15Z")
+        val deadline = Instant.parse("2026-12-18T08:00:00Z")
+        opportunities.current = Outcome.Success(listingOf().copy(zone = tokyo, startsAt = start, applyBy = deadline, topics = listOf("tech")))
+        val vm = NewOpportunityViewModel("o1", opportunities, nairobi)
+        assertEquals(LocalTime.of(10, 30), vm.state.value.startTime)
+        assertFalse(vm.state.value.canSave)
+        vm.onTitle("Hackathon 2")
+        vm.save()
+        val sent = opportunities.created!!
+        assertEquals(tokyo, sent.zone)
+        assertEquals(start, sent.startsAt)
+        assertEquals(deadline, sent.applyBy)
+        assertEquals(listOf("tech"), sent.topics)
+        assertEquals("o1", vm.state.value.saved)
+        vm.onStartTime(LocalTime.of(11, 0))
+        assertEquals(Instant.parse("2026-12-20T02:00:00Z"), vm.state.value.startsAt)
+        vm.onApplyBy(LocalDate.of(2026, 12, 19))
+        assertEquals(Instant.parse("2026-12-19T14:59:00Z"), vm.state.value.applyByAt)
+    }
+
+    @Test fun `a listing that didn't load can be tried again`() = runTest {
+        opportunities.current = Outcome.Failure(AppError.Offline)
+        val vm = NewOpportunityViewModel("o1", opportunities, nairobi)
+        assertEquals(AppError.Offline, vm.state.value.loadError)
+        opportunities.current = Outcome.Success(listingOf())
+        vm.load()
+        assertEquals("Hackathon", vm.state.value.title)
+        assertNull(vm.state.value.loadError)
     }
 
     @Test fun `clearing the start date clears its time too`() {
-        val vm = NewOpportunityViewModel(opportunities, nairobi)
+        val vm = NewOpportunityViewModel(null, opportunities, nairobi)
         vm.onStartDate(LocalDate.of(2026, 12, 13))
         vm.onStartTime(LocalTime.of(6, 0))
         vm.onStartDate(null)

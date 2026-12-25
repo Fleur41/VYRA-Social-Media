@@ -38,6 +38,7 @@ private class FakeOpportunityApi : OpportunityApi {
     override suspend fun saved(path: String) = PageDto(null, listOf(SavedOpportunityDto(listing(), remind = true)))
     override suspend fun opportunity(id: String) = listing()
     override suspend fun create(body: NewOpportunityDto) = listing().also { created = body }
+    override suspend fun update(id: String, body: NewOpportunityDto) = listing().also { created = body; calls += "update:$id" }
     override suspend fun delete(id: String) = Unit
     override suspend fun close(id: String) = listing(status = "closed").also { calls += "close" }
     override suspend fun reopen(id: String) = listing().also { calls += "reopen" }
@@ -68,9 +69,9 @@ class OpportunityRepositoryTest {
     @Test fun `a new listing is sent in its own zone, without what doesn't apply`() = runTest {
         repository.create(
             NewOpportunity(
-                kind = OpportunityKind.EVENT, title = " Hackathon ", description = "Build", locationType = LocationType.REMOTE,
+                kind = OpportunityKind.EVENT, title = " Hackathon ", description = "Build", topics = listOf("tech"), locationType = LocationType.REMOTE,
                 locationText = "Nairobi", zone = ZoneId.of("Africa/Nairobi"), startsAt = Instant.parse("2026-12-13T03:00:00Z"),
-                applyBy = null, isPaid = false, compensation = "KES 2,000", link = " https://example.com ", accessibilityNotes = "",
+                endsAt = Instant.parse("2026-12-13T05:00:00Z"), applyBy = null, isPaid = false, compensation = "KES 2,000", link = " https://example.com ", accessibilityNotes = "",
             ),
         )
         val sent = api.created!!
@@ -78,6 +79,8 @@ class OpportunityRepositoryTest {
         assertEquals("", sent.locationText)
         assertEquals("", sent.compensation)
         assertEquals("2026-12-13T06:00:00+03:00", sent.startsAt)
+        assertEquals("2026-12-13T08:00:00+03:00", sent.endsAt)
+        assertEquals(listOf("tech"), sent.topics)
         assertEquals("Africa/Nairobi", sent.timezone)
         assertEquals("https://example.com", sent.externalUrl)
     }

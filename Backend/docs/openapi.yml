@@ -11114,6 +11114,10 @@ components:
           type: boolean
           readOnly: true
           default: false
+        viewer_remind:
+          type: boolean
+          readOnly: true
+          default: false
         viewer_responded:
           type: boolean
           readOnly: true
@@ -11142,6 +11146,7 @@ components:
       - title
       - topics
       - updated_at
+      - viewer_remind
       - viewer_responded
       - viewer_saved
     OpportunityKindEnum:

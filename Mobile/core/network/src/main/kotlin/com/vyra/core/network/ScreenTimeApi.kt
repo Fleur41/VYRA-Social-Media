@@ -35,7 +35,9 @@ data class TimeLimitsDto(
 
 internal object SendNulls : JsonAdapter.Factory {
     override fun create(type: Type, annotations: Set<Annotation>, moshi: Moshi): JsonAdapter<*>? =
-        if (type == TimeLimitsDto::class.java) moshi.nextAdapter<TimeLimitsDto>(this, type, annotations).serializeNulls() else null
+        if (type in WITH_NULLS) moshi.nextAdapter<Any>(this, type, annotations).serializeNulls() else null
+
+    private val WITH_NULLS = setOf<Type>(TimeLimitsDto::class.java, NewOpportunityDto::class.java)
 }
 
 interface ScreenTimeApi {

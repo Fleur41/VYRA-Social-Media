@@ -5,6 +5,7 @@ import com.squareup.moshi.JsonClass
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Url
@@ -45,6 +46,8 @@ data class OpportunityDto(
     /** English, from the server. */
     @Json(name = "safety_notice") val safetyNotice: String,
     @Json(name = "viewer_saved") val viewerSaved: Boolean,
+    /** Whether a reminder was asked for when saving. */
+    @Json(name = "viewer_remind") val viewerRemind: Boolean = false,
     @Json(name = "viewer_responded") val viewerResponded: Boolean,
 )
 
@@ -59,6 +62,7 @@ data class OpportunityResponseDto(
     @Json(name = "created_at") val createdAt: String,
 )
 
+/** A new listing, or all of one that was edited. A date that's `null` is sent, to take it away: see [SendNulls]. */
 @JsonClass(generateAdapter = true)
 data class NewOpportunityDto(
     val kind: String,
@@ -69,6 +73,7 @@ data class NewOpportunityDto(
     @Json(name = "location_text") val locationText: String,
     val timezone: String,
     @Json(name = "starts_at") val startsAt: String?,
+    @Json(name = "ends_at") val endsAt: String?,
     @Json(name = "apply_by") val applyBy: String?,
     @Json(name = "is_paid") val isPaid: Boolean,
     val compensation: String,
@@ -95,6 +100,9 @@ interface OpportunityApi {
 
     @POST("api/v1/opportunities/")
     suspend fun create(@Body body: NewOpportunityDto): OpportunityDto
+
+    @PATCH("api/v1/opportunities/{id}/")
+    suspend fun update(@Path("id") id: String, @Body body: NewOpportunityDto): OpportunityDto
 
     @DELETE("api/v1/opportunities/{id}/")
     suspend fun delete(@Path("id") id: String)

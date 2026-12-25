@@ -254,6 +254,14 @@ internal fun dateText(time: Instant, zone: ZoneId): String {
     }
 }
 
+/** Only the time when it ends the day it starts, there. */
+@Composable
+internal fun endText(start: Instant, end: Instant, zone: ZoneId): String {
+    if (start.atZone(zone).toLocalDate() != end.atZone(zone).toLocalDate()) return dateText(end, zone)
+    val locale = LocalLocale.current.platformLocale
+    return remember(end, zone, locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(end.atZone(zone)) }
+}
+
 @Composable
 internal fun kindText(kind: OpportunityKind?): String = kind?.let { stringResource(it.label) } ?: stringResource(R.string.kind_other)
 

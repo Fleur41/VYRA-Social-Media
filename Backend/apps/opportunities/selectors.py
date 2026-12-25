@@ -31,6 +31,7 @@ def visible_opportunities(viewer):
         .select_related("organizer", "community")
         .annotate(
             viewer_saved=Exists(SavedOpportunity.objects.filter(opportunity=OuterRef("pk"), user=viewer)),
+            viewer_remind=Exists(SavedOpportunity.objects.filter(opportunity=OuterRef("pk"), user=viewer, remind=True)),
             viewer_responded=Exists(
                 OpportunityResponse.objects.filter(
                     opportunity=OuterRef("pk"), user=viewer, status=OpportunityResponse.Status.SENT

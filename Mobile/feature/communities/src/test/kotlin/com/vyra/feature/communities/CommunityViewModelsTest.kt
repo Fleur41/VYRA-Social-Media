@@ -19,6 +19,8 @@ import com.vyra.core.data.ModLogEntry
 import com.vyra.core.data.NewCommunity
 import com.vyra.core.data.ProfileChanges
 import com.vyra.core.data.User
+import com.vyra.core.data.topicsOf
+import com.vyra.core.data.topicsText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

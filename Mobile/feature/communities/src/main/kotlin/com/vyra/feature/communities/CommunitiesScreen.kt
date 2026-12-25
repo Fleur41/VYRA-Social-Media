@@ -71,6 +71,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.vyra.core.data.Community
+import com.vyra.core.data.MAX_TOPICS
+import com.vyra.core.data.topicsOf
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton

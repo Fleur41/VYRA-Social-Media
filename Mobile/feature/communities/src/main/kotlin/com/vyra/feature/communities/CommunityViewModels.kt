@@ -15,7 +15,10 @@ import com.vyra.core.data.CommunityComment
 import com.vyra.core.data.CommunityPost
 import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.JoinRequest
+import com.vyra.core.data.MAX_TOPICS
 import com.vyra.core.data.NewCommunity
+import com.vyra.core.data.topicsOf
+import com.vyra.core.data.topicsText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,7 +60,6 @@ internal const val MAX_COMMENT = 1000
 internal const val MAX_NAME = 60
 internal const val MAX_DESCRIPTION = 500
 internal const val MAX_RULES = 2000
-internal const val MAX_TOPICS = 5
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -135,14 +137,6 @@ private val SLUG = Regex("^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$")
 /** "Nairobi Night Runners!" becomes "nairobi-night-runners". */
 internal fun slugOf(name: String): String =
     name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(50).trimEnd('-')
-
-/** "Photography, #Travel" is two topics. */
-internal fun topicsOf(text: String): List<String> =
-    text.lowercase().split(',', '#', ' ', '\n').map { it.trimStart('-', '_').take(30) }.filter { it.isNotEmpty() }.distinct()
-
-/** Only what a topic can hold, and what goes between two. */
-internal fun topicsText(value: String): String =
-    value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it in "-_#, " }.take(200)
 
 @HiltViewModel
 class NewCommunityViewModel @Inject constructor(private val communities: CommunityRepository) : ViewModel() {

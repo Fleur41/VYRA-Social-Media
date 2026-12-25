@@ -280,9 +280,9 @@ Kinds: `collaboration, project, learning, event, creator_partnership, volunteer`
 | Method | Path | Notes |
 |---|---|---|
 | GET / POST | `opportunities/` | filters: `q, kind, location_type, topic, community, is_paid, starts_after, starts_before, include_past, status (open\|closed)`. POST `{kind, title, description, topics?, community?, location_type, location_text (unless remote), timezone (IANA), starts_at (events), ends_at?, apply_by?, is_paid, compensation?, external_url (https)?, accessibility_notes?}`. Throttle: `opportunities` |
-| GET / PATCH / DELETE | `opportunities/{id}/` | organizer edits; a held listing stays held after edits |
+| GET / PATCH / DELETE | `opportunities/{id}/` | organizer edits. New wording goes through the scam check again (closed listings too); a held listing stays held after edits. A new deadline or start brings a new reminder to those who asked for one |
 | POST | `opportunities/{id}/close/` · `reopen/` | organizer |
-| POST / DELETE | `opportunities/{id}/save/` | `{remind?}`: one push `OPPORTUNITY_REMINDER_LEAD_HOURS` (24) before the deadline, or the start |
+| POST / DELETE | `opportunities/{id}/save/` | `{remind?}`: one push `OPPORTUNITY_REMINDER_LEAD_HOURS` (24) before the deadline, or the start. Saving again changes the reminder; `viewer_remind` says how it is set |
 | POST / DELETE | `opportunities/{id}/respond/` | `{message?}`, only the organizer sees it; 409 when closed or past `apply_by`. Throttle: `opportunity_responses` |
 | GET | `opportunities/{id}/responses/` | organizer only |
 | GET | `me/opportunities/` · `me/opportunities/saved/` · `me/opportunities/responses/` | |

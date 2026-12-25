@@ -101,4 +101,17 @@
     <string name="change">Change</string>
     <string name="ok">OK</string>
     <string name="start_time">Start time</string>
+    <string name="edit_listing">Edit listing</string>
+    <string name="save_listing">Save changes</string>
+    <string name="listing_topics">Topics (optional)</string>
+    <string name="listing_topics_hint">Up to %1$d, with commas between them. They help people find it.</string>
+    <string name="ends_optional">Ends (optional)</string>
+    <string name="end_time">End time</string>
+    <string name="missing_end_time">Choose an end time.</string>
+    <string name="end_before_start">The end can\'t be before the start.</string>
+    <string name="too_many_topics">That\'s too many topics.</string>
+    <string name="listing_discard_question">Discard your changes?</string>
+    <string name="listing_discard">Discard</string>
+    <string name="listing_keep_editing">Keep editing</string>
+    <string name="saved_listing">Saved listing</string>
 </resources>

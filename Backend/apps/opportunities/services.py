@@ -15,13 +15,14 @@ from .signals import held_for_review
 
 logger = logging.getLogger(__name__)
 S = Opportunity.Status
+SCREENED = ("title", "description", "compensation")
 
 
 def _screen(opp):
-    """Hold listings that match a scam pattern for staff review."""
-    flags = scam_flags(opp.title, opp.description, opp.compensation)
+    """Hold listings that match a scam pattern for staff review, closed ones too: they can be reopened."""
+    flags = scam_flags(*(getattr(opp, name) for name in SCREENED))
     opp.review_flags = flags
-    if flags and opp.status == S.OPEN:
+    if flags and opp.status in (S.OPEN, S.CLOSED):
         opp.status = S.UNDER_REVIEW
     return bool(flags)
 
@@ -57,14 +58,20 @@ def update_opportunity(user, opp, **fields):
     _require_organizer(user, opp)
     if opp.status == S.REMOVED:
         raise Conflict("This listing was removed by moderators and can't be edited.")
+    was_held = opp.status == S.UNDER_REVIEW
+    due = opp.apply_by or opp.starts_at
+    words = [getattr(opp, name) for name in SCREENED]
     for name, value in fields.items():
         setattr(opp, name, value)
-    was_flagged = bool(opp.review_flags)
+    # Only new words are checked: a new date doesn't undo a moderator's approval.
     # A held listing stays held after edits: removing the trigger words isn't an approval.
-    flagged = _screen(opp)
+    flagged = words != [getattr(opp, name) for name in SCREENED] and _screen(opp)
     opp.save()
-    if flagged and not was_flagged:
+    if flagged and not was_held:
         _after_screen(opp, flagged)
+    if (opp.apply_by or opp.starts_at) != due:
+        # Those reminded of the old date are reminded of the new one too.
+        SavedOpportunity.objects.filter(opportunity=opp, reminded_at__isnull=False).update(reminded_at=None)
     return opp
 
 

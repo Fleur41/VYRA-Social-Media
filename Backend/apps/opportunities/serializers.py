@@ -24,6 +24,7 @@ class OpportunitySerializer(serializers.ModelSerializer):
     provenance = serializers.SerializerMethodField()
     safety_notice = serializers.SerializerMethodField()
     viewer_saved = serializers.BooleanField(read_only=True, default=False)
+    viewer_remind = serializers.BooleanField(read_only=True, default=False)
     viewer_responded = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
@@ -53,6 +54,7 @@ class OpportunitySerializer(serializers.ModelSerializer):
             "provenance",
             "safety_notice",
             "viewer_saved",
+            "viewer_remind",
             "viewer_responded",
         )
         read_only_fields = fields
@@ -143,6 +145,7 @@ class SavedOpportunitySerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["opportunity"]["viewer_saved"] = True
+        data["opportunity"]["viewer_remind"] = instance.remind
         return data
 
 
