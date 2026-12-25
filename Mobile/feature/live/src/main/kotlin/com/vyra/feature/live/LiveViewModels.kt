@@ -10,6 +10,8 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.AppScope
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.AccountRepository
+import com.vyra.core.data.Community
+import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.Live
 import com.vyra.core.data.LiveAudience
 import com.vyra.core.data.LiveComment
@@ -19,6 +21,11 @@ import com.vyra.core.data.LiveStatus
 import com.vyra.core.data.LiveUpdate
 import com.vyra.core.data.User
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -33,13 +40,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import javax.inject.Inject
 
+/** With a community (its slug and name), only its lives. */
 @Serializable
-data object LivesRoute
+data class LivesRoute(val community: String? = null, val name: String? = null)
 
+/** With a community, the live starts out set to its members. */
 @Serializable
-data object GoLiveRoute
+data class GoLiveRoute(val community: String? = null, val name: String? = null)
+
+/** Where a community live goes. */
+data class LiveCommunity(val slug: String, val name: String)
+
+private fun SavedStateHandle.community(): LiveCommunity? = get<String>("community")?.let { LiveCommunity(it, get<String>("name").orEmpty()) }
 
 @Serializable
 data class LiveRoute(val id: String)
@@ -48,14 +61,15 @@ data class LiveRoute(val id: String)
 data class LiveViewersRoute(val id: String)
 
 @HiltViewModel
-class LivesViewModel @Inject constructor(lives: LiveRepository) : ViewModel() {
+class LivesViewModel @Inject constructor(handle: SavedStateHandle, lives: LiveRepository) : ViewModel() {
+    val community = handle.community()
     private val version = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val onAir: Flow<PagingData<Live>> = version.flatMapLatest { lives.onAir() }.cachedIn(viewModelScope)
+    val onAir: Flow<PagingData<Live>> = version.flatMapLatest { lives.onAir(community?.slug) }.cachedIn(viewModelScope)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val comingUp: Flow<PagingData<Live>> = version.flatMapLatest { lives.comingUp() }.cachedIn(viewModelScope)
+    val comingUp: Flow<PagingData<Live>> = version.flatMapLatest { lives.comingUp(community?.slug) }.cachedIn(viewModelScope)
 
     /** Lives start and end all the time, so the lists are fetched again on coming back. */
     fun refresh() = version.update { it + 1 }
@@ -64,13 +78,24 @@ class LivesViewModel @Inject constructor(lives: LiveRepository) : ViewModel() {
 data class GoLiveState(
     val title: String = "",
     val audience: LiveAudience = LiveAudience.PUBLIC,
+    /** Chosen when the audience is a community. */
+    val community: LiveCommunity? = null,
     val chatEnabled: Boolean = true,
+    /** Planned for [date] and [time] instead of starting right away. */
+    val later: Boolean = false,
+    val date: LocalDate? = null,
+    val time: LocalTime? = null,
+    /** That moment has passed. */
+    val tooEarly: Boolean = false,
     val creating: Boolean = false,
     val error: AppError? = null,
     /** Set up; the room screen puts it on air. */
     val createdId: String? = null,
 ) {
-    val canCreate get() = !creating && title.isNotBlank()
+    val canCreate
+        get() = !creating && title.isNotBlank() && !tooEarly &&
+            (audience != LiveAudience.COMMUNITY || community != null) &&
+            (!later || (date != null && time != null))
 
     internal companion object {
         const val MAX_TITLE = 100
@@ -78,20 +103,44 @@ data class GoLiveState(
 }
 
 @HiltViewModel
-class GoLiveViewModel @Inject constructor(private val lives: LiveRepository) : ViewModel() {
-    private val _state = MutableStateFlow(GoLiveState())
+class GoLiveViewModel(
+    community: LiveCommunity?,
+    private val lives: LiveRepository,
+    communities: CommunityRepository,
+    private val clock: Clock,
+) : ViewModel() {
+    @Inject constructor(handle: SavedStateHandle, lives: LiveRepository, communities: CommunityRepository) :
+        this(handle.community(), lives, communities, Clock.systemDefaultZone())
+
+    /** Those the person can go live in. */
+    val communities: Flow<PagingData<Community>> = communities.mine().cachedIn(viewModelScope)
+
+    private val _state = MutableStateFlow(
+        GoLiveState(audience = if (community == null) LiveAudience.PUBLIC else LiveAudience.COMMUNITY, community = community),
+    )
     val state: StateFlow<GoLiveState> = _state.asStateFlow()
 
     fun onTitle(value: String) = _state.update { it.copy(title = value.take(GoLiveState.MAX_TITLE), error = null) }
     fun onAudience(value: LiveAudience) = _state.update { it.copy(audience = value) }
+    fun onCommunity(value: Community) = _state.update { it.copy(community = LiveCommunity(value.slug, value.name)) }
     fun onChat(value: Boolean) = _state.update { it.copy(chatEnabled = value) }
+    fun onLater(value: Boolean) = _state.update { it.copy(later = value, tooEarly = false, error = null) }
+    fun onWhen(date: LocalDate, time: LocalTime) =
+        _state.update { it.copy(date = date, time = time, tooEarly = !startOf(date, time).isAfter(clock.instant()), error = null) }
+
+    fun today(): LocalDate = LocalDate.now(clock)
+    private fun startOf(date: LocalDate, time: LocalTime): Instant = date.atTime(time).atZone(clock.zone).toInstant()
 
     fun create() {
         val form = _state.value
         if (!form.canCreate) return
+        val startsAt = if (form.later && form.date != null && form.time != null) startOf(form.date, form.time) else null
+        // The form may have been open for a while.
+        if (startsAt != null && !startsAt.isAfter(clock.instant())) return _state.update { it.copy(tooEarly = true) }
         _state.update { it.copy(creating = true, error = null) }
         viewModelScope.launch {
-            val result = lives.create(form.title, form.audience, form.chatEnabled)
+            val community = form.community?.slug.takeIf { form.audience == LiveAudience.COMMUNITY }
+            val result = lives.create(form.title, form.audience, form.chatEnabled, community, startsAt)
             _state.update {
                 when (result) {
                     is Outcome.Success -> it.copy(creating = false, createdId = result.data.id)
@@ -114,6 +163,9 @@ enum class RoomPhase {
 
     /** Not started yet: nothing to watch. */
     NOT_STARTED,
+
+    /** The host called off a planned live. */
+    CANCELLED,
     ENDED,
 
     /** The host removed this person. */
@@ -134,6 +186,8 @@ data class LiveRoomState(
     val sending: Boolean = false,
     val microphoneOn: Boolean = true,
     val noticeShown: Boolean = true,
+    /** The host's planned live is being moved or cancelled. */
+    val changing: Boolean = false,
     val error: AppError? = null,
 )
 
@@ -187,8 +241,33 @@ class LiveRoomViewModel(
                 live.status == LiveStatus.ENDED -> _state.update { it.copy(phase = RoomPhase.ENDED) }
                 // The host decides when; the screen asks for the camera first.
                 isHost -> _state.update { it.copy(phase = RoomPhase.READY) }
-                live.status == LiveStatus.SCHEDULED -> _state.update { it.copy(phase = RoomPhase.NOT_STARTED) }
+                live.status == LiveStatus.SCHEDULED -> waitForStart()
                 else -> connect()
+            }
+        }
+    }
+
+    /** Nobody but the host is told when a live they have open starts, so it's asked for now and then. */
+    private fun waitForStart() {
+        _state.update { it.copy(phase = RoomPhase.NOT_STARTED) }
+        polling?.cancel()
+        polling = viewModelScope.launch {
+            while (true) {
+                delay(VIEWER_POLL_MS)
+                val live = when (val result = lives.live(id)) {
+                    is Outcome.Success -> result.data
+                    is Outcome.Failure -> {
+                        // Cancelled, unless it's only the connection.
+                        if ((result.error as? AppError.Api)?.status != 404) continue
+                        return@launch _state.update { it.copy(phase = RoomPhase.CANCELLED) }
+                    }
+                }
+                _state.update { it.copy(live = live) }
+                when (live.status) {
+                    LiveStatus.SCHEDULED -> Unit
+                    LiveStatus.LIVE -> return@launch connect()
+                    LiveStatus.ENDED -> return@launch _state.update { it.copy(phase = RoomPhase.ENDED) }
+                }
             }
         }
     }
@@ -336,10 +415,33 @@ class LiveRoomViewModel(
         }
     }
 
-    /** The host leaves before going on air: the live isn't kept waiting. */
+    fun reschedule(startsAt: Instant) = change {
+        when (val result = lives.reschedule(id, startsAt)) {
+            is Outcome.Success -> _state.update { it.copy(live = result.data) }
+            is Outcome.Failure -> _state.update { it.copy(error = result.error) }
+        }
+    }
+
+    fun cancelPlan(onDone: () -> Unit) = change {
+        when (val result = lives.cancel(id)) {
+            is Outcome.Success -> onDone()
+            is Outcome.Failure -> _state.update { it.copy(error = result.error) }
+        }
+    }
+
+    private fun change(work: suspend () -> Unit) {
+        if (_state.value.changing) return
+        _state.update { it.copy(changing = true, error = null) }
+        viewModelScope.launch {
+            work()
+            _state.update { it.copy(changing = false) }
+        }
+    }
+
+    /** The host leaves before going on air: the live isn't kept waiting, unless it's planned for a set time. */
     fun cancelSetup(onDone: () -> Unit) {
         val live = _state.value.live
-        if (!_state.value.isHost || live?.status != LiveStatus.SCHEDULED) return onDone()
+        if (!_state.value.isHost || live?.status != LiveStatus.SCHEDULED || live.isPlanned) return onDone()
         appScope.launch { lives.cancel(id) }
         onDone()
     }

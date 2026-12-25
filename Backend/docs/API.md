@@ -292,9 +292,9 @@ Video goes through the media server (LiveKit), never Django. `LIVE_PROVIDER=disa
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / POST | `lives/?status=live\|scheduled&community=&host=` | POST `{title, audience?, community? (slug, for community lives), scheduled_for?, chat_enabled?}` → `scheduled`. Throttle: `lives` |
-| GET / PATCH / DELETE | `lives/{id}/` | PATCH (host) `{title?, chat_enabled?}`; DELETE cancels a live that hasn't started |
-| POST | `lives/{id}/start/` | host → `{session, credentials {url, token, expires_in}}` (publish). One live per host (409) |
+| GET / POST | `lives/?status=live\|scheduled&community=&host=` | `scheduled`: lives with a time set, soonest first, until an hour after it (the host's own stay longer). POST `{title, audience?, community? (slug, for community lives), scheduled_for? (still to come), chat_enabled?}` → `scheduled`. Throttle: `lives` |
+| GET / PATCH / DELETE | `lives/{id}/` | PATCH (host) `{title?, chat_enabled?, scheduled_for? (before it starts)}`; DELETE cancels a live that hasn't started |
+| POST | `lives/{id}/start/` | host → `{session, credentials {url, token, expires_in}}` (publish). One live per host (409). Community lives: 403 if the host is no longer a member |
 | POST | `lives/{id}/join/` | → watch-only credentials; 409 unless on air |
 | POST | `lives/{id}/leave/` · `end/` | `end`: host |
 | GET | `lives/{id}/viewers/` | host only |

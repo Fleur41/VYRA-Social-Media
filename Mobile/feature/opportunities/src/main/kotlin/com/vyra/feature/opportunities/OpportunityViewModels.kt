@@ -362,7 +362,7 @@ class NewOpportunityViewModel(
     }
 
     /** The first day that can still be picked. */
-    fun today(): Instant = clock.instant()
+    fun today(): LocalDate = LocalDate.now(clock)
 
     private fun edit(change: (NewOpportunityState) -> NewOpportunityState) = _state.update { change(it).copy(error = null) }
 }

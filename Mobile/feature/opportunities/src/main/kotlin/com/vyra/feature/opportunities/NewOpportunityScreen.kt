@@ -16,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -28,25 +26,19 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -65,12 +57,10 @@ import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import com.vyra.core.ui.PickDate
+import com.vyra.core.ui.PickTime
+import com.vyra.core.ui.dayText
+import com.vyra.core.ui.timeText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,7 +194,7 @@ fun NewOpportunityScreen(onClose: () -> Unit, onSaved: (String) -> Unit, viewMod
             viewModel.onStartDate(it)
             picking = Picking.START_TIME
         }
-        Picking.START_TIME -> PickTime(R.string.start_time, state.startTime, onDismiss = { picking = null }) {
+        Picking.START_TIME -> PickTime(stringResource(R.string.start_time), state.startTime, onDismiss = { picking = null }) {
             viewModel.onStartTime(it)
             picking = null
         }
@@ -213,7 +203,7 @@ fun NewOpportunityScreen(onClose: () -> Unit, onSaved: (String) -> Unit, viewMod
             viewModel.onEndDate(it)
             picking = Picking.END_TIME
         }
-        Picking.END_TIME -> PickTime(R.string.end_time, state.endTime ?: state.startTime?.plusHours(1), onDismiss = { picking = null }) {
+        Picking.END_TIME -> PickTime(stringResource(R.string.end_time), state.endTime ?: state.startTime?.plusHours(1), onDismiss = { picking = null }) {
             viewModel.onEndTime(it)
             picking = null
         }
@@ -279,53 +269,4 @@ private fun DateRow(label: String, value: String?, onPick: () -> Unit, onClear: 
         if (value != null) TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
         OutlinedButton(onClick = onPick) { Text(stringResource(if (value == null) R.string.pick_date else R.string.change)) }
     }
-}
-
-@Composable
-private fun dayText(day: LocalDate): String {
-    val locale = LocalLocale.current.platformLocale
-    return remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(day) }
-}
-
-@Composable
-private fun timeText(time: LocalTime): String {
-    val locale = LocalLocale.current.platformLocale
-    return remember(time, locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time) }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PickDate(current: LocalDate?, now: Instant, onDismiss: () -> Unit, onPicked: (LocalDate) -> Unit) {
-    // The picker works in UTC days; nothing in the past can be chosen.
-    val today = now.atZone(ZoneOffset.UTC).toLocalDate()
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = current?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) =
-                !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isBefore(today)
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = { state.selectedDateMillis?.let { onPicked(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } },
-                enabled = state.selectedDateMillis != null,
-            ) { Text(stringResource(R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) { DatePicker(state) }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PickTime(title: Int, current: LocalTime?, onDismiss: () -> Unit, onPicked: (LocalTime) -> Unit) {
-    val state = rememberTimePickerState(initialHour = current?.hour ?: 9, initialMinute = current?.minute ?: 0)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { TimePicker(state) },
-        confirmButton = { TextButton(onClick = { onPicked(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.ok)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }

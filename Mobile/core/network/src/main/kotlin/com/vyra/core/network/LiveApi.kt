@@ -45,7 +45,14 @@ data class NewLiveDto(
     val title: String,
     val audience: String,
     @Json(name = "chat_enabled") val chatEnabled: Boolean,
+    /** Only for a community live: its slug. */
+    val community: String? = null,
+    /** `null` when it starts right away. */
+    @Json(name = "scheduled_for") val scheduledFor: String? = null,
 )
+
+@JsonClass(generateAdapter = true)
+data class LiveTimeDto(@Json(name = "scheduled_for") val scheduledFor: String)
 
 @JsonClass(generateAdapter = true)
 data class LiveChatSettingDto(@Json(name = "chat_enabled") val chatEnabled: Boolean)
@@ -81,6 +88,10 @@ interface LiveApi {
 
     @PATCH("api/v1/lives/{id}/")
     suspend fun setChat(@Path("id") id: String, @Body body: LiveChatSettingDto): LiveSessionDto
+
+    /** Only before it starts. */
+    @PATCH("api/v1/lives/{id}/")
+    suspend fun reschedule(@Path("id") id: String, @Body body: LiveTimeDto): LiveSessionDto
 
     /** The host goes on air, or back on after losing the connection. */
     @POST("api/v1/lives/{id}/start/")

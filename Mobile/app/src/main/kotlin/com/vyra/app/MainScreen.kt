@@ -520,14 +520,14 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onTag = { nav.navigate(HashtagRoute(it)) { launchSingleTop = true } },
                     onCommunities = { nav.navigate(CommunitiesRoute) { launchSingleTop = true } },
                     onOpportunities = { nav.navigate(OpportunitiesRoute) { launchSingleTop = true } },
-                    onLives = { nav.navigate(LivesRoute) { launchSingleTop = true } },
+                    onLives = { nav.navigate(LivesRoute()) { launchSingleTop = true } },
                 )
             }
             composable<LivesRoute> {
                 LivesScreen(
                     onBack = onBack,
                     onLive = { onDestination(Destination.Live(it)) },
-                    onGoLive = { nav.navigate(GoLiveRoute) { launchSingleTop = true } },
+                    onGoLive = { nav.navigate(GoLiveRoute(it?.slug, it?.name)) { launchSingleTop = true } },
                 )
             }
             composable<GoLiveRoute> {
@@ -595,6 +595,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onRequests = { onDestination(Destination.JoinRequests(it)) },
                     onMembers = { nav.navigate(CommunityMembersRoute(it)) { launchSingleTop = true } },
                     onManage = { nav.navigate(ManageCommunityRoute(it)) { launchSingleTop = true } },
+                    onLives = { nav.navigate(LivesRoute(it.slug, it.name)) { launchSingleTop = true } },
                     onReportPost = { onReport(ReportTarget.COMMUNITY_POST, it.id, it.author.username) },
                     onReportCommunity = { onReport(ReportTarget.COMMUNITY, it.id, "") },
                 )

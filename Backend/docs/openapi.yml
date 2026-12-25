@@ -12367,6 +12367,9 @@ components:
           maxLength: 100
         chat_enabled:
           type: boolean
+        scheduled_for:
+          type: string
+          format: date-time
     PatchedMeRequest:
       type: object
       properties:

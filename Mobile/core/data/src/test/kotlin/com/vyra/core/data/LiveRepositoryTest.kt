@@ -15,6 +15,7 @@ import com.vyra.core.network.LiveCredentialsDto
 import com.vyra.core.network.LiveEvent
 import com.vyra.core.network.LiveJoinDto
 import com.vyra.core.network.LiveSessionDto
+import com.vyra.core.network.LiveTimeDto
 import com.vyra.core.network.LiveViewerDto
 import com.vyra.core.network.NewLiveDto
 import com.vyra.core.network.PageDto
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 
 private val host = UserDto("u1", "amina", "Amina", "/media/avatars/a.jpg", false)
 
@@ -48,6 +50,8 @@ private class FakeLiveApi : LiveApi {
     override suspend fun lives(path: String) = PageDto(null, listOf(session()))
     override suspend fun live(id: String) = session()
     override suspend fun create(body: NewLiveDto) = session("scheduled").also { created = body }
+    var movedTo: String? = null
+    override suspend fun reschedule(id: String, body: LiveTimeDto) = session("scheduled").also { movedTo = body.scheduledFor }
     override suspend fun cancel(id: String) = Unit
     override suspend fun setChat(id: String, body: LiveChatSettingDto) = session()
     override suspend fun start(id: String) = LiveJoinDto(session(), LiveCredentialsDto("ws://localhost:7880", "t"))
@@ -88,6 +92,13 @@ class LiveRepositoryTest {
         AppConfig("http://localhost:8000/", "1.0", "", logNetwork = false),
     )
 
+    @Test fun `a planned community live sends its time and community`() = runTest {
+        repository.create(" Q&A ", LiveAudience.COMMUNITY, true, "makers", Instant.parse("2027-01-05T06:00:00Z"))
+        assertEquals(NewLiveDto("Q&A", "community", true, "makers", "2027-01-05T06:00:00Z"), api.created)
+        repository.reschedule("s1", Instant.parse("2027-01-06T06:00:00Z"))
+        assertEquals("2027-01-06T06:00:00Z", api.movedTo)
+    }
+
     @Test fun `only the newest comments are kept, oldest first`() = runTest {
         val comments = (repository.comments("s1") as Outcome.Success).data
         assertEquals(LiveRepository.LATEST_COMMENTS, comments.size)
@@ -105,7 +116,7 @@ class LiveRepositoryTest {
     }
 
     @Test fun `a new live is sent trimmed with its audience`() = runTest {
-        repository.create("  Cooking ugali ", LiveAudience.FOLLOWERS, chatEnabled = false)
+        repository.create("  Cooking ugali ", LiveAudience.FOLLOWERS, chatEnabled = false, community = null, startsAt = null)
         assertEquals(NewLiveDto("Cooking ugali", "followers", false), api.created)
     }
 

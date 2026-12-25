@@ -144,6 +144,60 @@ def test_cancel_scheduled_and_stale_cleanup(make_user, client_for, go_live):
     assert reasons == {"Studio session": "timeout", "forgotten": "not_started"}
 
 
+def test_planned_lives_are_listed_soonest_first(make_user, client_for):
+    host, fan = make_user("host"), make_user("fan")
+    c, now = client_for(host), timezone.now()
+
+    def plan(title, when=None):
+        return c.post(f"{API}/lives/", {"title": title, "scheduled_for": when}, format="json")
+
+    def coming(client):
+        return [s["title"] for s in client.get(f"{API}/lives/?status=scheduled").json()["results"]]
+
+    assert plan("past", now - timedelta(minutes=1)).status_code == 400
+    later = plan("later", now + timedelta(days=3)).json()
+    soon = plan("soon", now + timedelta(days=2)).json()
+    plan("being set up")
+    assert coming(client_for(fan)) == coming(c) == ["soon", "later"]
+    first = client_for(fan).get(f"{API}/lives/?status=scheduled&page_size=1").json()
+    assert [s["title"] for s in client_for(fan).get(first["next"]).json()["results"]] == ["later"]
+
+    url = f"{API}/lives/{later['id']}/"
+    assert c.patch(url, {"scheduled_for": now - timedelta(days=1)}, format="json").status_code == 400
+    assert c.patch(url, {"scheduled_for": None}, format="json").status_code == 400
+    assert client_for(fan).patch(url, {"scheduled_for": now + timedelta(days=1)}, format="json").status_code == 403
+    assert c.patch(url, {"scheduled_for": now + timedelta(days=1)}, format="json").status_code == 200
+    assert coming(c) == ["later", "soon"]
+
+    # The host didn't show up: only they still see it.
+    LiveSession.objects.filter(pk=later["id"]).update(scheduled_for=now - timedelta(hours=2))
+    assert coming(client_for(fan)) == ["soon"]
+    assert coming(c) == ["later", "soon"]
+
+    assert c.post(f"{API}/lives/{soon['id']}/start/").status_code == 200
+    late = c.patch(f"{API}/lives/{soon['id']}/", {"scheduled_for": now + timedelta(days=1)}, format="json")
+    assert late.status_code == 409
+
+
+def test_a_planned_community_live_needs_its_host_in_the_community(make_user, client_for):
+    owner, host = make_user("owner"), make_user("host")
+    client_for(owner).post(f"{API}/communities/", {"name": "Makers", "slug": "makers"}, format="json")
+    client_for(host).post(f"{API}/communities/makers/join/")
+    body = {
+        "title": "Q&A",
+        "audience": "community",
+        "community": "makers",
+        "scheduled_for": timezone.now() + timedelta(days=1),
+    }
+    sid = client_for(host).post(f"{API}/lives/", body, format="json").json()["id"]
+    coming = f"{API}/lives/?status=scheduled&community=makers"
+    assert len(client_for(owner).get(coming).json()["results"]) == 1
+    client_for(owner).post(f"{API}/communities/makers/members/host/remove/", {}, format="json")
+    assert client_for(owner).get(coming).json()["results"] == []
+    assert client_for(host).post(f"{API}/lives/{sid}/start/").status_code == 403
+    assert LiveSession.objects.get(pk=sid).status == "scheduled"
+
+
 def test_chat_retention(make_user, client_for, go_live):
     host = make_user("host")
     sid = go_live(host)["session"]["id"]

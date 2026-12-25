@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -54,6 +55,12 @@ class LiveSessionSerializer(serializers.ModelSerializer):
         return recording_notice()
 
 
+def _still_to_come(value):
+    if value is not None and value <= timezone.now():
+        raise serializers.ValidationError("Choose a time that's still to come.")
+    return value
+
+
 class LiveCreateSerializer(serializers.ModelSerializer):
     community = serializers.SlugField(required=False, allow_null=True)
 
@@ -61,11 +68,18 @@ class LiveCreateSerializer(serializers.ModelSerializer):
         model = LiveSession
         fields = ("title", "audience", "community", "scheduled_for", "chat_enabled")
 
+    def validate_scheduled_for(self, value):
+        return _still_to_come(value)
+
 
 class LiveUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = LiveSession
-        fields = ("title", "chat_enabled")
+        fields = ("title", "chat_enabled", "scheduled_for")
+        extra_kwargs = {"scheduled_for": {"allow_null": False}}
+
+    def validate_scheduled_for(self, value):
+        return _still_to_come(value)
 
 
 class JoinCredentialsSerializer(serializers.Serializer):

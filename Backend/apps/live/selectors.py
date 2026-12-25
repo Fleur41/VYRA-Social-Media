@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
 from rest_framework.exceptions import NotFound
 
 from apps.communities.models import Membership
@@ -25,6 +28,23 @@ def watchable_sessions(viewer):
         .exclude(host_id__in=blocked_user_ids(viewer))
         .exclude(Exists(removed))
         .select_related("host", "community")
+    )
+
+
+def planned_sessions(viewer):
+    """
+    Lives with a time set, for "coming up". Others stop seeing one an hour after its time, and one
+    whose host is no longer in the community. A live without a time is only being set up.
+    """
+    host_is_member = Membership.objects.filter(
+        user=OuterRef("host"), community=OuterRef("community"), status=Membership.Status.ACTIVE
+    )
+    return watchable_sessions(viewer).filter(
+        Q(host=viewer)
+        | Q(scheduled_for__gte=timezone.now() - timedelta(hours=1))
+        & (~Q(audience=A.COMMUNITY) | Exists(host_is_member)),
+        status=LiveSession.Status.SCHEDULED,
+        scheduled_for__isnull=False,
     )
 
 

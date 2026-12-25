@@ -2,11 +2,14 @@ package com.vyra.feature.live
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
+import com.vyra.core.data.Community
+import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.Live
 import com.vyra.core.data.LiveAudience
 import com.vyra.core.data.LiveComment
@@ -17,8 +20,15 @@ import com.vyra.core.data.LiveStatus
 import com.vyra.core.data.LiveUpdate
 import com.vyra.core.data.ProfileChanges
 import com.vyra.core.data.User
+import java.lang.reflect.Proxy
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +38,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +46,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
 
 private val amina = User("u1", "amina", "Amina", null, false)
 
@@ -52,10 +62,13 @@ private class FakeLives : LiveRepository {
     val updates = MutableSharedFlow<LiveUpdate>(extraBufferCapacity = 16)
     val calls = mutableListOf<String>()
 
-    override fun onAir(): Flow<PagingData<Live>> = emptyFlow()
-    override fun comingUp(): Flow<PagingData<Live>> = emptyFlow()
-    override suspend fun live(id: String) = Outcome.Success(current)
-    override suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean) = Outcome.Success(live(LiveStatus.SCHEDULED))
+    override fun onAir(community: String?): Flow<PagingData<Live>> = emptyFlow()
+    override fun comingUp(community: String?): Flow<PagingData<Live>> = emptyFlow()
+    var liveError: AppError? = null
+    override suspend fun live(id: String): Outcome<Live> = liveError?.let { Outcome.Failure(it) } ?: Outcome.Success(current)
+    override suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean, community: String?, startsAt: Instant?) =
+        Outcome.Success(live(LiveStatus.SCHEDULED)).also { calls += "create $audience $community $startsAt" }
+    override suspend fun reschedule(id: String, startsAt: Instant) = Outcome.Success(current.copy(scheduledFor = startsAt))
     override suspend fun cancel(id: String) = Outcome.Success(Unit).also { calls += "cancel" }
     override suspend fun start(id: String) = Outcome.Success(LivePass(current, "ws://x", "t")).also { calls += "start" }
     override suspend fun end(id: String) = Outcome.Success(live(LiveStatus.ENDED)).also { calls += "end" }
@@ -70,6 +83,11 @@ private class FakeLives : LiveRepository {
     override suspend fun deleteComment(commentId: String) = Outcome.Success(Unit)
     override fun updates(id: String): Flow<LiveUpdate> = updates
 }
+
+/** Only the list for choosing one is used. */
+private val NoCommunities = Proxy.newProxyInstance(
+    CommunityRepository::class.java.classLoader, arrayOf(CommunityRepository::class.java),
+) { _, method, _ -> if (method.name == "mine") emptyFlow<PagingData<Community>>() else error(method.name) } as CommunityRepository
 
 private class FakeMedia : LiveMedia {
     override val state = MutableStateFlow(MediaState.IDLE)
@@ -136,6 +154,80 @@ class LiveViewModelsTest {
         room(me = "u1").cancelSetup { left = true }
         assertTrue(left)
         assertEquals(listOf("cancel"), lives.calls)
+    }
+
+    @Test fun `leaving a planned live keeps it, and it can be moved or cancelled`() {
+        lives.current = live(LiveStatus.SCHEDULED).copy(scheduledFor = Instant.parse("2027-01-05T06:00:00Z"))
+        val viewModel = room(me = "u1")
+        var left = 0
+        viewModel.cancelSetup { left++ }
+        assertEquals(1, left)
+        assertTrue(lives.calls.isEmpty())
+        val moved = Instant.parse("2027-01-06T06:00:00Z")
+        viewModel.reschedule(moved)
+        assertEquals(moved, viewModel.state.value.live?.scheduledFor)
+        assertFalse(viewModel.state.value.changing)
+        viewModel.cancelPlan { left++ }
+        assertEquals(2, left)
+        assertEquals(listOf("cancel"), lives.calls)
+    }
+
+    @Test fun `a viewer waiting for a planned live joins when it starts`() = runTest {
+        lives.current = live(LiveStatus.SCHEDULED)
+        val viewModel = room()
+        assertEquals(RoomPhase.NOT_STARTED, viewModel.state.value.phase)
+        lives.liveError = AppError.Offline
+        testScheduler.advanceTimeBy(LiveRoomViewModel.VIEWER_POLL_MS + 1)
+        assertEquals(RoomPhase.NOT_STARTED, viewModel.state.value.phase)
+        lives.liveError = null
+        lives.current = live()
+        testScheduler.advanceTimeBy(LiveRoomViewModel.VIEWER_POLL_MS + 1)
+        assertEquals(RoomPhase.ON_AIR, viewModel.state.value.phase)
+        assertEquals(listOf("join"), lives.calls)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test fun `a viewer waiting is told when it's cancelled`() = runTest {
+        lives.current = live(LiveStatus.SCHEDULED)
+        val viewModel = room()
+        lives.liveError = AppError.Api(404, "not_found", "Live not found.")
+        testScheduler.advanceTimeBy(LiveRoomViewModel.VIEWER_POLL_MS + 1)
+        assertEquals(RoomPhase.CANCELLED, viewModel.state.value.phase)
+    }
+
+    private fun goLive(community: LiveCommunity? = null) = GoLiveViewModel(
+        community, lives, NoCommunities, Clock.fixed(Instant.parse("2027-01-05T06:00:00Z"), ZoneId.of("Africa/Nairobi")),
+    )
+
+    @Test fun `a planned live needs a time that's still to come`() {
+        val viewModel = goLive()
+        viewModel.onTitle("Q&A")
+        assertTrue(viewModel.state.value.canCreate)
+        viewModel.onLater(true)
+        assertFalse(viewModel.state.value.canCreate)
+        // It's 9:00 in Nairobi.
+        viewModel.onWhen(LocalDate.of(2027, 1, 5), LocalTime.of(8, 0))
+        assertTrue(viewModel.state.value.tooEarly)
+        assertFalse(viewModel.state.value.canCreate)
+        viewModel.onWhen(LocalDate.of(2027, 1, 5), LocalTime.of(10, 0))
+        viewModel.create()
+        // Going back to now forgets the time.
+        viewModel.onLater(false)
+        viewModel.create()
+        assertEquals(listOf("create PUBLIC null 2027-01-05T07:00:00Z", "create PUBLIC null null"), lives.calls)
+    }
+
+    @Test fun `a community live needs its community, and only sends it for members`() {
+        val viewModel = goLive()
+        viewModel.onTitle("Q&A")
+        viewModel.onAudience(LiveAudience.COMMUNITY)
+        assertFalse(viewModel.state.value.canCreate)
+        val fromPage = goLive(LiveCommunity("makers", "Makers"))
+        fromPage.onTitle("Q&A")
+        fromPage.create()
+        fromPage.onAudience(LiveAudience.FOLLOWERS)
+        fromPage.create()
+        assertEquals(listOf("create COMMUNITY makers null", "create FOLLOWERS null null"), lives.calls)
     }
 
     @Test fun `comments arrive once and in order`() {

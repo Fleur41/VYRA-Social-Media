@@ -341,7 +341,6 @@ object Paths {
     const val SAVED_OPPORTUNITIES = "api/v1/me/opportunities/saved/"
     const val MY_DECISIONS = "api/v1/me/moderation/"
     const val MY_PROBLEMS = "api/v1/me/problems/"
-    const val LIVES_NOW = "api/v1/lives/?status=live"
     const val TRENDING_POSTS = "api/v1/explore/trending/"
     const val EXPLORE = "api/v1/explore/"
     const val EXPLORE_REELS = "api/v1/explore/reels/"
@@ -349,7 +348,10 @@ object Paths {
     fun hashtagPosts(name: String) = "api/v1/hashtags/${encode(name)}/posts/"
     fun searchPosts(query: String) = "api/v1/search/posts/?q=" + encode(query)
     fun searchHashtags(query: String) = "api/v1/search/hashtags/?q=" + encode(query)
-    const val LIVES_COMING = "api/v1/lives/?status=scheduled"
+
+    /** On air, or planned; [community] is a slug. */
+    fun lives(planned: Boolean, community: String?) =
+        "api/v1/lives/?status=" + (if (planned) "scheduled" else "live") + community?.let { "&community=" + encode(it) }.orEmpty()
 
     fun liveComments(id: String) = "api/v1/lives/$id/comments/"
     fun liveViewers(id: String) = "api/v1/lives/$id/viewers/"

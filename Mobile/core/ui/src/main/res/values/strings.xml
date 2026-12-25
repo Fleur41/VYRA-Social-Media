@@ -147,4 +147,5 @@
     <string name="appeal_upheld">We reviewed your appeal and kept our decision.</string>
     <string name="appeal_overturned">We reviewed your appeal and took our decision back.</string>
     <string name="appeal_yours">Your appeal</string>
+    <string name="pick_ok">OK</string>
 </resources>

@@ -105,6 +105,7 @@ fun CommunityScreen(
     onRequests: (String) -> Unit,
     onMembers: (String) -> Unit,
     onManage: (String) -> Unit,
+    onLives: (Community) -> Unit,
     onReportPost: (CommunityPost) -> Unit,
     onReportCommunity: (Community) -> Unit,
     viewModel: CommunityViewModel = hiltViewModel(),
@@ -166,7 +167,7 @@ fun CommunityScreen(
             ) {
                 val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned, viewModel.editor::start)
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests, onMembers, onManage) }
+                    item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests, onMembers, onManage, onLives) }
                     if (community.isMember) {
                         item(key = "write") { WriteRow(account?.avatarUrl, account?.displayName ?: account?.username.orEmpty()) { writing = true } }
                     }
@@ -256,6 +257,7 @@ private fun Header(
     onRequests: (String) -> Unit,
     onMembers: (String) -> Unit,
     onManage: (String) -> Unit,
+    onLives: (Community) -> Unit,
 ) {
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -332,6 +334,10 @@ private fun Header(
             if (community.canModerate) {
                 GreyButton(stringResource(R.string.community_manage), onClick = { onManage(community.slug) }, modifier = buttonModifier)
             }
+        }
+        // Its lives are for members.
+        if (community.isMember) {
+            GreyButton(stringResource(R.string.community_lives), onClick = { onLives(community) }, modifier = Modifier.fillMaxWidth().height(36.dp))
         }
         if (community.canModerate && community.isPrivate) {
             GreyButton(

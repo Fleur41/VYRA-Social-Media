@@ -13,6 +13,7 @@ import com.vyra.core.network.LiveCommentDto
 import com.vyra.core.network.LiveEvent
 import com.vyra.core.network.LiveJoinDto
 import com.vyra.core.network.LiveSessionDto
+import com.vyra.core.network.LiveTimeDto
 import com.vyra.core.network.LiveViewerDto
 import com.vyra.core.network.NewLiveDto
 import com.vyra.core.network.Paths
@@ -51,7 +52,10 @@ data class Live(
     val peakViewers: Int,
     /** The server's words about recording and keeping chat, shown before watching or going live. */
     val recordingNotice: String,
-)
+) {
+    /** Has a time and hasn't started. Without a time, it's only being set up. */
+    val isPlanned get() = status == LiveStatus.SCHEDULED && scheduledFor != null
+}
 
 /** A live, and a short-lived pass to its video. */
 data class LivePass(val live: Live, val url: String, val token: String)
@@ -68,13 +72,23 @@ sealed interface LiveUpdate {
 }
 
 interface LiveRepository {
-    fun onAir(): Flow<PagingData<Live>>
-    fun comingUp(): Flow<PagingData<Live>>
+    /** [community] is a slug; `null` for every live the person can watch. */
+    fun onAir(community: String?): Flow<PagingData<Live>>
+
+    /** Planned ones, soonest first. */
+    fun comingUp(community: String?): Flow<PagingData<Live>>
 
     suspend fun live(id: String): Outcome<Live>
 
-    /** Set up, not yet on air. */
-    suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean): Outcome<Live>
+    /** Set up, not yet on air. [community] is the slug, for a community live; [startsAt] is `null` to start right away. */
+    suspend fun create(
+        title: String,
+        audience: LiveAudience,
+        chatEnabled: Boolean,
+        community: String?,
+        startsAt: Instant?,
+    ): Outcome<Live>
+    suspend fun reschedule(id: String, startsAt: Instant): Outcome<Live>
     suspend fun cancel(id: String): Outcome<Unit>
 
     /** The host goes on air, or back on after losing the connection. */
@@ -112,13 +126,16 @@ internal class DefaultLiveRepository @Inject constructor(
     private val base = config.baseUrl.toHttpUrl()
     private fun UserDto.mapped() = toUser().let { it.copy(avatarUrl = it.avatarUrl?.let { url -> base.resolve(url)?.toString() }) }
 
-    override fun onAir() = apiPager(caller, Paths.LIVES_NOW, api::lives) { it.toLive() }
-    override fun comingUp() = apiPager(caller, Paths.LIVES_COMING, api::lives) { it.toLive() }
+    override fun onAir(community: String?) = apiPager(caller, Paths.lives(planned = false, community), api::lives) { it.toLive() }
+    override fun comingUp(community: String?) = apiPager(caller, Paths.lives(planned = true, community), api::lives) { it.toLive() }
 
     override suspend fun live(id: String) = caller.call { api.live(id) }.map { it.toLive() }
 
-    override suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean) =
-        caller.call { api.create(NewLiveDto(title.trim(), audience.api, chatEnabled)) }.map { it.toLive() }
+    override suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean, community: String?, startsAt: Instant?) =
+        caller.call { api.create(NewLiveDto(title.trim(), audience.api, chatEnabled, community, startsAt?.toString())) }.map { it.toLive() }
+
+    override suspend fun reschedule(id: String, startsAt: Instant) =
+        caller.call { api.reschedule(id, LiveTimeDto(startsAt.toString())) }.map { it.toLive() }
 
     override suspend fun cancel(id: String) = caller.call { api.cancel(id) }
 

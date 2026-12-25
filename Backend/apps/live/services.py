@@ -50,13 +50,17 @@ def create_session(host, *, title, audience=A.PUBLIC, community=None, scheduled_
     )
 
 
+@transaction.atomic
 def update_session(user, session, **fields):
     _require_host(user, session)
+    session = LiveSession.objects.select_for_update().get(pk=session.pk)
     if session.status == S.ENDED:
         raise Conflict("This live has ended.")
+    if "scheduled_for" in fields and session.status != S.SCHEDULED:
+        raise Conflict("This live has already started.")
     for name, value in fields.items():
         setattr(session, name, value)
-    session.save()
+    session.save(update_fields=[*fields, "updated_at"])
     events.session_updated(session)
     return session
 
@@ -75,6 +79,11 @@ def start(user, session):
     session = LiveSession.objects.select_for_update().get(pk=session.pk)
     if session.status == S.ENDED:
         raise Conflict("This live has ended. Start a new one.")
+    # A planned live can start long after it was set up: the host may have left or been removed since.
+    if session.audience == A.COMMUNITY and (
+        session.community.is_suspended or not is_active_member(user, session.community)
+    ):
+        raise PermissionDenied("Only members of the community can go live in it.")
     provider = get_provider()
     creds = provider.join_credentials(session.room_name, user.pk, user.username, can_publish=True)
     if session.status == S.SCHEDULED:

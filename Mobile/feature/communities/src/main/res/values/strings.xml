@@ -153,4 +153,5 @@
     <string name="community_no_removed_posts">No removed posts.</string>
     <string name="community_restore">Restore</string>
     <string name="community_restored">Restored</string>
+    <string name="community_lives">Live video</string>
 </resources>

@@ -26,6 +26,10 @@ from .serializers import (
 TAGS = ["live"]
 
 
+class SoonestFirstPagination(DefaultCursorPagination):
+    ordering = ("scheduled_for", "id")
+
+
 def _joined(session, creds):
     return {"session": LiveSessionSerializer(session).data, "credentials": asdict(creds)}
 
@@ -48,12 +52,19 @@ class LiveListCreateView(generics.ListAPIView):
         self.throttle_scope = "lives" if self.request.method == "POST" else None
         return super().get_throttles()
 
+    @property
+    def paginator(self):
+        if not hasattr(self, "_paginator"):
+            planned = self.request is not None and self.request.query_params.get("status") == "scheduled"
+            self._paginator = SoonestFirstPagination() if planned else DefaultCursorPagination()
+        return self._paginator
+
     def get_queryset(self):
         params = self.request.query_params
-        wanted = params.get("status", "live")
-        qs = selectors.watchable_sessions(self.request.user).filter(
-            status=wanted if wanted in ("live", "scheduled") else "live"
-        )
+        if params.get("status") == "scheduled":
+            qs = selectors.planned_sessions(self.request.user)
+        else:
+            qs = selectors.watchable_sessions(self.request.user).filter(status=LiveSession.Status.LIVE)
         if community := params.get("community"):
             qs = qs.filter(community__slug=community.lower())
         if host := params.get("host"):

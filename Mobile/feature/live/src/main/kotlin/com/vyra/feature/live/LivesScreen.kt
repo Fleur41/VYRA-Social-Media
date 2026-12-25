@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
@@ -34,6 +35,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -70,11 +73,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.vyra.core.data.Community
 import com.vyra.core.data.Live
 import com.vyra.core.data.LiveAudience
 import com.vyra.core.data.LiveStatus
@@ -83,18 +89,24 @@ import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.RemoteImage
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.VyraColors
+import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
+import com.vyra.core.ui.PickDate
+import com.vyra.core.ui.PickTime
+import com.vyra.core.ui.dayText
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
+import com.vyra.core.ui.timeText
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 internal val LiveRed = Color(0xFFE5484D)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: () -> Unit, viewModel: LivesViewModel = hiltViewModel()) {
+fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: (LiveCommunity?) -> Unit, viewModel: LivesViewModel = hiltViewModel()) {
     val onAir = viewModel.onAir.collectAsLazyPagingItems()
     val comingUp = viewModel.comingUp.collectAsLazyPagingItems()
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -110,7 +122,14 @@ fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: () -> Un
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.lives), fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        viewModel.community?.let { stringResource(R.string.live_in_community, it.name) } ?: stringResource(R.string.lives),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     IconButton(onClick = viewModel::refresh) { Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }
@@ -119,7 +138,7 @@ fun LivesScreen(onBack: () -> Unit, onLive: (String) -> Unit, onGoLive: () -> Un
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = onGoLive,
+                onClick = { onGoLive(viewModel.community) },
                 icon = { Icon(Icons.Outlined.Videocam, contentDescription = null) },
                 text = { Text(goLive) },
                 // Its text isn't read out by itself.
@@ -170,11 +189,7 @@ private fun LiveList(lives: LazyPagingItems<Live>, empty: String, onLive: (Strin
 private fun LiveCard(live: Live, onClick: () -> Unit) {
     val onAir = live.status == LiveStatus.LIVE
     // On air, the count is already on the badge; coming up, when it starts.
-    val details = if (onAir) {
-        null
-    } else {
-        live.scheduledFor?.let { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(it.atZone(ZoneId.systemDefault())) }
-    }
+    val details = if (onAir) null else live.scheduledFor?.let { startText(it) }
     val watching = pluralStringResource(R.plurals.watching, live.viewerCount, live.viewerCount)
     Box(
         modifier = Modifier
@@ -237,6 +252,12 @@ private fun LiveCard(live: Live, onClick: () -> Unit) {
 }
 
 @Composable
+internal fun startText(at: Instant): String {
+    val local = at.atZone(ZoneId.systemDefault())
+    return dayText(local.toLocalDate()) + ", " + timeText(local.toLocalTime())
+}
+
+@Composable
 internal fun LiveBadge(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.live_badge),
@@ -252,8 +273,22 @@ internal fun LiveBadge(modifier: Modifier = Modifier) {
 fun GoLiveScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: GoLiveViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val errorText = state.error?.text()
+    val errorText = state.error?.reason()
     LaunchedEffect(errorText) { if (errorText != null) snackbar.showSnackbar(errorText) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var dating by rememberSaveable { mutableStateOf(false) }
+    if (choosing) {
+        CommunityChoice(viewModel.communities.collectAsLazyPagingItems(), onDismiss = { choosing = false }) {
+            viewModel.onCommunity(it)
+            choosing = false
+        }
+    }
+    if (dating) {
+        PickWhen(state.date, state.time, viewModel.today(), onDismiss = { dating = false }) { date, time ->
+            viewModel.onWhen(date, time)
+            dating = false
+        }
+    }
     LaunchedEffect(state.createdId) {
         state.createdId?.let {
             viewModel.opened()
@@ -281,21 +316,62 @@ fun GoLiveScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: GoL
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(stringResource(R.string.who_can_watch), style = MaterialTheme.typography.titleSmall)
-            val choices = listOf(LiveAudience.PUBLIC, LiveAudience.FOLLOWERS)
+            val choices = LiveAudience.entries
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 choices.forEachIndexed { index, audience ->
                     SegmentedButton(
                         selected = state.audience == audience,
                         onClick = { viewModel.onAudience(audience) },
                         shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                    ) { Text(stringResource(if (audience == LiveAudience.PUBLIC) R.string.audience_everyone else R.string.audience_followers)) }
+                    ) {
+                        val label = when (audience) {
+                            LiveAudience.PUBLIC -> R.string.audience_everyone
+                            LiveAudience.FOLLOWERS -> R.string.audience_followers
+                            LiveAudience.COMMUNITY -> R.string.audience_community
+                        }
+                        Text(stringResource(label), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
+                    }
                 }
             }
+            if (state.audience == LiveAudience.COMMUNITY) {
+                ChoiceRow(
+                    label = stringResource(R.string.audience_community),
+                    value = state.community?.name,
+                    onPick = { choosing = true },
+                )
+            }
+            val audienceNote = when (state.audience) {
+                LiveAudience.PUBLIC -> R.string.audience_everyone_note
+                LiveAudience.FOLLOWERS -> R.string.audience_followers_note
+                LiveAudience.COMMUNITY -> R.string.audience_community_note
+            }
             Text(
-                stringResource(if (state.audience == LiveAudience.PUBLIC) R.string.audience_everyone_note else R.string.audience_followers_note),
+                stringResource(audienceNote),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
+            Text(stringResource(R.string.live_when), style = MaterialTheme.typography.titleSmall)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf(false to R.string.live_now, true to R.string.live_later).forEachIndexed { index, (later, label) ->
+                    SegmentedButton(
+                        selected = state.later == later,
+                        onClick = { viewModel.onLater(later) },
+                        shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+            if (state.later) {
+                val date = state.date
+                val time = state.time
+                ChoiceRow(
+                    label = stringResource(R.string.live_starts),
+                    value = if (date != null && time != null) dayText(date) + ", " + timeText(time) else null,
+                    onPick = { dating = true },
+                )
+                if (state.tooEarly) {
+                    Text(stringResource(R.string.live_time_passed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             // The whole row is the switch, so a screen reader names it by its text.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -310,14 +386,65 @@ fun GoLiveScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: GoL
                 }
                 Switch(state.chatEnabled, onCheckedChange = null)
             }
-            Text(stringResource(R.string.go_live_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(if (state.audience == LiveAudience.COMMUNITY) R.string.go_live_community_note else R.string.go_live_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             VyraButton(
-                stringResource(R.string.next),
+                stringResource(if (state.later) R.string.live_plan else R.string.next),
                 viewModel::create,
                 enabled = state.canCreate,
                 loading = state.creating,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, value: String?, onPick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        OutlinedButton(onClick = onPick) { Text(stringResource(if (value == null) R.string.live_choose else R.string.live_change)) }
+    }
+}
+
+/** The day, then the time. */
+@Composable
+internal fun PickWhen(date: LocalDate?, time: LocalTime?, today: LocalDate, onDismiss: () -> Unit, onPicked: (LocalDate, LocalTime) -> Unit) {
+    var day by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val chosen = day
+    if (chosen == null) {
+        PickDate(date ?: today, today, onDismiss) { day = it }
+    } else {
+        PickTime(stringResource(R.string.live_start_time), time, onDismiss) { onPicked(chosen, it) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CommunityChoice(communities: LazyPagingItems<Community>, onDismiss: () -> Unit, onChoose: (Community) -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            stringResource(R.string.live_choose_community),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        LazyColumn {
+            pagingStatus(communities) {
+                Text(stringResource(R.string.live_no_communities), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }
+            items(communities.itemCount, key = communities.itemKey { it.id }) { index ->
+                communities[index]?.let { community ->
+                    Text(
+                        community.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clickable { onChoose(community) }.padding(16.dp),
+                    )
+                }
+            }
+            pagingFooter(communities)
         }
     }
 }

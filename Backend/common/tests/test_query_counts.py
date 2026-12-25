@@ -4,9 +4,12 @@ must not grow with the number of rows on it. Each endpoint is measured with
 2 authors' worth of content, then again with 6.
 """
 
+from datetime import timedelta
+
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1"
@@ -67,7 +70,7 @@ def world(make_user, client_for, image_file):
                 {"kind": "collaboration", "title": f"Collab with {name}", "description": "Let's make something."},
                 format="json",
             )
-            a.post(f"{API}/lives/", {"title": f"{name} live"})
+            a.post(f"{API}/lives/", {"title": f"{name} live", "scheduled_for": timezone.now() + timedelta(days=1)})
             vm = v.post(f"{API}/media/", {"file": image_file()}, format="multipart").json()
             v.post(f"{API}/posts/", {"caption": f"for {name}", "media_ids": [vm["id"]]}, format="json")
 

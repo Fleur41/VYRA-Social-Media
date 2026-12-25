@@ -28,10 +28,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
@@ -99,10 +101,14 @@ import com.vyra.core.data.User
 import com.vyra.core.designsystem.Avatar
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.VerifiedBadge
+import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.PersonRow
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 private val Scrim = Color.Black.copy(alpha = 0.45f)
 private val MEDIA_PERMISSIONS = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
@@ -132,8 +138,10 @@ fun LiveRoomScreen(
     BackHandler(onBack = leave)
     // The screen stays on while watching or hosting.
     val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
+    // Not while waiting for a planned one, which can be days away.
+    val awake = live?.isPlanned != true
+    DisposableEffect(view, awake) {
+        view.keepScreenOn = awake
         onDispose { view.keepScreenOn = false }
     }
     val snackbar = remember { SnackbarHostState() }
@@ -174,8 +182,18 @@ fun LiveRoomScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.phase) {
                     RoomPhase.LOADING, RoomPhase.CONNECTING -> Message(stringResource(R.string.connecting), Modifier.align(Alignment.Center), busy = true)
-                    RoomPhase.READY -> HostReady(state, viewModel::connect, Modifier.align(Alignment.Center))
-                    RoomPhase.NOT_STARTED -> Message(stringResource(R.string.not_started), Modifier.align(Alignment.Center))
+                    RoomPhase.READY -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()),
+                    ) {
+                        HostReady(state, viewModel::connect, Modifier)
+                        if (live?.isPlanned == true) Plan(state, viewModel::reschedule) { viewModel.cancelPlan(onBack) }
+                    }
+                    RoomPhase.NOT_STARTED -> Message(
+                        live?.scheduledFor?.let { stringResource(R.string.live_starts_at, startText(it)) } ?: stringResource(R.string.not_started),
+                        Modifier.align(Alignment.Center),
+                    )
+                    RoomPhase.CANCELLED -> Message(stringResource(R.string.live_cancelled), Modifier.align(Alignment.Center))
                     RoomPhase.ENDED -> Ended(live, state.isHost, onBack, Modifier.align(Alignment.Center))
                     RoomPhase.REMOVED -> Message(stringResource(R.string.you_were_removed), Modifier.align(Alignment.Center))
                     RoomPhase.LOST -> Retry(stringResource(R.string.video_stopped), viewModel::connect, Modifier.align(Alignment.Center))
@@ -365,11 +383,21 @@ private fun HostReady(state: LiveRoomState, onStart: () -> Unit, modifier: Modif
         if (!denied) onStart()
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier.padding(32.dp)) {
+        state.live?.takeIf { it.isPlanned }?.scheduledFor?.let {
+            Text(
+                stringResource(R.string.live_planned_for, startText(it)),
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            Text(stringResource(R.string.live_planned_note), color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center)
+        }
         state.live?.let { Text(it.recordingNotice, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center) }
         if (denied) {
             Text(stringResource(R.string.needs_camera), color = Color.White, textAlign = TextAlign.Center)
         }
         Button(
+            enabled = !state.changing,
             onClick = {
                 val granted = MEDIA_PERMISSIONS.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
                 if (granted) onStart() else ask.launch(MEDIA_PERMISSIONS)
@@ -544,6 +572,41 @@ fun LiveViewersScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: L
                 }) { Text(stringResource(R.string.remove)) }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** The host's planned live, before its time. */
+@Composable
+private fun Plan(state: LiveRoomState, onReschedule: (Instant) -> Unit, onCancel: () -> Unit) {
+    var moving by rememberSaveable { mutableStateOf(false) }
+    var cancelling by rememberSaveable { mutableStateOf(false) }
+    val zone = ZoneId.systemDefault()
+    state.error?.let { Text(it.reason(), color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp)) }
+    OutlinedButton(onClick = { moving = true }, enabled = !state.changing) { Text(stringResource(R.string.live_change_time), color = Color.White) }
+    TextButton(onClick = { cancelling = true }, enabled = !state.changing) { Text(stringResource(R.string.live_cancel), color = Color.White) }
+    if (moving) {
+        val current = state.live?.scheduledFor?.atZone(zone)
+        PickWhen(current?.toLocalDate(), current?.toLocalTime(), LocalDate.now(zone), onDismiss = { moving = false }) { date, time ->
+            moving = false
+            onReschedule(date.atTime(time).atZone(zone).toInstant())
+        }
+    }
+    if (cancelling) {
+        AlertDialog(
+            onDismissRequest = { cancelling = false },
+            title = { Text(stringResource(R.string.live_cancel_question)) },
+            text = { Text(stringResource(R.string.live_cancel_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        cancelling = false
+                        onCancel()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.live_cancel)) }
+            },
+            dismissButton = { TextButton(onClick = { cancelling = false }) { Text(stringResource(R.string.live_keep)) } },
         )
     }
 }
