@@ -24,6 +24,17 @@ data class LoginSessionDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class SecurityEventDto(
+    val id: String,
+    @Json(name = "event_type") val eventType: String,
+    /** Both empty when the device didn't say. */
+    @Json(name = "device_name") val deviceName: String = "",
+    val platform: String = "",
+    @Json(name = "ip_address") val ipAddress: String?,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class PasswordChangeDto(
     /** Left out for accounts made with Google that set their first password. */
     @Json(name = "current_password") val currentPassword: String?,
@@ -98,6 +109,9 @@ interface SettingsApi {
 
     @DELETE("api/v1/me/sessions/{id}/")
     suspend fun endSession(@Path("id") id: String)
+
+    @GET
+    suspend fun securityEvents(@Url path: String): PageDto<SecurityEventDto>
 
     /** Every device, this one too. */
     @POST("api/v1/auth/logout-all/")

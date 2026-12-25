@@ -84,10 +84,14 @@
     <string name="live_starts_at">Mubashara huu umepangwa %1$s.</string>
     <string name="live_cancelled">Mwenyeji ameghairi mubashara huu.</string>
     <string name="live_planned_for">Umepangwa %1$s</string>
-    <string name="live_planned_note">Hauanzi wenyewe: rudi hapa wakati ukifika.</string>
+    <string name="live_planned_note">Hauanzi wenyewe. Tutakukumbusha muda mfupi kabla, ili urudi hapa.</string>
     <string name="live_change_time">Badilisha wakati</string>
     <string name="live_cancel">Ghairi mubashara</string>
     <string name="live_cancel_question">Ughairi mubashara huu?</string>
     <string name="live_cancel_body">Utaondolewa kwenye orodha. Watu hawataarifiwa.</string>
     <string name="live_keep">Uache</string>
+    <string name="live_remind_me">Nikumbushe</string>
+    <string name="live_reminder_remove">Ondoa kikumbusho</string>
+    <string name="live_reminder_note">Tutakuarifu muda mfupi kabla ya kuanza, na ukianza.</string>
+    <string name="live_reminder_blocked">Arifa za VYRA zimezimwa kwenye simu hii, kwa hiyo hutaona kikumbusho. Unaweza kuziwasha kwenye mipangilio ya simu yako.</string>
 </resources>

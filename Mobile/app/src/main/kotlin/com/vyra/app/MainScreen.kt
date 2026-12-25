@@ -61,6 +61,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.vyra.core.data.Creation
 import com.vyra.core.data.CreationKind
 import com.vyra.core.data.Destination
@@ -211,6 +212,8 @@ import com.vyra.feature.settings.ProblemsRoute
 import com.vyra.feature.settings.ProblemsScreen
 import com.vyra.feature.settings.ReportProblemRoute
 import com.vyra.feature.settings.ReportProblemScreen
+import com.vyra.feature.settings.SecurityActivityRoute
+import com.vyra.feature.settings.SecurityActivityScreen
 import com.vyra.feature.settings.SettingsScreen
 import com.vyra.feature.stories.HighlightEditorRoute
 import com.vyra.feature.stories.HighlightEditorScreen
@@ -318,7 +321,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
         },
     ) { padding ->
-        val onUser = { username: String -> nav.navigate(UserRoute(username)) { launchSingleTop = true } }
+        val onUser = { username: String -> nav.openOnce(UserRoute(username)) }
         val onPostFrom = { id: String, source: ViewSource -> nav.navigate(PostRoute(id, source = source)) }
         val onPost = { id: String -> onPostFrom(id, ViewSource.OTHER) }
         val onProfilePost = { id: String -> onPostFrom(id, ViewSource.PROFILE) }
@@ -328,7 +331,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             nav.navigate(ReportRoute(target, id, username)) { launchSingleTop = true }
         }
         val onSendPost = { post: Post -> nav.navigate(SendPostRoute(post.id)) { launchSingleTop = true } }
-        val onChat = { id: String -> nav.navigate(ChatRoute(id = id)) { launchSingleTop = true } }
+        val onChat = { id: String -> nav.openOnce(ChatRoute(id = id)) }
         val onEditPost = { post: Post -> nav.navigate(EditPostRoute(post.id)) { launchSingleTop = true } }
         val onInsights = { post: Post -> nav.navigate(InsightsRoute(post.id)) { launchSingleTop = true } }
         val onReportPost = { post: Post -> onReport(ReportTarget.POST, post.id, post.author.username) }
@@ -381,15 +384,15 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 Destination.FollowRequests -> onPeople(PeopleList.REQUESTS, "")
                 Destination.TagReview -> nav.navigate(TagReviewRoute) { launchSingleTop = true }
                 Destination.Notifications -> nav.navigate(NotificationsRoute) { launchSingleTop = true }
-                is Destination.Mission -> nav.navigate(EnrollmentRoute(destination.enrollmentId)) { launchSingleTop = true }
+                is Destination.Mission -> nav.openOnce(EnrollmentRoute(destination.enrollmentId))
                 Destination.Missions -> nav.navigate(MissionsRoute) { launchSingleTop = true }
-                is Destination.Community -> nav.navigate(CommunityRoute(destination.slug)) { launchSingleTop = true }
-                is Destination.CommunityPost -> nav.navigate(CommunityPostRoute(destination.id)) { launchSingleTop = true }
-                is Destination.JoinRequests -> nav.navigate(JoinRequestsRoute(destination.slug)) { launchSingleTop = true }
-                is Destination.Opportunity -> nav.navigate(OpportunityRoute(destination.id)) { launchSingleTop = true }
+                is Destination.Community -> nav.openOnce(CommunityRoute(destination.slug))
+                is Destination.CommunityPost -> nav.openOnce(CommunityPostRoute(destination.id))
+                is Destination.JoinRequests -> nav.openOnce(JoinRequestsRoute(destination.slug))
+                is Destination.Opportunity -> nav.openOnce(OpportunityRoute(destination.id))
                 Destination.AccountStatus -> nav.navigate(AccountStatusRoute) { launchSingleTop = true }
                 Destination.DataExport -> nav.navigate(DataExportRoute) { launchSingleTop = true }
-                is Destination.Live -> nav.navigate(LiveRoute(destination.id)) { launchSingleTop = true }
+                is Destination.Live -> nav.openOnce(LiveRoute(destination.id))
                 is Destination.Call ->
                     nav.navigate(CallRoute(callId = destination.id, answer = destination.answer)) { launchSingleTop = true }
             }
@@ -650,6 +653,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onMuted = { onPeople(PeopleList.MUTED, "") },
                     onAccountStatus = { nav.navigate(AccountStatusRoute) { launchSingleTop = true } },
                     onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
+                    onSecurityActivity = { nav.navigate(SecurityActivityRoute) { launchSingleTop = true } },
                     onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
                     onInterests = { nav.navigate(InterestsRoute) { launchSingleTop = true } },
                     onActivity = { nav.navigate(ActivityRoute) { launchSingleTop = true } },
@@ -667,6 +671,13 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<DevicesRoute> { DevicesScreen(onBack) }
+            composable<SecurityActivityRoute> {
+                SecurityActivityScreen(
+                    onBack,
+                    onPassword = { nav.navigate(PasswordRoute) { launchSingleTop = true } },
+                    onDevices = { nav.navigate(DevicesRoute) { launchSingleTop = true } },
+                )
+            }
             composable<PasswordRoute> { PasswordScreen(onBack) }
             composable<AccountStatusRoute> { AccountStatusScreen(onBack) }
             composable<PrivacyRoute> { PrivacyScreen(onBack, onReviewTags = { onDestination(Destination.TagReview) }) }
@@ -827,6 +838,16 @@ private fun UnreadBadge(count: Int, @PluralsRes label: Int) {
         contentColor = Color.White,
         modifier = Modifier.semantics { contentDescription = description },
     ) { Text(if (count > 9) "9+" else "$count") }
+}
+
+/**
+ * Opens [route] unless it's already showing. `launchSingleTop` isn't enough for a screen about one thing: with
+ * another chat or live on screen (tapping a notification), it keeps that screen and what it loaded.
+ */
+private inline fun <reified T : Any> NavController.openOnce(route: T) {
+    val top = currentBackStackEntry
+    if (top?.destination?.hasRoute<T>() == true && top.toRoute<T>() == route) return
+    navigate(route)
 }
 
 private fun NavController.openTab(tab: Tab) = navigate(tab.route) {

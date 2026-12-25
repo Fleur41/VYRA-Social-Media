@@ -55,7 +55,7 @@ Sign-in sessions: send `X-Device-Name` (e.g. "Pixel 8"), `X-Platform` (`android`
 | POST | `me/email/` | `email`, `password` → 202 with the same body: a link goes to the new address, which takes over once it's confirmed (`auth/email/verify/confirm/` or the web page); the old address is told. 400 on `password` or `email` (in use, or already yours). Replaces an earlier request. Accounts without a password set one first. 10/hour |
 | DELETE | `me/email/` | cancel the change: its link stops working. Changing or resetting the password does the same |
 | POST | `me/email/resend/` | send the link again → 202; 404 when no change is waiting. Shares the 5/hour limit of `auth/email/verify/` |
-| GET | `me/security-events/` | login/logout/password audit trail |
+| GET | `me/security-events/` | what happened to the account's security, newest first: `event_type` (sign-ins, wrong passwords and codes, password, email, two-factor and Google or Apple changes), `device_name`, `platform` (both empty when unknown), `ip_address`, `user_agent`, `created_at` |
 | GET | `me/2fa/` | `{enabled, required, confirmed_at, recovery_codes_left}`; `required` is true for staff and moderators |
 | POST | `me/2fa/setup/` | `password` → `{secret, otpauth_uri}` (show the URI as a QR code). Restarts an unfinished setup; 409 when already on |
 | POST | `me/2fa/confirm/` | `code` → `{recovery_codes, access, refresh}`: 2FA is on, 10 single-use recovery codes are shown once, and this device gets two-factor tokens |
@@ -295,12 +295,15 @@ Video goes through the media server (LiveKit), never Django. `LIVE_PROVIDER=disa
 | GET / POST | `lives/?status=live\|scheduled&community=&host=` | `scheduled`: lives with a time set, soonest first, until an hour after it (the host's own stay longer). POST `{title, audience?, community? (slug, for community lives), scheduled_for? (still to come), chat_enabled?}` → `scheduled`. Throttle: `lives` |
 | GET / PATCH / DELETE | `lives/{id}/` | PATCH (host) `{title?, chat_enabled?, scheduled_for? (before it starts)}`; DELETE cancels a live that hasn't started |
 | POST | `lives/{id}/start/` | host → `{session, credentials {url, token, expires_in}}` (publish). One live per host (409). Community lives: 403 if the host is no longer a member |
+| POST / DELETE | `lives/{id}/reminder/` | for a planned live, not the host: one push `LIVE_REMINDER_LEAD_MINUTES` (15) before it, and "is live now" when it starts, also without following the host. `viewer_remind` says how it is set. The host is always reminded. A new time brings a new reminder |
 | POST | `lives/{id}/join/` | → watch-only credentials; 409 unless on air |
 | POST | `lives/{id}/leave/` · `end/` | `end`: host |
 | GET | `lives/{id}/viewers/` | host only |
 | POST | `lives/{id}/viewers/{username}/remove/` | host: kicks them from the room; they can't rejoin |
 | GET / POST | `lives/{id}/comments/` | chat (on air, chat enabled). Throttle: `live_comments` |
 | DELETE | `live-comments/{id}/` | author or host |
+
+The reminder push is `{"type": "live_reminder", "live_session_id", "starts_at", "actor"?, "channel": "general"}`; without `actor` it's the receiver's own live.
 
 `live/webhooks/livekit/` is called by LiveKit, not the app (signed; 403 otherwise).
 

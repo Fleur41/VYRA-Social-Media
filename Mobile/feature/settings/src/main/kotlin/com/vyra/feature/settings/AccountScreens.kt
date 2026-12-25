@@ -151,7 +151,7 @@ internal fun Intro(title: String, body: String? = null) {
 
 /** Instagram's rows: an icon in a grey circle, a title and a line under it. */
 @Composable
-private fun IconRow(
+internal fun IconRow(
     icon: ImageVector,
     title: String,
     subtitle: @Composable () -> Unit,

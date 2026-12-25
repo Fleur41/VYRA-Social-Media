@@ -208,6 +208,8 @@ class SecurityEvent(TimeStampedModel):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
     event_type = models.CharField(max_length=40, choices=Type.choices)
+    device_name = models.CharField(max_length=60, blank=True)  # as in LoginSession; what the device says, not proof
+    platform = models.CharField(max_length=10, choices=LoginSession.Platform.choices, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.CharField(max_length=255, blank=True)
 

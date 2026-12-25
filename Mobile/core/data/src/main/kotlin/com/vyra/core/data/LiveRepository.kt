@@ -52,6 +52,8 @@ data class Live(
     val peakViewers: Int,
     /** The server's words about recording and keeping chat, shown before watching or going live. */
     val recordingNotice: String,
+    /** The person asked to be told before it starts. */
+    val hasReminder: Boolean = false,
 ) {
     /** Has a time and hasn't started. Without a time, it's only being set up. */
     val isPlanned get() = status == LiveStatus.SCHEDULED && scheduledFor != null
@@ -89,6 +91,9 @@ interface LiveRepository {
         startsAt: Instant?,
     ): Outcome<Live>
     suspend fun reschedule(id: String, startsAt: Instant): Outcome<Live>
+
+    /** A viewer's, for a planned live: shortly before it, and when it starts. */
+    suspend fun setReminder(id: String, on: Boolean): Outcome<Live>
     suspend fun cancel(id: String): Outcome<Unit>
 
     /** The host goes on air, or back on after losing the connection. */
@@ -136,6 +141,9 @@ internal class DefaultLiveRepository @Inject constructor(
 
     override suspend fun reschedule(id: String, startsAt: Instant) =
         caller.call { api.reschedule(id, LiveTimeDto(startsAt.toString())) }.map { it.toLive() }
+
+    override suspend fun setReminder(id: String, on: Boolean) =
+        caller.call { if (on) api.addReminder(id) else api.removeReminder(id) }.map { it.toLive() }
 
     override suspend fun cancel(id: String) = caller.call { api.cancel(id) }
 
@@ -210,6 +218,7 @@ internal class DefaultLiveRepository @Inject constructor(
         viewerCount = viewerCount,
         peakViewers = peakViewers,
         recordingNotice = recording.notice,
+        hasReminder = viewerRemind,
     )
 
     private fun LiveJoinDto.toPass() = LivePass(session.toLive(), credentials.url, credentials.token)

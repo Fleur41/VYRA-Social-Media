@@ -372,6 +372,8 @@ class AccountDeleteSerializer(serializers.Serializer):
 class SecurityEventSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     event_type = serializers.CharField()
+    device_name = serializers.CharField()
+    platform = serializers.CharField()
     ip_address = serializers.IPAddressField(allow_null=True)
     user_agent = serializers.CharField()
     created_at = serializers.DateTimeField()

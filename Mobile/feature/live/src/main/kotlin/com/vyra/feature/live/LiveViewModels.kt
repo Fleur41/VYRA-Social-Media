@@ -186,7 +186,7 @@ data class LiveRoomState(
     val sending: Boolean = false,
     val microphoneOn: Boolean = true,
     val noticeShown: Boolean = true,
-    /** The host's planned live is being moved or cancelled. */
+    /** A planned live is being moved or cancelled, or its reminder set. */
     val changing: Boolean = false,
     val error: AppError? = null,
 )
@@ -417,6 +417,13 @@ class LiveRoomViewModel(
 
     fun reschedule(startsAt: Instant) = change {
         when (val result = lives.reschedule(id, startsAt)) {
+            is Outcome.Success -> _state.update { it.copy(live = result.data) }
+            is Outcome.Failure -> _state.update { it.copy(error = result.error) }
+        }
+    }
+
+    fun setReminder(on: Boolean) = change {
+        when (val result = lives.setReminder(id, on)) {
             is Outcome.Success -> _state.update { it.copy(live = result.data) }
             is Outcome.Failure -> _state.update { it.copy(error = result.error) }
         }

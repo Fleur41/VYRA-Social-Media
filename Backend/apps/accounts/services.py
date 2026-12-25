@@ -22,9 +22,14 @@ def client_ip(request):
 
 
 def record_event(user, event_type, request=None):
+    from .sessions import device_of
+
+    device_name, platform = device_of(request)
     SecurityEvent.objects.create(
         user=user,
         event_type=event_type,
+        device_name=device_name,
+        platform=platform,
         ip_address=client_ip(request),
         user_agent=(request.META.get("HTTP_USER_AGENT", "")[:255] if request else ""),
     )

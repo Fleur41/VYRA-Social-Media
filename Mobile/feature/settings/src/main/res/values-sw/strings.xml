@@ -213,4 +213,30 @@
         <item quantity="one">Rasimu au upakiaji %d usiokamilika kwenye simu hii utafutwa.</item>
         <item quantity="other">Rasimu na upakiaji %d usiokamilika kwenye simu hii vitafutwa.</item>
     </plurals>
+    <string name="security_activity">Shughuli za usalama</string>
+    <string name="security_activity_note">Kuingia na mabadiliko ya akaunti yako. Ikiwa kitu hakikufanywa nawe, badilisha nenosiri na uondoe vifaa usivyovijua.</string>
+    <string name="security_nothing">Bado hakuna kitu.</string>
+    <string name="security_event_other">Akaunti imesasishwa</string>
+    <string name="tfa_scan">Programu iko kwenye kifaa kingine? Changanua msimbo huu nayo:</string>
+    <string name="tfa_qr">Msimbo wa QR wa kuongeza VYRA kwenye programu ya uthibitishaji</string>
+    <string name="security_event_register">Akaunti imefunguliwa</string>
+    <string name="security_event_login">Umeingia</string>
+    <string name="security_event_login_failed">Nenosiri lisilo sahihi limewekwa</string>
+    <string name="security_event_logout">Umetoka</string>
+    <string name="security_event_logout_all">Umetoka kwenye vifaa vyote</string>
+    <string name="security_event_password_changed">Nenosiri limebadilishwa</string>
+    <string name="security_event_password_reset_requested">Barua pepe ya kuweka upya nenosiri imeombwa</string>
+    <string name="security_event_password_reset">Nenosiri limewekwa upya kwa barua pepe</string>
+    <string name="security_event_privacy_changed">Faragha ya akaunti imebadilishwa</string>
+    <string name="security_event_data_export_requested">Nakala ya data yako imeombwa</string>
+    <string name="security_event_session_revoked">Kifaa kingine kimeondolewa</string>
+    <string name="security_event_email_verified">Barua pepe imethibitishwa</string>
+    <string name="security_event_email_change_requested">Mabadiliko ya barua pepe yameombwa</string>
+    <string name="security_event_email_changed">Barua pepe imebadilishwa</string>
+    <string name="security_event_two_factor_enabled">Uthibitishaji wa hatua mbili umewashwa</string>
+    <string name="security_event_two_factor_disabled">Uthibitishaji wa hatua mbili umezimwa</string>
+    <string name="security_event_two_factor_failed">Msimbo wa hatua mbili usio sahihi umewekwa</string>
+    <string name="security_event_two_factor_recovery_used">Msimbo wa urejeshaji umetumika</string>
+    <string name="security_event_social_linked">Akaunti ya Google au Apple imeunganishwa</string>
+    <string name="security_event_social_unlinked">Akaunti ya Google au Apple imetenganishwa</string>
 </resources>

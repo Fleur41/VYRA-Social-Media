@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -21,6 +22,8 @@ import com.vyra.core.data.Upload
 import com.vyra.core.designsystem.R as DesignR
 import com.vyra.core.ui.text
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.OffsetDateTime
+import java.util.Date
 import javax.inject.Inject
 
 internal enum class Channel(val id: String, val label: Int, val importance: Int) {
@@ -33,6 +36,14 @@ internal enum class Channel(val id: String, val label: Int, val importance: Int)
 
     /** Rings like the phone does, with its ringtone. */
     CALLS("calls", R.string.channel_calls, NotificationManagerCompat.IMPORTANCE_HIGH),
+}
+
+/** What a reminder is about; `null` for every other push. */
+internal fun reminderTarget(push: Map<String, String>): Destination? = when (push["type"]) {
+    "live_reminder" -> push["live_session_id"]?.let(Destination::Live)
+    "opportunity_reminder" -> push["opportunity_id"]?.let(Destination::Opportunity)
+    "mission_reminder" -> push["enrollment_id"]?.let(Destination::Mission)
+    else -> null
 }
 
 internal class AndroidNotificationTray @Inject constructor(
@@ -55,6 +66,7 @@ internal class AndroidNotificationTray @Inject constructor(
         val text = kind?.text(context.resources, actor, push["community"].orEmpty(), push["mission"].orEmpty())
             ?: context.getString(R.string.data_export_ready).takeIf { exportReady }
             ?: context.getString(R.string.account_update).takeIf { moderation }
+            ?: liveReminder(push, actor)
             ?: push["body"] ?: return
         // Reminders have their own title; "VYRA" would only repeat the app's name.
         val title = push["group"] ?: push["title"]?.takeIf { it != context.getString(DesignR.string.app_brand) }
@@ -71,6 +83,7 @@ internal class AndroidNotificationTray @Inject constructor(
             opportunityId = push["opportunity_id"],
             liveId = push["live_session_id"],
         )
+            ?: reminderTarget(push)
             ?: Destination.DataExport.takeIf { exportReady }
             ?: Destination.AccountStatus.takeIf { moderation }
             ?: Destination.Notifications
@@ -86,6 +99,18 @@ internal class AndroidNotificationTray @Inject constructor(
             .setAutoCancel(true)
             .build()
         manager.notify(tag, ID, notification)
+    }
+
+    /** With the time in this phone's zone. Without an actor, it's the person's own live. */
+    private fun liveReminder(push: Map<String, String>, actor: String): String? {
+        if (push["type"] != LIVE_REMINDER) return null
+        val startsAt = push["starts_at"]?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() } ?: return null
+        val time = DateFormat.getTimeFormat(context).format(Date.from(startsAt.toInstant()))
+        return if (actor.isEmpty()) {
+            context.getString(R.string.push_own_live_soon, time)
+        } else {
+            context.getString(R.string.push_live_soon, actor, time)
+        }
     }
 
     private fun open(tag: String, opened: OpenedNotification): PendingIntent {
@@ -219,6 +244,7 @@ internal class AndroidNotificationTray @Inject constructor(
         const val ACTIVITY = "activity-"
         const val DATA_EXPORT = "data_export"
         const val MODERATION = "moderation"
+        const val LIVE_REMINDER = "live_reminder"
         const val BRAND = 0xFF6C3AF3.toInt()
 
         /** As long as the server lets a call ring (`CALL_RING_SECONDS`). */

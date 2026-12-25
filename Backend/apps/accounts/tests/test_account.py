@@ -122,6 +122,20 @@ def test_security_events_listed(make_user, client_for):
     assert res.json()["results"][0]["event_type"] == "register"
 
 
+def test_security_events_name_the_device(make_user, anon, client_for):
+    user, other = make_user("amina"), make_user("other")
+    phone = {"HTTP_X_DEVICE_NAME": "Pixel 8", "HTTP_X_PLATFORM": "Android"}
+    anon.post("/api/v1/auth/login/", {"login": "amina", "password": "wrong"}, **phone)
+    odd = {"HTTP_X_DEVICE_NAME": "x" * 200, "HTTP_X_PLATFORM": "toaster"}
+    anon.post("/api/v1/auth/login/", {"login": "amina", "password": "wrong"}, **odd)
+    newest, failed, *_ = client_for(user).get("/api/v1/me/security-events/").json()["results"]
+    assert (failed["event_type"], failed["device_name"], failed["platform"]) == ("login_failed", "Pixel 8", "android")
+    assert (newest["device_name"], newest["platform"]) == ("x" * 60, "")
+    assert [e["event_type"] for e in client_for(other).get("/api/v1/me/security-events/").json()["results"]] == [
+        "register"
+    ]
+
+
 def test_health_endpoints(anon):
     assert anon.get("/api/v1/health/live/").json() == {"status": "ok"}
     res = anon.get("/api/v1/health/ready/")

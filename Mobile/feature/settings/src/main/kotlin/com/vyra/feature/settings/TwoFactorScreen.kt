@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
@@ -158,6 +159,8 @@ private fun KeyStep(state: TwoFactorSettingsState, viewModel: TwoFactorSettingsV
             { if (!context.openAuthenticator(setup.uri)) context.toast(R.string.tfa_no_app) },
             modifier = Modifier.fillMaxWidth(),
         )
+        Note(stringResource(R.string.tfa_scan))
+        QrCode(setup.uri, stringResource(R.string.tfa_qr), 220.dp, Modifier.align(Alignment.CenterHorizontally))
         Note(stringResource(R.string.tfa_type_key))
         // In fours, which are easier to copy by eye. Authenticator apps ignore the spaces.
         SelectionContainer {

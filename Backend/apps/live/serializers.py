@@ -28,6 +28,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
     host = UserSummarySerializer(read_only=True)
     community = CommunitySummarySerializer(read_only=True, allow_null=True)
     recording = serializers.SerializerMethodField()
+    viewer_remind = serializers.SerializerMethodField()
 
     class Meta:
         model = LiveSession
@@ -46,6 +47,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
             "viewer_count",
             "peak_viewers",
             "recording",
+            "viewer_remind",
             "created_at",
         )
         read_only_fields = fields
@@ -53,6 +55,10 @@ class LiveSessionSerializer(serializers.ModelSerializer):
     @extend_schema_field(RecordingNoticeSerializer)
     def get_recording(self, obj):
         return recording_notice()
+
+    def get_viewer_remind(self, obj) -> bool:
+        """Whether the viewer asked to be reminded; false in socket events, which go to everyone alike."""
+        return getattr(obj, "viewer_remind", False)
 
 
 def _still_to_come(value):

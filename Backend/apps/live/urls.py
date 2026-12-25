@@ -8,6 +8,7 @@ urlpatterns = [
     path("lives/", views.LiveListCreateView.as_view(), name="lives"),
     path(s, views.LiveDetailView.as_view(), name="live-detail"),
     path(s + "start/", views.LiveStartView.as_view(), name="live-start"),
+    path(s + "reminder/", views.LiveReminderView.as_view(), name="live-reminder"),
     path(s + "end/", views.LiveEndView.as_view(), name="live-end"),
     path(s + "join/", views.LiveJoinView.as_view(), name="live-join"),
     path(s + "leave/", views.LiveLeaveView.as_view(), name="live-leave"),

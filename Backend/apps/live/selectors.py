@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound
 from apps.communities.models import Membership
 from apps.social_graph.selectors import blocked_user_ids, following_ids
 
-from .models import LiveSession, LiveViewer
+from .models import LiveReminder, LiveSession, LiveViewer
 
 A = LiveSession.Audience
 
@@ -28,6 +28,7 @@ def watchable_sessions(viewer):
         .exclude(host_id__in=blocked_user_ids(viewer))
         .exclude(Exists(removed))
         .select_related("host", "community")
+        .annotate(viewer_remind=Exists(LiveReminder.objects.filter(session=OuterRef("pk"), user=viewer)))
     )
 
 

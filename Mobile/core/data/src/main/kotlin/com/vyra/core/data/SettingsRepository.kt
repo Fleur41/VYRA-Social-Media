@@ -16,6 +16,7 @@ import com.vyra.core.network.NewProblemDto
 import com.vyra.core.network.PasswordChangeDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.ProblemDto
+import com.vyra.core.network.SecurityEventDto
 import com.vyra.core.network.SettingsApi
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -32,6 +33,41 @@ data class SignedInDevice(
     val signedInAt: Instant,
     val lastSeenAt: Instant?,
     val isThisDevice: Boolean,
+)
+
+enum class SecurityEventKind(internal val api: String) {
+    REGISTER("register"),
+    LOGIN("login"),
+    LOGIN_FAILED("login_failed"),
+    LOGOUT("logout"),
+    LOGOUT_ALL("logout_all"),
+    PASSWORD_CHANGED("password_changed"),
+    PASSWORD_RESET_REQUESTED("password_reset_requested"),
+    PASSWORD_RESET("password_reset"),
+    PRIVACY_CHANGED("privacy_changed"),
+    DATA_EXPORT_REQUESTED("data_export_requested"),
+    SESSION_REVOKED("session_revoked"),
+    EMAIL_VERIFIED("email_verified"),
+    EMAIL_CHANGE_REQUESTED("email_change_requested"),
+    EMAIL_CHANGED("email_changed"),
+    TWO_FACTOR_ENABLED("two_factor_enabled"),
+    TWO_FACTOR_DISABLED("two_factor_disabled"),
+    TWO_FACTOR_FAILED("two_factor_failed"),
+    TWO_FACTOR_RECOVERY_USED("two_factor_recovery_used"),
+    SOCIAL_LINKED("social_linked"),
+    SOCIAL_UNLINKED("social_unlinked"),
+}
+
+/** Something that happened to the account's security. */
+data class SecurityEvent(
+    val id: String,
+    /** `null` for kinds added to the server after this version of the app. */
+    val kind: SecurityEventKind?,
+    /** Empty when the device didn't say, or it wasn't done from one. */
+    val deviceName: String,
+    val platform: String,
+    val ipAddress: String?,
+    val at: Instant,
 )
 
 data class CurrentLegalDocument(val id: String, val title: String, val url: String, val changes: String)
@@ -84,6 +120,9 @@ interface SettingsRepository {
     suspend fun devices(): Outcome<List<SignedInDevice>>
     suspend fun signOutDevice(id: String): Outcome<Unit>
 
+    /** Newest first. */
+    fun securityEvents(): Flow<PagingData<SecurityEvent>>
+
     /** Every device, this one too. */
     suspend fun signOutEverywhere(): Outcome<Unit>
 
@@ -133,6 +172,17 @@ internal class DefaultSettingsRepository @Inject constructor(
     }
 
     override suspend fun signOutDevice(id: String) = caller.call { api.endSession(id) }
+
+    override fun securityEvents() = apiPager(caller, Paths.SECURITY_EVENTS, api::securityEvents) { it: SecurityEventDto ->
+        SecurityEvent(
+            id = it.id,
+            kind = SecurityEventKind.entries.find { kind -> kind.api == it.eventType },
+            deviceName = it.deviceName,
+            platform = it.platform,
+            ipAddress = it.ipAddress,
+            at = instant(it.createdAt),
+        )
+    }
 
     override suspend fun signOutEverywhere() = caller.call { api.logoutAll() }.map { endHere() }
 

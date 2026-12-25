@@ -409,6 +409,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.opportunities.tasks.send_opportunity_reminders",
         "schedule": crontab(minute=30),
     },
+    "send-live-reminders": {
+        "task": "apps.live.tasks.send_live_reminders",
+        "schedule": 60,
+    },
     "end-stale-lives": {
         "task": "apps.live.tasks.end_stale_lives",
         "schedule": 60 * 5,
@@ -606,6 +610,7 @@ LIVEKIT_API_KEY = env("LIVEKIT_API_KEY", default="")
 LIVEKIT_API_SECRET = env("LIVEKIT_API_SECRET", default="")
 LIVE_TOKEN_TTL_SECONDS = env.int("LIVE_TOKEN_TTL_SECONDS", default=600)
 LIVE_MAX_HOURS = env.int("LIVE_MAX_HOURS", default=4)
+LIVE_REMINDER_LEAD_MINUTES = env.int("LIVE_REMINDER_LEAD_MINUTES", default=15)
 LIVE_CHAT_RETENTION_DAYS = env.int("LIVE_CHAT_RETENTION_DAYS", default=30)
 
 # ---------------------------------------------------------------------------

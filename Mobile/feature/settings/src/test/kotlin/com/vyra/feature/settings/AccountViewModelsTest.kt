@@ -10,6 +10,7 @@ import com.vyra.core.data.ExportStatus
 import com.vyra.core.data.LegalStatus
 import com.vyra.core.data.ProblemCategory
 import com.vyra.core.data.ProblemReport
+import com.vyra.core.data.SecurityEvent
 import com.vyra.core.data.SettingsRepository
 import com.vyra.core.data.SignedInDevice
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,7 @@ internal class FakeSettings : SettingsRepository {
     override suspend fun acceptLegal(ids: List<String>) = Outcome.Success(Unit).also { accepted = ids }
     override suspend fun reportProblem(category: ProblemCategory, description: String, device: DeviceDetails) =
         Outcome.Success(Unit).also { problem = category to description }
+    override fun securityEvents(): Flow<PagingData<SecurityEvent>> = emptyFlow()
     override fun problems(): Flow<PagingData<ProblemReport>> = emptyFlow()
 }
 

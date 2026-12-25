@@ -35,6 +35,7 @@ class LiveSession(TimeStampedModel):
     )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.SCHEDULED, db_index=True)
     scheduled_for = models.DateTimeField(null=True, blank=True)
+    host_reminded_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     end_reason = models.CharField(max_length=12, choices=EndReason.choices, blank=True)
@@ -64,6 +65,17 @@ class LiveViewer(TimeStampedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["session", "user"], name="unique_live_viewer")]
+
+
+class LiveReminder(TimeStampedModel):
+    """Someone who wants to be told before a planned live, and when it starts. Deleted when it ends."""
+
+    session = models.ForeignKey(LiveSession, on_delete=models.CASCADE, related_name="reminders")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="live_reminders")
+    reminded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["session", "user"], name="unique_live_reminder")]
 
 
 class LiveComment(TimeStampedModel):

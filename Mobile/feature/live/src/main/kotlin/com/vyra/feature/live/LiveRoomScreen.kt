@@ -89,6 +89,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -189,10 +190,7 @@ fun LiveRoomScreen(
                         HostReady(state, viewModel::connect, Modifier)
                         if (live?.isPlanned == true) Plan(state, viewModel::reschedule) { viewModel.cancelPlan(onBack) }
                     }
-                    RoomPhase.NOT_STARTED -> Message(
-                        live?.scheduledFor?.let { stringResource(R.string.live_starts_at, startText(it)) } ?: stringResource(R.string.not_started),
-                        Modifier.align(Alignment.Center),
-                    )
+                    RoomPhase.NOT_STARTED -> Waiting(state, viewModel::setReminder, Modifier.align(Alignment.Center))
                     RoomPhase.CANCELLED -> Message(stringResource(R.string.live_cancelled), Modifier.align(Alignment.Center))
                     RoomPhase.ENDED -> Ended(live, state.isHost, onBack, Modifier.align(Alignment.Center))
                     RoomPhase.REMOVED -> Message(stringResource(R.string.you_were_removed), Modifier.align(Alignment.Center))
@@ -608,5 +606,38 @@ private fun Plan(state: LiveRoomState, onReschedule: (Instant) -> Unit, onCancel
             },
             dismissButton = { TextButton(onClick = { cancelling = false }) { Text(stringResource(R.string.live_keep)) } },
         )
+    }
+}
+
+/** A viewer, before the start. */
+@Composable
+private fun Waiting(state: LiveRoomState, onRemind: (Boolean) -> Unit, modifier: Modifier) {
+    val live = state.live
+    val context = LocalContext.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
+    ) {
+        Text(
+            live?.scheduledFor?.let { stringResource(R.string.live_starts_at, startText(it)) } ?: stringResource(R.string.not_started),
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        )
+        if (live?.isPlanned != true) return@Column
+        if (live.hasReminder) {
+            val off = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+            Text(
+                stringResource(if (off) R.string.live_reminder_blocked else R.string.live_reminder_note),
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center,
+            )
+            OutlinedButton(onClick = { onRemind(false) }, enabled = !state.changing) {
+                Text(stringResource(R.string.live_reminder_remove), color = Color.White)
+            }
+        } else {
+            Button(onClick = { onRemind(true) }, enabled = !state.changing) { Text(stringResource(R.string.live_remind_me)) }
+        }
+        state.error?.let { Text(it.reason(), color = Color.White, textAlign = TextAlign.Center) }
     }
 }

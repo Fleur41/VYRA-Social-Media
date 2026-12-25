@@ -3414,6 +3414,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/lives/{session_id}/reminder/:
+    post:
+      operationId: lives_reminder_create
+      description: A push shortly before a planned live, and one when it starts, also
+        for people who don't follow the host.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+          description: ''
+    delete:
+      operationId: lives_reminder_destroy
+      description: A push shortly before a planned live, and one when it starts, also
+        for people who don't follow the host.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - live
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/lives/{session_id}/start/:
     post:
       operationId: lives_start_create
@@ -10008,6 +10049,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/RecordingNotice'
           readOnly: true
+        viewer_remind:
+          type: boolean
+          description: Whether the viewer asked to be reminded; false in socket events,
+            which go to everyone alike.
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -10028,6 +10074,7 @@ components:
       - status
       - title
       - viewer_count
+      - viewer_remind
     LiveStatusEnum:
       enum:
       - scheduled
@@ -14466,6 +14513,10 @@ components:
           format: uuid
         event_type:
           type: string
+        device_name:
+          type: string
+        platform:
+          type: string
         ip_address:
           type: string
           nullable: true
@@ -14476,9 +14527,11 @@ components:
           format: date-time
       required:
       - created_at
+      - device_name
       - event_type
       - id
       - ip_address
+      - platform
       - user_agent
     SendRequest:
       type: object

@@ -11,4 +11,6 @@
     <string name="push_uploading">Inashiriki…</string>
     <string name="push_upload_failed">Chapisho lako halikuweza kushirikiwa</string>
     <string name="push_upload_failed_body">Fungua VYRA uone sababu na ujaribu tena.</string>
+    <string name="push_own_live_soon">Mubashara wako unaanza %1$s</string>
+    <string name="push_live_soon">Mubashara wa @%1$s unaanza %2$s</string>
 </resources>

@@ -1,6 +1,7 @@
 """Decide who gets a push and with what (privacy-safe) text, then queue it."""
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.notifications.models import Notification
 
@@ -41,12 +42,12 @@ _DATA_IDS = (
 )
 
 
-def _queue(user_ids, title, body, data, collapse_key=""):
+def _queue(user_ids, title, body, data, collapse_key="", ttl_seconds=None):
     from apps.notifications.tasks import send_push
 
     user_ids = [str(u) for u in user_ids]
     if user_ids:
-        transaction.on_commit(lambda: send_push.delay(user_ids, title, body, data, collapse_key))
+        transaction.on_commit(lambda: send_push.delay(user_ids, title, body, data, collapse_key, ttl_seconds))
 
 
 def notify_social(notification):
@@ -82,6 +83,25 @@ def notify_many(user_ids, verb, actor, **ids):
     text = _SOCIAL_TEXT[verb].format(actor=actor.username, community="", mission="")
     for start in range(0, len(user_ids), 500):
         _queue(user_ids[start : start + 500], "VYRA", text, data)
+
+
+def notify_live_reminder(user_ids, session, *, is_host):
+    """A planned live starts soon. Text has only the username; the app shows the time in the phone's own zone."""
+    data = {
+        "type": "live_reminder",
+        "channel": "general",
+        "live_session_id": str(session.pk),
+        "starts_at": session.scheduled_for.isoformat(),
+    }
+    if is_host:
+        text = "Your live starts soon"
+    else:
+        data["actor"] = session.host.username
+        text = f"@{session.host.username}'s live starts soon"
+    # A phone that was off until after the start gets nothing late.
+    ttl = max(60, int((session.scheduled_for - timezone.now()).total_seconds()))
+    for start in range(0, len(user_ids), 500):
+        _queue(user_ids[start : start + 500], "VYRA", text, data, f"live-{session.pk}", ttl)
 
 
 def notify_new_message(message):

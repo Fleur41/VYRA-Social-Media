@@ -69,6 +69,9 @@ private class FakeLives : LiveRepository {
     override suspend fun create(title: String, audience: LiveAudience, chatEnabled: Boolean, community: String?, startsAt: Instant?) =
         Outcome.Success(live(LiveStatus.SCHEDULED)).also { calls += "create $audience $community $startsAt" }
     override suspend fun reschedule(id: String, startsAt: Instant) = Outcome.Success(current.copy(scheduledFor = startsAt))
+    var reminderError: AppError? = null
+    override suspend fun setReminder(id: String, on: Boolean): Outcome<Live> =
+        reminderError?.let { Outcome.Failure(it) } ?: Outcome.Success(current.copy(hasReminder = on))
     override suspend fun cancel(id: String) = Outcome.Success(Unit).also { calls += "cancel" }
     override suspend fun start(id: String) = Outcome.Success(LivePass(current, "ws://x", "t")).also { calls += "start" }
     override suspend fun end(id: String) = Outcome.Success(live(LiveStatus.ENDED)).also { calls += "end" }
@@ -193,6 +196,21 @@ class LiveViewModelsTest {
         lives.liveError = AppError.Api(404, "not_found", "Live not found.")
         testScheduler.advanceTimeBy(LiveRoomViewModel.VIEWER_POLL_MS + 1)
         assertEquals(RoomPhase.CANCELLED, viewModel.state.value.phase)
+    }
+
+    @Test fun `a viewer can set and remove a reminder`() {
+        lives.current = live(LiveStatus.SCHEDULED).copy(scheduledFor = Instant.parse("2027-01-05T06:00:00Z"))
+        val viewModel = room()
+        viewModel.setReminder(true)
+        assertEquals(true, viewModel.state.value.live?.hasReminder)
+        lives.reminderError = AppError.Offline
+        viewModel.setReminder(false)
+        assertEquals(true, viewModel.state.value.live?.hasReminder)
+        assertEquals(AppError.Offline, viewModel.state.value.error)
+        lives.reminderError = null
+        viewModel.setReminder(false)
+        assertEquals(false, viewModel.state.value.live?.hasReminder)
+        assertEquals(null, viewModel.state.value.error)
     }
 
     private fun goLive(community: LiveCommunity? = null) = GoLiveViewModel(

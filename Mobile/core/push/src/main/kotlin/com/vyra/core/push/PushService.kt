@@ -29,7 +29,8 @@ internal class PushHandler @Inject constructor(
             CALL -> if (!isAppVisible && push.mayShow()) ring(data)
         }
         if (data["type"] in setOf(CALL, CALL_STOPPED) || !push.mayShow()) return
-        if (isAppVisible) {
+        // Reminders are nowhere else in the app, so they show even while it's open.
+        if (isAppVisible && reminderTarget(data) == null) {
             // The app itself shows what's new: chats over their live connection, the rest at the bell.
             if ("notification_id" in data) notifications.refreshUnread()
         } else {

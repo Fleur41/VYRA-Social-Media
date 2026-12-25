@@ -116,6 +116,19 @@ class LiveStartView(APIView):
 
 
 @extend_schema(tags=TAGS, request=None, responses=LiveSessionSerializer)
+class LiveReminderView(APIView):
+    """A push shortly before a planned live, and one when it starts, also for people who don't follow the host."""
+
+    def post(self, request, session_id):
+        services.add_reminder(request.user, selectors.get_session(request.user, session_id))
+        return Response(LiveSessionSerializer(selectors.get_session(request.user, session_id)).data)
+
+    def delete(self, request, session_id):
+        services.remove_reminder(request.user, selectors.get_session(request.user, session_id))
+        return Response(LiveSessionSerializer(selectors.get_session(request.user, session_id)).data)
+
+
+@extend_schema(tags=TAGS, request=None, responses=LiveSessionSerializer)
 class LiveEndView(APIView):
     def post(self, request, session_id):
         session = services.end(request.user, selectors.get_session(request.user, session_id))

@@ -1,36 +1,39 @@
 package com.vyra.core.push
 
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertNotNull
-import kotlinx.coroutines.flow.emptyFlow
-import com.vyra.core.data.User
-import com.vyra.core.data.SignalKind
-import com.vyra.core.data.IceConfig
-import com.vyra.core.data.CallerState
-import com.vyra.core.data.CallStatus
-import com.vyra.core.data.CallSignal
-import com.vyra.core.data.CallRepository
-import com.vyra.core.data.CallPerson
-import com.vyra.core.data.Call
-import com.vyra.core.common.AppError
-import android.app.Notification
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.text.format.DateFormat
 import androidx.paging.PagingData
+import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.AppNotification
+import com.vyra.core.data.Call
+import com.vyra.core.data.CallPerson
+import com.vyra.core.data.CallRepository
+import com.vyra.core.data.CallSignal
+import com.vyra.core.data.CallStatus
+import com.vyra.core.data.CallerState
 import com.vyra.core.data.Destination
+import com.vyra.core.data.IceConfig
 import com.vyra.core.data.NotificationRepository
 import com.vyra.core.data.PushRepository
+import com.vyra.core.data.SignalKind
+import com.vyra.core.data.User
+import java.time.Instant
+import java.util.Date
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -152,6 +155,40 @@ class PushHandlerTest {
     @Test fun `a kind the app doesn't know uses the server's text`() = runTest {
         handler.handle(mapOf("type" to "new_thing", "title" to "Reminder", "body" to "Something new"), isAppVisible = false)
         assertEquals(listOf("Reminder"), shown)
+    }
+
+    private fun openedBy(index: Int) =
+        shadowOf(system.activeNotifications[index].notification.contentIntent).savedIntent.openedNotification()?.destination
+
+    @Test fun `a live reminder says when, and shows while the app is open`() = runTest {
+        val time = DateFormat.getTimeFormat(context).format(Date.from(Instant.parse("2027-01-05T06:00:00Z")))
+        val own = mapOf(
+            "type" to "live_reminder", "live_session_id" to CHAT, "starts_at" to "2027-01-05T06:00:00+00:00",
+            "channel" to "general", "title" to "VYRA", "body" to "Your live starts soon",
+        )
+        handler.handle(own, isAppVisible = true)
+        assertEquals(listOf("Your live starts at $time"), shown)
+        assertEquals(Destination.Live(CHAT), openedBy(0))
+        tray.clearAll()
+        handler.handle(own + ("actor" to "ben"), isAppVisible = false)
+        assertEquals(listOf("@ben's live starts at $time"), shown)
+        tray.clearAll()
+        handler.handle(own - "starts_at", isAppVisible = false)
+        assertEquals(listOf("Your live starts soon"), shown)
+    }
+
+    @Test fun `other reminders open what they're about`() = runTest {
+        handler.handle(
+            mapOf("type" to "opportunity_reminder", "opportunity_id" to CHAT, "title" to "Starting soon", "body" to "Hackathon"),
+            isAppVisible = true,
+        )
+        assertEquals(Destination.Opportunity(CHAT), openedBy(0))
+        tray.clearAll()
+        handler.handle(
+            mapOf("type" to "mission_reminder", "enrollment_id" to OTHER, "title" to "Post daily", "body" to "Next step: Film"),
+            isAppVisible = false,
+        )
+        assertEquals(Destination.Mission(OTHER), openedBy(0))
     }
 
     @Test fun `opening a chat or the list clears only its own notifications`() = runTest {

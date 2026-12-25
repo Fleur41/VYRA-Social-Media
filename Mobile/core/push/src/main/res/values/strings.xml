@@ -11,4 +11,6 @@
     <string name="push_uploading">Sharing…</string>
     <string name="push_upload_failed">Your post couldn\'t be shared</string>
     <string name="push_upload_failed_body">Open VYRA to see why and try again.</string>
+    <string name="push_own_live_soon">Your live starts at %1$s</string>
+    <string name="push_live_soon">\@%1$s\'s live starts at %2$s</string>
 </resources>

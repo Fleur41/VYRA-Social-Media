@@ -84,10 +84,14 @@
     <string name="live_starts_at">This live is planned for %1$s.</string>
     <string name="live_cancelled">The host cancelled this live.</string>
     <string name="live_planned_for">Planned for %1$s</string>
-    <string name="live_planned_note">It doesn\'t start by itself: come back here when it\'s time.</string>
+    <string name="live_planned_note">It doesn\'t start by itself. We\'ll remind you shortly before, so you can come back here.</string>
     <string name="live_change_time">Change time</string>
     <string name="live_cancel">Cancel live</string>
     <string name="live_cancel_question">Cancel this live?</string>
     <string name="live_cancel_body">It\'s taken off the list. People aren\'t told.</string>
     <string name="live_keep">Keep it</string>
+    <string name="live_remind_me">Remind me</string>
+    <string name="live_reminder_remove">Remove reminder</string>
+    <string name="live_reminder_note">We\'ll notify you shortly before it starts, and when it starts.</string>
+    <string name="live_reminder_blocked">Notifications are off for VYRA on this phone, so you won\'t see the reminder. You can turn them on in your phone\'s settings.</string>
 </resources>

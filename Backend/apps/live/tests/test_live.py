@@ -5,9 +5,11 @@ import pytest
 from django.test import override_settings
 from django.utils import timezone
 
-from apps.live import services
-from apps.live.models import LiveComment, LiveSession
+from apps.live import notifications, services
+from apps.live.models import LiveComment, LiveReminder, LiveSession
 from apps.live.providers.fake import FakeLiveProvider
+from apps.notifications.models import Device
+from apps.notifications.push.base import FakePushProvider
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1"
@@ -196,6 +198,70 @@ def test_a_planned_community_live_needs_its_host_in_the_community(make_user, cli
     assert client_for(owner).get(coming).json()["results"] == []
     assert client_for(host).post(f"{API}/lives/{sid}/start/").status_code == 403
     assert LiveSession.objects.get(pk=sid).status == "scheduled"
+
+
+def test_reminders_before_a_planned_live(make_user, client_for, django_capture_on_commit_callbacks):
+    host, fan, quiet = make_user("host"), make_user("fan"), make_user("quiet")
+    for user in (host, fan, quiet):
+        Device.objects.create(user=user, token=user.username)
+    fan.settings.notify_live = False
+    fan.settings.save()
+    h, f, now = client_for(host), client_for(fan), timezone.now()
+
+    def pushes(run):
+        FakePushProvider.outbox.clear()
+        with django_capture_on_commit_callbacks(execute=True):
+            run()
+        return sorted((token, m.data["type"], m.data.get("actor")) for token, m in FakePushProvider.outbox)
+
+    body = {"title": "Q&A", "scheduled_for": now + timedelta(hours=3)}
+    url = f"{API}/lives/{h.post(f'{API}/lives/', body, format='json').json()['id']}/"
+    assert h.post(f"{url}reminder/").status_code == 400
+    assert f.post(f"{url}reminder/").json()["viewer_remind"] is True
+    assert f.post(f"{url}reminder/").status_code == 200
+    assert client_for(quiet).get(url).json()["viewer_remind"] is False
+    assert pushes(notifications.remind) == []
+
+    both = [("fan", "live_reminder", "host"), ("host", "live_reminder", None)]
+    assert pushes(lambda: notifications.remind(now + timedelta(hours=2, minutes=50))) == both
+    assert pushes(lambda: notifications.remind(now + timedelta(hours=2, minutes=51))) == []
+    h.patch(url, {"title": "Q&A!"}, format="json")
+    assert pushes(lambda: notifications.remind(now + timedelta(hours=2, minutes=52))) == []
+    h.patch(url, {"scheduled_for": now + timedelta(hours=5)}, format="json")
+    assert pushes(lambda: notifications.remind(now + timedelta(hours=4, minutes=50))) == both
+
+    # Doesn't follow the host and has live notifications off, but asked for this one.
+    assert pushes(lambda: h.post(f"{url}start/")) == [("fan", "live_started", "host")]
+    assert f.post(f"{url}reminder/").status_code == 409
+    h.post(f"{url}end/")
+    assert not LiveReminder.objects.exists()
+
+
+def test_who_is_not_reminded(make_user, client_for, django_capture_on_commit_callbacks):
+    host, fan = make_user("host"), make_user("fan")
+    h, f, now = client_for(host), client_for(fan), timezone.now()
+
+    def plan(**when):
+        body = {"title": "Q&A", "scheduled_for": now + timedelta(**when)}
+        return f"{API}/lives/{h.post(f'{API}/lives/', body, format='json').json()['id']}/"
+
+    # Set up, and asked for, minutes before: they know.
+    f.post(f"{plan(minutes=10)}reminder/")
+    assert notifications.remind() == 0
+
+    url = plan(hours=3)
+    f.post(f"{url}reminder/")
+    soon = now + timedelta(hours=2, minutes=50)
+    host.is_private = True
+    host.save()
+    session = LiveSession.objects.select_related("host").latest("created_at")
+    assert notifications.reminder_ids(session) == []
+    host.is_private = False
+    host.save()
+    session = LiveSession.objects.select_related("host").latest("created_at")
+    assert notifications.reminder_ids(session) == [fan.pk]
+    assert f.delete(f"{url}reminder/").json()["viewer_remind"] is False
+    assert notifications.remind(soon) == 1  # the host
 
 
 def test_chat_retention(make_user, client_for, go_live):

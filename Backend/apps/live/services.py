@@ -13,7 +13,7 @@ from apps.communities.selectors import is_active_member
 from common.exceptions import Conflict
 
 from . import events
-from .models import LiveComment, LiveSession, LiveViewer
+from .models import LiveComment, LiveReminder, LiveSession, LiveViewer
 from .providers import get_provider
 from .selectors import watchable_sessions
 
@@ -25,6 +25,11 @@ S, A, E = LiveSession.Status, LiveSession.Audience, LiveSession.EndReason
 def _require_host(user, session):
     if session.host_id != user.pk:
         raise PermissionDenied("Only the host can do that.")
+
+
+def _too_soon_to_remind(when, now):
+    """Someone who sets a time or a reminder this late doesn't need telling a minute later."""
+    return when is not None and when <= now + timedelta(minutes=settings.LIVE_REMINDER_LEAD_MINUTES)
 
 
 def create_session(host, *, title, audience=A.PUBLIC, community=None, scheduled_for=None, chat_enabled=True):
@@ -39,8 +44,10 @@ def create_session(host, *, title, audience=A.PUBLIC, community=None, scheduled_
             raise PermissionDenied("Join this community before going live in it.")
     elif community is not None:
         raise ValidationError({"community": ["Only community lives belong to a community."]})
+    now = timezone.now()
     return LiveSession.objects.create(
         host=host,
+        host_reminded_at=now if _too_soon_to_remind(scheduled_for, now) else None,
         title=title,
         audience=audience,
         community=community,
@@ -58,11 +65,34 @@ def update_session(user, session, **fields):
         raise Conflict("This live has ended.")
     if "scheduled_for" in fields and session.status != S.SCHEDULED:
         raise Conflict("This live has already started.")
+    moved = "scheduled_for" in fields and fields["scheduled_for"] != session.scheduled_for
     for name, value in fields.items():
         setattr(session, name, value)
-    session.save(update_fields=[*fields, "updated_at"])
+    if moved:
+        # Those reminded of the old time are reminded of the new one too.
+        now = timezone.now()
+        session.host_reminded_at = now if _too_soon_to_remind(session.scheduled_for, now) else None
+        LiveReminder.objects.filter(session=session, reminded_at__isnull=False).update(reminded_at=None)
+    session.save(update_fields=[*fields, "host_reminded_at", "updated_at"])
     events.session_updated(session)
     return session
+
+
+def add_reminder(user, session):
+    if session.host_id == user.pk:
+        raise ValidationError({"detail": "It's your live: you're reminded of it anyway."})
+    if session.status != S.SCHEDULED or session.scheduled_for is None:
+        raise Conflict("Only a planned live can be reminded of.")
+    now = timezone.now()
+    LiveReminder.objects.get_or_create(
+        session=session,
+        user=user,
+        defaults={"reminded_at": now if _too_soon_to_remind(session.scheduled_for, now) else None},
+    )
+
+
+def remove_reminder(user, session):
+    LiveReminder.objects.filter(session=session, user=user).delete()
 
 
 def cancel_session(user, session):
@@ -106,6 +136,7 @@ def _end(session, reason):
     session.status, session.ended_at, session.end_reason, session.viewer_count = S.ENDED, now, reason, 0
     session.save(update_fields=["status", "ended_at", "end_reason", "viewer_count", "updated_at"])
     LiveViewer.objects.filter(session=session, left_at__isnull=True).update(left_at=now)
+    LiveReminder.objects.filter(session=session).delete()
     from .notifications import retract
 
     retract(session)

@@ -31,6 +31,8 @@ data class LiveSessionDto(
     @Json(name = "viewer_count") val viewerCount: Int,
     @Json(name = "peak_viewers") val peakViewers: Int,
     val recording: RecordingNoticeDto,
+    /** The viewer asked to be told before it starts. Always false in socket events. */
+    @Json(name = "viewer_remind") val viewerRemind: Boolean = false,
 )
 
 /** Where the video is, and a short-lived pass to it. */
@@ -99,6 +101,13 @@ interface LiveApi {
 
     @POST("api/v1/lives/{id}/end/")
     suspend fun end(@Path("id") id: String): LiveSessionDto
+
+    /** Only for a planned live that isn't the person's own. */
+    @POST("api/v1/lives/{id}/reminder/")
+    suspend fun addReminder(@Path("id") id: String): LiveSessionDto
+
+    @DELETE("api/v1/lives/{id}/reminder/")
+    suspend fun removeReminder(@Path("id") id: String): LiveSessionDto
 
     @POST("api/v1/lives/{id}/join/")
     suspend fun join(@Path("id") id: String): LiveJoinDto

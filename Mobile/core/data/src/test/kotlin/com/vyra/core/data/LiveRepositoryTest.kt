@@ -52,6 +52,8 @@ private class FakeLiveApi : LiveApi {
     override suspend fun create(body: NewLiveDto) = session("scheduled").also { created = body }
     var movedTo: String? = null
     override suspend fun reschedule(id: String, body: LiveTimeDto) = session("scheduled").also { movedTo = body.scheduledFor }
+    override suspend fun addReminder(id: String) = session("scheduled").copy(viewerRemind = true)
+    override suspend fun removeReminder(id: String) = session("scheduled")
     override suspend fun cancel(id: String) = Unit
     override suspend fun setChat(id: String, body: LiveChatSettingDto) = session()
     override suspend fun start(id: String) = LiveJoinDto(session(), LiveCredentialsDto("ws://localhost:7880", "t"))
@@ -97,6 +99,8 @@ class LiveRepositoryTest {
         assertEquals(NewLiveDto("Q&A", "community", true, "makers", "2027-01-05T06:00:00Z"), api.created)
         repository.reschedule("s1", Instant.parse("2027-01-06T06:00:00Z"))
         assertEquals("2027-01-06T06:00:00Z", api.movedTo)
+        assertEquals(true, (repository.setReminder("s1", true) as Outcome.Success).data.hasReminder)
+        assertEquals(false, (repository.setReminder("s1", false) as Outcome.Success).data.hasReminder)
     }
 
     @Test fun `only the newest comments are kept, oldest first`() = runTest {

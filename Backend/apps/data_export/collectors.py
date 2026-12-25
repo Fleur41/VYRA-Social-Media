@@ -50,6 +50,7 @@ def account(user):
         "security_events": _rows(
             SecurityEvent.objects.filter(user=user).order_by("created_at"),
             "event_type",
+            "device_name",
             "ip_address",
             "user_agent",
             "created_at",
@@ -237,7 +238,7 @@ def auri_and_missions(user):
 
 def communities_opportunities_live(user):
     from apps.communities.models import CommunityComment, CommunityPost, Membership
-    from apps.live.models import LiveComment, LiveSession
+    from apps.live.models import LiveComment, LiveReminder, LiveSession
     from apps.opportunities.models import Opportunity, OpportunityResponse, SavedOpportunity
 
     return {
@@ -269,6 +270,7 @@ def communities_opportunities_live(user):
         "lives_hosted": _rows(
             LiveSession.objects.filter(host=user), "id", "title", "audience", "status", "started_at", "ended_at"
         ),
+        "live_reminders": _rows(LiveReminder.objects.filter(user=user), "session_id", "created_at"),
         "live_chat": _rows(LiveComment.objects.filter(author=user), "session_id", "body", "created_at"),
     }, []
 

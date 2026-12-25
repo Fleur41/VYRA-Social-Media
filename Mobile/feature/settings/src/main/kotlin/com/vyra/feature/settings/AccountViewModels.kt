@@ -11,6 +11,7 @@ import com.vyra.core.data.DataExport
 import com.vyra.core.data.DeviceDetails
 import com.vyra.core.data.ProblemCategory
 import com.vyra.core.data.ProblemReport
+import com.vyra.core.data.SecurityEvent
 import com.vyra.core.data.SettingsRepository
 import com.vyra.core.data.SignedInDevice
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +26,9 @@ import javax.inject.Inject
 
 @Serializable
 data object DevicesRoute
+
+@Serializable
+data object SecurityActivityRoute
 
 @Serializable
 data object PasswordRoute
@@ -94,6 +98,11 @@ class DevicesViewModel @Inject constructor(private val settings: SettingsReposit
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }
+}
+
+@HiltViewModel
+class SecurityActivityViewModel @Inject constructor(settings: SettingsRepository) : ViewModel() {
+    val events: Flow<PagingData<SecurityEvent>> = settings.securityEvents().cachedIn(viewModelScope)
 }
 
 data class PasswordState(

@@ -18,6 +18,7 @@ import com.vyra.core.network.PageDto
 import com.vyra.core.network.PasswordChangeDto
 import com.vyra.core.network.PasswordStateDto
 import com.vyra.core.network.ProblemDto
+import com.vyra.core.network.SecurityEventDto
 import com.vyra.core.network.SettingsApi
 import com.vyra.core.network.TokensDto
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ private class FakeSettingsApi : SettingsApi {
 
     override suspend fun sessions() = listOf(session("other", current = false), session("here", current = true))
     override suspend fun endSession(id: String) = Unit
+    override suspend fun securityEvents(path: String) = PageDto<SecurityEventDto>(null, emptyList())
     override suspend fun logoutAll() = Unit
     override suspend fun passwordState() = PasswordStateDto(hasPassword = true)
     override suspend fun changePassword(body: PasswordChangeDto) = TokensDto("new-access", "new-refresh").also { changed = body }

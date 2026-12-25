@@ -16,15 +16,22 @@ def _revoked_key(sid):
     return f"sess:revoked:{sid}"
 
 
-def start(user, request=None):
+def device_of(request):
+    """(name, platform) as the device gives them; the platform is empty when it isn't one we know."""
     meta = request.META if request is not None else {}
     platform = (meta.get("HTTP_X_PLATFORM") or "").strip().lower()
+    return (meta.get("HTTP_X_DEVICE_NAME") or "").strip()[:60], platform if platform in PLATFORMS else ""
+
+
+def start(user, request=None):
+    meta = request.META if request is not None else {}
+    device_name, platform = device_of(request)
     from .services import client_ip
 
     session = LoginSession.objects.create(
         user=user,
-        device_name=(meta.get("HTTP_X_DEVICE_NAME") or "").strip()[:60],
-        platform=platform if platform in PLATFORMS else LoginSession.Platform.OTHER,
+        device_name=device_name,
+        platform=platform or LoginSession.Platform.OTHER,
         app_version=(meta.get("HTTP_X_APP_VERSION") or "").strip()[:40],
         user_agent=(meta.get("HTTP_USER_AGENT") or "")[:255],
         ip_address=client_ip(request) if request is not None else None,
