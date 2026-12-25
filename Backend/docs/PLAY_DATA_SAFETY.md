@@ -66,6 +66,7 @@ Permissions in the release build (`aapt2 dump badging` on the prod release APK, 
 | `CAMERA` | App (video calls), LiveKit | Video calls and going live; asked for only then |
 | `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older) | LiveKit, calls | Audio routing to speaker and headsets |
 | `FOREGROUND_SERVICE`, `…_PHONE_CALL`, `…_MICROPHONE`, `…_CAMERA` | App (calls) | A call keeps going with the screen off or in another app, with an ongoing-call notification. Play Console foreground-service declaration needed (below) |
+| `FOREGROUND_SERVICE_DATA_SYNC` | App (uploads) | A post, reel or story the person shared keeps uploading after they leave the app, with a notification while it does. Play Console foreground-service declaration needed (below) |
 | `MANAGE_OWN_CALLS` | App (calls) | VYRA calls show in the system's call controls (Bluetooth answer, car) |
 | `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` (both Android 9 and older only) | App (downloads) | Saving a downloaded reel into Downloads/VYRA on old phones; newer ones need no permission |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | Credential Manager | Google sign-in and passkeys; VYRA itself doesn't use them |
@@ -77,6 +78,11 @@ Foreground-service declaration (Play Console → App content → Foreground serv
 (`phoneCall|microphone|camera`) runs only while a call the person started or answered is ringing or connected, shows
 an ongoing notification with Hang up, and stops when the call ends. Play asks for a short video: record one on a
 test phone showing a call going on with the screen locked and the notification's Hang up ending it.
+
+The upload service (`dataSync`, run by WorkManager) runs only while something the person tapped Share on is being
+uploaded, shows a notification, and stops when it's shared or can't be. It needs its own short video: share a reel,
+leave the app, and show the notification until the reel is shared. Drafts and posts waiting to be sent stay in the
+app's private storage and are deleted on signing out.
 
 SDKs that send data off the phone: Firebase Messaging (push token), Google sign-in through Credential Manager (only
 when used), LiveKit (video and audio, only during a live, to our own LiveKit server). There's no analytics, ads or
@@ -94,7 +100,7 @@ crash SDK. LeakCanary is in debug builds only.
 - [ ] Content rating questionnaire (IARC): user interaction, shared content, unrestricted chat with message requests, live video
 - [ ] Policy-sensitive features reviewed: downloads only with creator permission and no DRM bypass; no precise location; the Photo Picker instead of broad media permissions; the notification permission asked at a helpful moment; no background location
 - [ ] App signing: Play App Signing turned on; the upload key stored outside the repository; release builds minified ✅ (the build signs with the upload key when given one; steps in `Mobile/README.md`)
-- [ ] Foreground service (calls) and full-screen intent (calling) declarations, with the video
+- [ ] Foreground service (calls and uploads) and full-screen intent (calling) declarations, with the videos
 - [x] Release build shrunk with R8 runs end to end against the local server (`installDevMinified`, 2026-12-16)
 - [ ] Internal testing track first (dev, staging and prod variants with separate application ids), then closed testing before production
 

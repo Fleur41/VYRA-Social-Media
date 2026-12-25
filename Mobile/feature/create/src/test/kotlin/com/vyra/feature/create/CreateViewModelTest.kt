@@ -9,7 +9,13 @@ import com.vyra.core.data.CaptionSuggestions
 import com.vyra.core.data.CaptionTone
 import com.vyra.core.data.PostIdea
 import com.vyra.core.data.LocalVideo
-import com.vyra.core.data.NewTag
+import com.vyra.core.data.Creation
+import com.vyra.core.data.CreationKind
+import com.vyra.core.data.CreationMedia
+import com.vyra.core.data.CreationTag
+import com.vyra.core.data.Kept
+import com.vyra.core.data.Outbox
+import com.vyra.core.data.Upload
 import com.vyra.core.data.PhotoEncoder
 import com.vyra.core.data.ExploreFeed
 import com.vyra.core.data.Post
@@ -34,6 +40,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 internal class FakePosts : PostRepository {
     val uploads = mutableListOf<String>()
@@ -117,6 +124,24 @@ internal class FakeTools : AuriTools {
     }
 }
 
+/** Keeps what it's given, as the phone would. */
+internal class FakeOutbox(vararg saved: Creation) : Outbox {
+    val shared = mutableListOf<Creation>()
+    val saved = saved.toMutableList()
+    var answer: Kept = Kept.Done
+    override val drafts: Flow<List<Creation>> = flowOf(this.saved)
+    override val uploads: Flow<List<Upload>> = flowOf(emptyList())
+    override suspend fun draft(id: String) = saved.find { it.id == id }
+    override suspend fun saveDraft(creation: Creation) = answer.also { if (it == Kept.Done) saved += creation }
+    override suspend fun share(creation: Creation) = answer.also { if (it == Kept.Done) shared += creation }
+    override suspend fun retry(id: String) = Unit
+    override suspend fun toDraft(id: String) = true
+    override suspend fun delete(id: String) = Unit
+    override suspend fun resume() = Unit
+    override suspend fun clear() = Unit
+    override suspend fun send(id: String, lastTry: Boolean) = true
+}
+
 private val encoder = object : PhotoEncoder {
     override suspend fun encode(uri: String, maxSide: Int) = if (uri == "broken") null else uri.encodeToByteArray()
 }
@@ -130,40 +155,50 @@ class CreateViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private val tools = FakeTools()
-    private val model by lazy { CreateViewModel(posts, encoder, tools) }
+    private val outbox = FakeOutbox()
+    private fun create(outbox: FakeOutbox = this.outbox, draftId: String = "") = CreateViewModel(CreateRoute(draftId), outbox, posts, encoder, tools)
+    private val model by lazy { create() }
+    private val shared get() = outbox.shared.single()
 
-    @Test fun `an empty post can't be shared`() {
+    @Test fun `an empty post can't be shared, and leaving it asks nothing`() {
         model.onCaption("   ")
+        assertFalse(model.state.value.hasChanges)
         model.share()
-        assertNull(posts.created)
+        assertTrue(outbox.shared.isEmpty())
     }
 
-    @Test fun `photos keep their order and stop at ten`() {
+    @Test fun `photos keep their order and stop at ten, and nothing is uploaded here`() {
         model.addPhotos((1..12).map { "p$it" })
         model.share()
-        assertEquals((1..10).map { "id-p$it" }, posts.created)
-        assertTrue(model.state.value.shared)
+        assertEquals((1..10).map { "p$it" }, shared.media.map { it.uri })
+        assertEquals(Keeping.DONE, model.state.value.keeping)
+        assertTrue(posts.uploads.isEmpty())
     }
 
     @Test fun `the place, audience and switches go with the post`() {
         model.addPhotos(listOf("a"))
+        model.onCaption("Hi")
         model.onLocation("Diani Beach")
         model.onAudience(Audience.FOLLOWERS)
         model.onAllowComments(false)
         model.onAllowDownloads(true)
         model.share()
-        assertEquals(PostOptions(Audience.FOLLOWERS, commentsEnabled = false, allowDownloads = true, location = "Diani Beach"), posts.postOptions)
+        val expected = Creation(
+            CreationKind.POST, shared.id, "Hi", listOf(CreationMedia("a")), Audience.FOLLOWERS,
+            allowComments = false, allowDownloads = true, location = "Diani Beach",
+        )
+        assertEquals(expected, shared)
     }
 
     private fun person(name: String) = User(name, name, name, null, false)
 
-    @Test fun `tags point at the uploaded photos, and each person is tagged once`() {
+    @Test fun `tags point at their photos, and each person is tagged once`() {
         model.addPhotos(listOf("a", "b"))
         model.tag(TaggedPerson(person("ben"), "a", 0.1f, 0.2f))
         model.tag(TaggedPerson(person("cleo")))
         model.tag(TaggedPerson(person("ben"), "b", 0.5f, 0.6f))
         model.share()
-        assertEquals(listOf(NewTag("cleo"), NewTag("ben", "id-b", 0.5f, 0.6f)), posts.postOptions?.tags)
+        assertEquals(listOf(CreationTag(person("cleo")), CreationTag(person("ben"), "b", 0.5f, 0.6f)), shared.tags)
     }
 
     @Test fun `people tagged on a photo go with it, and the limit holds`() {
@@ -177,29 +212,32 @@ class CreateViewModelTest {
         assertEquals(CreateViewModel.MAX_TAGS, model.state.value.tags.size)
     }
 
-    @Test fun `trying again only uploads what's missing`() {
-        model.addPhotos(listOf("a", "b"))
-        posts.failUpload = "b"
-        model.share()
-        assertEquals(AppError.Offline, model.state.value.error)
-        assertFalse(model.state.value.sharing)
-        assertNull(posts.created)
-        posts.failUpload = null
-        model.share()
-        assertEquals(listOf("a:", "b:"), posts.uploads)
-        assertEquals(listOf("id-a", "id-b"), posts.created)
+    @Test fun `a draft opens as it was, and only changes make leaving ask`() {
+        val draft = Creation(
+            CreationKind.POST, "d", "Hi", listOf(CreationMedia("a", altText = "A cat", mediaId = "m")), Audience.FOLLOWERS,
+            location = "Diani", tags = listOf(CreationTag(person("ben"), "a", 0.1f, 0.2f)), savedAt = Instant.ofEpochMilli(9),
+        )
+        val outbox = FakeOutbox(draft)
+        val model = create(outbox, "d")
+        assertTrue(model.isDraft)
+        assertFalse(model.state.value.hasChanges)
+        model.onCaption("Hi!")
+        assertTrue(model.state.value.hasChanges)
+        model.saveDraft()
+        assertEquals(draft.copy(caption = "Hi!", savedAt = Instant.EPOCH), outbox.saved.last())
+        assertEquals(Keeping.DONE, model.state.value.keeping)
     }
 
-    @Test fun `a description changed after uploading is saved without uploading again`() {
-        model.addPhotos(listOf("a", "b"))
-        posts.failUpload = "b"
+    @Test fun `a full phone says so and keeps the form`() {
+        outbox.answer = Kept.NoRoom
+        model.addPhotos(listOf("a"))
+        model.saveDraft()
+        assertEquals(KeepProblem.NO_ROOM, model.state.value.problem)
+        assertEquals(Keeping.NO, model.state.value.keeping)
+        outbox.answer = Kept.Done
         model.share()
-        posts.failUpload = null
-        model.onAltText("a", "A cat ")
-        model.share()
-        assertEquals(listOf("a:", "b:"), posts.uploads)
-        assertEquals(listOf("id-a:A cat"), posts.described)
-        assertEquals(listOf("id-a", "id-b"), posts.created)
+        assertNull(model.state.value.problem)
+        assertEquals(listOf("a"), shared.media.map { it.uri })
     }
 
     @Test fun `AURI describes a photo it has uploaded, once`() {
@@ -211,12 +249,12 @@ class CreateViewModelTest {
         assertNull(model.state.value.describing)
         assertEquals(listOf("id-a"), tools.asked)
 
-        // Checked and corrected before posting: the upload isn't repeated, the change is saved.
+        // Checked and corrected before posting: the upload goes along, so it isn't repeated.
         model.onAltText("a", "A cat on a sofa")
         assertFalse(model.state.value.photos.single().byAuri)
         model.share()
         assertEquals(listOf("a:"), posts.uploads)
-        assertEquals(listOf("id-a:A cat on a sofa"), posts.described)
+        assertEquals(listOf(CreationMedia("a", altText = "A cat on a sofa", mediaId = "id-a")), shared.media)
     }
 
     @Test fun `AURI failing leaves the description to write by hand`() {
@@ -234,12 +272,14 @@ class CreateViewModelTest {
     }
 
     @Test fun `an unreadable photo stops the post until it's removed`() {
+        outbox.answer = Kept.Unreadable("broken")
         model.addPhotos(listOf("broken", "a"))
         model.share()
-        assertTrue(model.state.value.unreadablePhoto)
-        assertNull(posts.created)
+        assertEquals(KeepProblem.UNREADABLE, model.state.value.problem)
         model.removePhoto("broken")
+        assertNull(model.state.value.problem)
+        outbox.answer = Kept.Done
         model.share()
-        assertEquals(listOf("id-a"), posts.created)
+        assertEquals(listOf("a"), shared.media.map { it.uri })
     }
 }

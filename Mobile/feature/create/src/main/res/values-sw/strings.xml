@@ -18,7 +18,6 @@
     <string name="audience_close_friends">Marafiki wa karibu</string>
     <string name="allow_comments">Ruhusu maoni</string>
     <string name="share">Shiriki</string>
-    <string name="uploading">Inapakia picha %1$d kati ya %2$d</string>
     <string name="photo_unreadable">Mojawapo ya picha haiwezi kufunguka. Iondoe kisha ujaribu tena.</string>
     <string name="discard_question">Uitupe hii?</string>
     <string name="discard_body">Ulichoandika hakitahifadhiwa.</string>
@@ -39,7 +38,6 @@
     <string name="share_story_to">Shiriki kwenye hadithi yako: %1$s</string>
     <string name="story_lasts">Itatoweka baada ya saa 24.</string>
     <string name="reel_preparing">Tunaandaa video yako ukishaishiriki. Wengine wataiona ikiwa tayari.</string>
-    <string name="uploading_video">Video yako inapakiwa. Usifunge ukurasa huu.</string>
     <string name="allow_downloads">Waruhusu wengine waipakue</string>
     <string name="allow_sound_reuse">Waruhusu wengine watumie sauti yake</string>
     <string name="sound_replaces_own">Inachukua nafasi ya sauti ya video yako</string>
@@ -88,4 +86,37 @@
     <string name="tag_people_pending">Bado hajakubali</string>
     <string name="tag_someone">Tambulisha mtu</string>
     <string name="alt_text_video_edit">Hariri maelezo ya video</string>
+    <string name="creation_save_question">Uihifadhi kama rasimu?</string>
+    <string name="creation_save_body">Unaweza kuimaliza na kuishiriki baadaye. Rasimu hubaki kwenye simu hii.</string>
+    <string name="creation_save_changes_question">Uhifadhi mabadiliko yako?</string>
+    <string name="creation_save_changes_body">Ukiyatupa, rasimu itabaki kama ilivyokuwa.</string>
+    <string name="creation_save_draft">Hifadhi rasimu</string>
+    <string name="creation_no_room">Hakuna nafasi ya kutosha kwenye simu hii. Ongeza nafasi kisha ujaribu tena.</string>
+    <string name="creation_drafts">Rasimu</string>
+    <string name="creation_drafts_note">Rasimu ziko kwenye simu hii pekee. Ukiondoka au ukiondoa VYRA, zitafutwa.</string>
+    <string name="creation_none_title">Hakuna rasimu</string>
+    <string name="creation_none_body">Ukiacha chapisho, reel au hadithi kabla ya kuimaliza, unaweza kuihifadhi hapa.</string>
+    <string name="creation_no_caption">Hakuna maelezo</string>
+    <string name="creation_story">Hadithi</string>
+    <string name="creation_delete">Futa</string>
+    <string name="creation_delete_question">Uifute hii?</string>
+    <string name="creation_delete_body">Haitashirikiwa, na huwezi kuirudisha.</string>
+    <string name="creation_keep">Ibakize</string>
+    <string name="creation_edit">Hariri</string>
+    <string name="creation_stop">Simamisha na uhifadhi kama rasimu</string>
+    <string name="creation_keep_draft">Hifadhi kama rasimu</string>
+    <string name="creation_upload_options">Chaguo za upakiaji</string>
+    <string name="creation_waiting">Inasubiri kushirikiwa</string>
+    <string name="creation_waiting_connection">Inasubiri mtandao</string>
+    <string name="creation_waiting_again">Haikufaulu. Itajaribu tena hivi karibuni.</string>
+    <string name="creation_sharing_post">Chapisho lako linashirikiwa</string>
+    <string name="creation_sharing_reel">Reel yako inashirikiwa</string>
+    <string name="creation_sharing_story">Hadithi yako inashirikiwa</string>
+    <string name="creation_failed_post">Chapisho lako halikushirikiwa</string>
+    <string name="creation_failed_reel">Reel yako haikushirikiwa</string>
+    <string name="creation_failed_story">Hadithi yako haikushirikiwa</string>
+    <plurals name="creation_more_uploads">
+        <item quantity="one">%d nyingine inasubiri</item>
+        <item quantity="other">%d nyingine zinasubiri</item>
+    </plurals>
 </resources>

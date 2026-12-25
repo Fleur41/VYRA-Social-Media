@@ -209,4 +209,8 @@
     <string name="account_status">Hali ya akaunti</string>
     <string name="account_status_good">Kila kitu kiko sawa</string>
     <string name="account_status_good_body">Hakuna ulichoshiriki kilichoondolewa, na akaunti yako haina maonyo.</string>
+    <plurals name="log_out_unshared">
+        <item quantity="one">Rasimu au upakiaji %d usiokamilika kwenye simu hii utafutwa.</item>
+        <item quantity="other">Rasimu na upakiaji %d usiokamilika kwenye simu hii vitafutwa.</item>
+    </plurals>
 </resources>

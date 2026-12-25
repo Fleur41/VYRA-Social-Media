@@ -7,6 +7,7 @@ import com.vyra.core.data.Call
 import com.vyra.core.data.CallRepository
 import com.vyra.core.data.ChatRepository
 import com.vyra.core.data.NotificationRepository
+import com.vyra.core.data.Outbox
 import com.vyra.core.data.PushRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ class LiveViewModel @Inject constructor(
     private val calls: CallRepository,
     private val notifications: NotificationRepository,
     private val push: PushRepository,
+    private val outbox: Outbox,
 ) : ViewModel() {
     val unreadChats: StateFlow<Int> = chats.unread.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val unreadNotifications: StateFlow<Int> = notifications.unread
@@ -53,6 +55,8 @@ class LiveViewModel @Inject constructor(
                 launch { accounts.refresh() }
                 launch { push.register() }
                 launch { notifications.refreshUnread() }
+                // Instead of waiting out the pause after a failed try.
+                launch { outbox.resume() }
             }
         }
     }

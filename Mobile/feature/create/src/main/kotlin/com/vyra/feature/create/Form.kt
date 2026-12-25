@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -42,7 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -54,15 +52,16 @@ import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.text
 
-/** A screen for making one thing. Leaving asks first if something would be lost. */
+/** A screen for making or changing one thing. Leaving asks first if something would be lost. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FormScreen(
     @StringRes title: Int,
-    isEmpty: Boolean,
-    sharing: Boolean,
-    shared: Boolean,
+    hasChanges: Boolean,
+    done: Boolean,
     onClose: () -> Unit,
+    /** Set where leaving can keep what was made. */
+    drafts: DraftChoice? = null,
     /** Space around and between the parts; 0 for screens that lay out their own edges. */
     spacing: Dp = 16.dp,
     /** Stays at the bottom, above the keyboard, while the rest scrolls. */
@@ -70,9 +69,17 @@ internal fun FormScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var discarding by rememberSaveable { mutableStateOf(false) }
-    val leave = { if (isEmpty) onClose() else discarding = true }
-    LaunchedEffect(shared) { if (shared) onClose() }
-    BackHandler(enabled = !isEmpty && !shared, onBack = leave)
+    val busy = drafts?.busy == true
+    val leave = {
+        when {
+            // It's being kept, and closes by itself in a moment.
+            busy -> Unit
+            hasChanges -> discarding = true
+            else -> onClose()
+        }
+    }
+    LaunchedEffect(done) { if (done) onClose() }
+    BackHandler(enabled = (hasChanges || busy) && !done, onBack = leave)
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(title)) }, navigationIcon = { BackButton(leave) }) },
         bottomBar = { Box(Modifier.imePadding()) { bottomBar() } },
@@ -85,21 +92,19 @@ internal fun FormScreen(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(spacing)
-                // Android may pause the upload once the screen turns off.
-                .then(if (sharing) Modifier.keepScreenOn() else Modifier),
+                .padding(spacing),
             content = content,
         )
     }
-    if (discarding) DiscardDialog(onDiscard = onClose, onKeep = { discarding = false })
+    if (discarding) LeaveDialog(drafts, onDiscard = onClose, onKeep = { discarding = false })
 }
 
-/** The system's picker, opened right away the first time: there's nothing to do without a photo or video. */
+/** The system's picker, opened right away the first time unless it's for a draft: there's nothing to do without a photo or video. */
 @Composable
-internal fun rememberPicker(type: PickVisualMedia.VisualMediaType, onPicked: (String) -> Unit): () -> Unit {
+internal fun rememberPicker(type: PickVisualMedia.VisualMediaType, isDraft: Boolean, onPicked: (String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let { onPicked(it.toString()) } }
     val open = { launcher.launch(PickVisualMediaRequest(type)) }
-    var opened by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(isDraft) }
     LaunchedEffect(Unit) {
         if (!opened) {
             opened = true
@@ -159,7 +164,7 @@ internal fun SwitchRow(@StringRes label: Int, checked: Boolean, enabled: Boolean
     }
 }
 
-/** Share, kept above the keyboard at the bottom, with [status] (upload progress) above it. */
+/** Share, kept above the keyboard at the bottom, with [status] (what went wrong) above it. */
 @Composable
 internal fun ShareBar(
     canShare: Boolean,
@@ -181,19 +186,45 @@ internal fun ShareBar(
 
 /** The server's reason for a field says more than its general message. */
 @Composable
-internal fun FormError(error: AppError) =
-    ErrorMessage((error as? AppError.Api)?.fields?.values?.firstOrNull() ?: error.text())
+internal fun AppError.reason(): String = (this as? AppError.Api)?.fields?.values?.firstOrNull() ?: text()
 
 @Composable
-internal fun UploadProgress(progress: Float) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.uploading_video))
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-    }
+internal fun FormError(error: AppError) = ErrorMessage(error.reason())
+
+/** How a form keeps drafts. */
+internal class DraftChoice(
+    /** One that was opened to finish it. */
+    val isDraft: Boolean,
+    /** Being kept, to share it or as a draft. */
+    val busy: Boolean,
+    /** `false` for something that couldn't be shared later either. */
+    val canSave: Boolean,
+    val onSave: () -> Unit,
+)
+
+@Composable
+internal fun LeaveDialog(drafts: DraftChoice?, onDiscard: () -> Unit, onKeep: () -> Unit) {
+    if (drafts?.canSave != true) return DiscardDialog(onDiscard, onKeep)
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(if (drafts.isDraft) R.string.creation_save_changes_question else R.string.creation_save_question)) },
+        text = { Text(stringResource(if (drafts.isDraft) R.string.creation_save_changes_body else R.string.creation_save_body)) },
+        // Under each other: three don't fit on one line.
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = {
+                    onKeep()
+                    drafts.onSave()
+                }) { Text(stringResource(R.string.creation_save_draft)) }
+                TextButton(onClick = onDiscard) { Text(stringResource(R.string.discard)) }
+                TextButton(onClick = onKeep) { Text(stringResource(R.string.keep_editing)) }
+            }
+        },
+    )
 }
 
 @Composable
-internal fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
         title = { Text(stringResource(R.string.discard_question)) },

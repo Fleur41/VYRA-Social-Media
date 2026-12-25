@@ -55,9 +55,8 @@ fun EditPostScreen(
     }
     FormScreen(
         title = R.string.edit_post_title,
-        isEmpty = !state.hasChanges,
-        sharing = state.saving,
-        shared = state.done,
+        hasChanges = state.hasChanges,
+        done = state.done,
         onClose = onClose,
         spacing = 0.dp,
         bottomBar = {

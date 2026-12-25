@@ -114,8 +114,10 @@ internal class DefaultOutbox @Inject constructor(
 
     override suspend fun saveDraft(creation: Creation) = keep(creation, null)
 
-    override suspend fun share(creation: Creation) =
+    /** Like [keep], it finishes even if the form is closed: what's kept is also sent. */
+    override suspend fun share(creation: Creation) = withContext(NonCancellable) {
         keep(creation, UploadStatus.WAITING).also { if (it is Kept.Done) scheduler.schedule(creation.id) }
+    }
 
     /** Finishes even if the form is closed. */
     private suspend fun keep(creation: Creation, status: UploadStatus?): Kept = withContext(NonCancellable) {
@@ -180,7 +182,7 @@ internal class DefaultOutbox @Inject constructor(
                     }
                 }
             } catch (e: CancellationException) {
-                change(id) { it.copy(status = UploadStatus.WAITING) }
+                change(id) { if (it.isActive) it.copy(status = UploadStatus.WAITING) else it }
                 throw e
             }
         }
@@ -282,9 +284,11 @@ internal class DefaultOutbox @Inject constructor(
 
     private fun creation(id: String) = items.value?.get(id)?.creation
 
-    private fun progress(id: String, sent: Float) = change(id) { it.copy(status = UploadStatus.SENDING, progress = sent) }
+    // One made a draft in the meantime stays a draft.
+    private fun progress(id: String, sent: Float) =
+        change(id) { if (it.isActive) it.copy(status = UploadStatus.SENDING, progress = sent) else it }
 
-    private fun finishing(id: String) = change(id) { it.copy(status = UploadStatus.FINISHING, progress = 1f) }
+    private fun finishing(id: String) = change(id) { if (it.isActive) it.copy(status = UploadStatus.FINISHING, progress = 1f) else it }
 
     private suspend fun uploaded(id: String, uri: String, edit: (CreationMedia) -> CreationMedia) {
         change(id) { item -> item.copy(creation = item.creation.copy(media = item.creation.media.map { if (it.uri == uri) edit(it) else it })) }

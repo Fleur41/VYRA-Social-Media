@@ -27,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -46,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,10 +58,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.vyra.core.common.AppError
 import com.vyra.core.data.LocalVideo
+import com.vyra.core.data.VideoProblem
 import com.vyra.core.designsystem.Avatar
-import com.vyra.core.designsystem.text
 import com.vyra.core.ui.TapToPlayVideo
 import com.vyra.core.ui.text
 
@@ -78,13 +75,22 @@ private val PILL = Color(0xFF262626)
 fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me by viewModel.me.collectAsStateWithLifecycle()
-    val pick = rememberPicker(PickVisualMedia.ImageAndVideo, viewModel::onPicked)
+    val pick = rememberPicker(PickVisualMedia.ImageAndVideo, viewModel.isDraft, viewModel::onPicked)
     var discarding by rememberSaveable { mutableStateOf(false) }
     var describing by rememberSaveable { mutableStateOf(false) }
     val isEmpty = state.uri == null
-    val leave = { if (isEmpty) onClose() else discarding = true }
-    LaunchedEffect(state.shared) { if (state.shared) onClose() }
-    BackHandler(enabled = !isEmpty && !state.shared, onBack = leave)
+    val done = state.keeping == Keeping.DONE
+    val busy = !state.isEditable
+    val leave = {
+        when {
+            // It's being kept, and closes by itself in a moment.
+            busy -> Unit
+            state.hasChanges -> discarding = true
+            else -> onClose()
+        }
+    }
+    LaunchedEffect(done) { if (done) onClose() }
+    BackHandler(enabled = (state.hasChanges || busy) && !done, onBack = leave)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -92,9 +98,7 @@ fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewM
             .fillMaxSize()
             .background(Color.Black)
             .systemBarsPadding()
-            .imePadding()
-            // Android may pause the upload once the screen turns off.
-            .then(if (state.sharing) Modifier.keepScreenOn() else Modifier),
+            .imePadding(),
     ) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(16.dp)).background(PILL)) {
             val uri = state.uri
@@ -108,22 +112,17 @@ fun NewStoryScreen(onClose: () -> Unit, viewModel: NewStoryViewModel = hiltViewM
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            state.uploaded?.let {
-                LinearProgressIndicator(
-                    progress = { it },
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.3f),
-                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-                )
-            }
             TopControls(state, leave, pick, onDescribe = { describing = true })
-            if (!isEmpty) CaptionOverlay(state.caption, !state.sharing, viewModel::onCaption, Modifier.align(Alignment.BottomCenter))
+            if (!isEmpty) CaptionOverlay(state.caption, state.isEditable, viewModel::onCaption, Modifier.align(Alignment.BottomCenter))
         }
         Messages(state)
         if (!isEmpty) ShareButtons(state, me?.avatarUrl, me?.displayName.orEmpty().ifBlank { me?.username.orEmpty() }, me?.isPrivate == true, viewModel::share)
     }
 
-    if (discarding) DiscardDialog(onDiscard = onClose, onKeep = { discarding = false })
+    if (discarding) {
+        val drafts = DraftChoice(viewModel.isDraft, busy, canSave = state.canShare, viewModel::saveDraft)
+        LeaveDialog(drafts, onDiscard = onClose, onKeep = { discarding = false })
+    }
     if (describing && !isEmpty) DescribeSheet(state, viewModel::onAltText) { describing = false }
 }
 
@@ -143,7 +142,7 @@ private fun EmptyStory(onPick: () -> Unit, modifier: Modifier) {
 @Composable
 private fun TopControls(state: NewStoryState, onClose: () -> Unit, onPick: () -> Unit, onDescribe: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
-        RoundButton(onClose, enabled = !state.sharing) {
+        RoundButton(onClose, enabled = state.isEditable) {
             Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White)
         }
         Box(Modifier.weight(1f))
@@ -158,11 +157,11 @@ private fun TopControls(state: NewStoryState, onClose: () -> Unit, onPick: () ->
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (described) Color.White else Color.Black.copy(alpha = 0.5f))
-                    .clickable(enabled = !state.sharing, role = Role.Button, onClick = onDescribe)
+                    .clickable(enabled = state.isEditable, role = Role.Button, onClick = onDescribe)
                     .semantics { contentDescription = label }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
-            RoundButton(onPick, enabled = !state.sharing) {
+            RoundButton(onPick, enabled = state.isEditable) {
                 Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.choose_another), tint = Color.White)
             }
         }
@@ -218,15 +217,14 @@ private fun CaptionOverlay(caption: String, enabled: Boolean, onCaption: (String
 private fun Messages(state: NewStoryState) {
     val message = when {
         state.videoProblem != null -> state.videoProblem.text(LocalVideo.MAX_STORY_SECONDS)
-        state.unreadablePhoto -> stringResource(R.string.story_photo_unreadable)
-        state.error != null -> (state.error as? AppError.Api)?.fields?.values?.firstOrNull() ?: state.error.text()
-        state.uploaded != null -> stringResource(R.string.uploading_video)
+        state.problem == KeepProblem.NO_ROOM -> stringResource(R.string.creation_no_room)
+        state.problem != null && state.isVideo -> VideoProblem.UNREADABLE.text(LocalVideo.MAX_STORY_SECONDS)
+        state.problem != null -> stringResource(R.string.story_photo_unreadable)
         else -> return
     }
-    val isError = state.uploaded == null
     Text(
         message,
-        color = if (isError) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.8f),
+        color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -249,14 +247,14 @@ private fun ShareButtons(
             label = stringResource(R.string.your_story),
             description = stringResource(R.string.share_story_to, everyone),
             enabled = enabled,
-            loading = state.sharing && !state.closeFriendsOnly,
+            loading = state.keeping == Keeping.TO_SHARE && !state.closeFriendsOnly,
             onClick = { onShare(false) },
         ) { Avatar(avatarUrl, name, 24.dp) }
         SharePill(
             label = stringResource(R.string.audience_close_friends),
             description = stringResource(R.string.share_story_to, stringResource(R.string.audience_close_friends)),
             enabled = enabled,
-            loading = state.sharing && state.closeFriendsOnly,
+            loading = state.keeping == Keeping.TO_SHARE && state.closeFriendsOnly,
             onClick = { onShare(true) },
         ) {
             Box(Modifier.size(24.dp).background(CLOSE_FRIENDS_GREEN, CircleShape), Alignment.Center) {
@@ -310,7 +308,7 @@ private fun DescribeSheet(state: NewStoryState, onChange: (String) -> Unit, onDi
                 value = state.altText,
                 onValueChange = onChange,
                 supportingText = { Text(stringResource(R.string.alt_text_hint)) },
-                enabled = !state.sharing,
+                enabled = state.isEditable,
                 minLines = 3,
                 maxLines = 6,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

@@ -71,6 +71,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -82,6 +83,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.vyra.core.common.AppLanguage
 import com.vyra.core.data.AuthRepository
+import com.vyra.core.data.Outbox
 import com.vyra.core.datastore.AppPreferences
 import com.vyra.core.datastore.ThemeChoice
 import com.vyra.core.designsystem.BackButton
@@ -99,6 +101,8 @@ data class SettingsState(
     val signingOut: Boolean = false,
     /** Who is signed in, for the card at the top. */
     val account: Account? = null,
+    /** Drafts and uploads on this phone, which logging out deletes. */
+    val unshared: Int = 0,
 )
 
 @HiltViewModel
@@ -106,10 +110,13 @@ class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val auth: AuthRepository,
     accounts: AccountRepository,
+    outbox: Outbox,
 ) : ViewModel() {
     private val signingOut = MutableStateFlow(false)
 
-    val state = combine(preferences.theme, signingOut, accounts.account, ::SettingsState)
+    private val unshared = combine(outbox.drafts, outbox.uploads) { drafts, uploads -> drafts.size + uploads.size }
+
+    val state = combine(preferences.theme, signingOut, accounts.account, unshared, ::SettingsState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     fun setTheme(choice: ThemeChoice) {
@@ -255,7 +262,12 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.log_out_question)) },
-            text = { Text(stringResource(R.string.log_out_body)) },
+            text = {
+                val count = state.unshared
+                Text(
+                    if (count == 0) stringResource(R.string.log_out_body) else pluralStringResource(R.plurals.log_out_unshared, count, count),
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

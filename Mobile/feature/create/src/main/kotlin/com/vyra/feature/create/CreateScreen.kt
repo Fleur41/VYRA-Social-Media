@@ -90,13 +90,13 @@ fun CreateScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val auriOn = auri.state.collectAsStateWithLifecycle().value.available
-    val enabled = !state.sharing
+    val enabled = state.keeping == Keeping.NO
     // The system's photo picker: the app only sees the photos chosen, so it needs no permission.
     val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(CreateViewModel.MAX_PHOTOS)) { uris ->
         viewModel.addPhotos(uris.map { it.toString() })
     }
     val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
-    var opened by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(viewModel.isDraft) }
     LaunchedEffect(Unit) {
         if (!opened) {
             opened = true
@@ -114,23 +114,18 @@ fun CreateScreen(
 
     FormScreen(
         title = R.string.new_post,
-        isEmpty = state.isEmpty,
-        sharing = state.sharing,
-        shared = state.shared,
+        hasChanges = state.hasChanges,
+        done = state.keeping == Keeping.DONE,
         onClose = onClose,
+        drafts = DraftChoice(viewModel.isDraft, busy = !enabled, canSave = state.describing == null, viewModel::saveDraft),
         spacing = 0.dp,
         bottomBar = {
-            ShareBar(state.canShare, state.sharing, viewModel::share) {
+            ShareBar(state.canShare, state.keeping == Keeping.TO_SHARE, viewModel::share) {
                 // Beside the button that was pressed: the end of the form may be off screen.
-                if (state.unreadablePhoto) ErrorMessage(stringResource(R.string.photo_unreadable))
-                state.error?.let { FormError(it) }
-                state.uploading?.let {
-                    Text(
-                        stringResource(R.string.uploading, it, state.photos.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                state.problem?.let {
+                    ErrorMessage(stringResource(if (it == KeepProblem.NO_ROOM) R.string.creation_no_room else R.string.photo_unreadable))
                 }
+                state.error?.let { FormError(it) }
             }
         },
     ) {

@@ -164,7 +164,7 @@ privacy policy URL.
 | Government app | No |
 | Financial features | None |
 | Health | None |
-| Foreground service permissions | Phone call, Microphone, Camera: "Voice and video calls between users continue with the screen off or while using another app; an ongoing notification shows the call and ends it." Add the short video (see `PLAY_DATA_SAFETY.md`) |
+| Foreground service permissions | Phone call, Microphone, Camera: "Voice and video calls between users continue with the screen off or while using another app; an ongoing notification shows the call and ends it." Data sync: "Posts, reels and stories the user shares keep uploading after they leave the app, with a notification until they are shared." Add a short video for each (see `PLAY_DATA_SAFETY.md`) |
 | Full-screen intent | Calling: incoming VYRA calls ring full screen |
 | Account deletion | In app: Settings → Delete account. Web: `https://<api domain>/account/delete/` |
 

@@ -2,6 +2,7 @@ package com.vyra.app
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.vyra.core.data.Creation
+import com.vyra.core.data.CreationKind
 import com.vyra.core.data.Destination
 import com.vyra.core.data.PeopleList
 import com.vyra.core.data.Post
@@ -98,7 +101,12 @@ import com.vyra.feature.create.CreateScreen
 import com.vyra.feature.create.EditPostRoute
 import com.vyra.feature.create.EditPostScreen
 import com.vyra.feature.create.CreateSheet
+import com.vyra.feature.create.CreateRoute
+import com.vyra.feature.create.DraftsRoute
+import com.vyra.feature.create.DraftsScreen
 import com.vyra.feature.create.NewReelRoute
+import com.vyra.feature.create.NewStoryRoute
+import com.vyra.feature.create.UploadsBar
 import com.vyra.feature.create.NewReelScreen
 import com.vyra.feature.create.NewStoryScreen
 import com.vyra.feature.explore.HashtagRoute
@@ -208,8 +216,6 @@ import kotlinx.serialization.Serializable
 @Serializable private data object SearchTab
 @Serializable private data object ProfileTab
 @Serializable private data object SettingsRoute
-@Serializable private data object CreateRoute
-@Serializable private data object NewStoryRoute
 @Serializable private data object EditProfileRoute
 @Serializable private data object NewChatRoute
 @Serializable private data object ChatRequestsRoute
@@ -274,12 +280,26 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
     // Not in the middle of a call or a live: it's shown once that is over.
     val busy = entry?.destination?.let { it.hasRoute<CallRoute>() || it.hasRoute<LiveRoute>() } == true
     TimeReminders(busy, onSettings = { nav.navigate(TimeSpentRoute) { launchSingleTop = true } })
+    val onDraft = { draft: Creation ->
+        val route: Any = when (draft.kind) {
+            CreationKind.POST -> CreateRoute(draft.id)
+            CreationKind.REEL -> NewReelRoute(draftId = draft.id)
+            CreationKind.STORY -> NewStoryRoute(draft.id)
+        }
+        nav.navigate(route) { launchSingleTop = true }
+    }
+    val bar = @Composable {
+        Column {
+            UploadsBar(onEdit = onDraft)
+            TabBar(nav, entry, unread)
+        }
+    }
     Scaffold(
         bottomBar = {
             when {
                 // Reels are dark in both themes, so the tabs under them are too.
-                showTabs && onReels -> VyraTheme(dark = true) { TabBar(nav, entry, unread) }
-                showTabs -> TabBar(nav, entry, unread)
+                showTabs && onReels -> VyraTheme(dark = true, content = bar)
+                showTabs -> bar()
             }
         },
     ) { padding ->
@@ -317,7 +337,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 .let { Modifier.padding(it).consumeWindowInsets(it) }
             else -> Modifier.padding(padding).consumeWindowInsets(padding)
         }
-        val onNewStory = { nav.navigate(NewStoryRoute) { launchSingleTop = true } }
+        val onNewStory = { nav.navigate(NewStoryRoute()) { launchSingleTop = true } }
         val onHighlightEditor = { route: HighlightEditorRoute -> nav.navigate(route) { launchSingleTop = true } }
         // A profile's story ring and highlights; only your own profile tab can add or change highlights.
         val storySlots = { isOwn: Boolean ->
@@ -645,6 +665,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             }
             composable<ProblemsRoute> { ProblemsScreen(onBack) }
             composable<CreateRoute> { CreateScreen(onClose = onBack) }
+            composable<DraftsRoute> { DraftsScreen(onBack, onOpen = onDraft) }
             composable<EditPostRoute> { EditPostScreen(onClose = onBack) }
             composable<NewStoryRoute> { NewStoryScreen(onClose = onBack) }
             composable<NewReelRoute> { NewReelScreen(onClose = onBack) }
@@ -705,9 +726,10 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 }
             }
             CreateSheet(
-                onPost = choose { nav.navigate(CreateRoute) { launchSingleTop = true } },
+                onPost = choose { nav.navigate(CreateRoute()) { launchSingleTop = true } },
                 onStory = choose(onNewStory),
                 onReel = choose(onNewReel),
+                onDrafts = choose { nav.navigate(DraftsRoute) { launchSingleTop = true } },
                 onDismiss = { creating = false },
             )
         }

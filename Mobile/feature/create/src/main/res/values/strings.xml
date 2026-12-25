@@ -19,7 +19,6 @@
     <string name="audience_close_friends">Close friends</string>
     <string name="allow_comments">Allow comments</string>
     <string name="share">Share</string>
-    <string name="uploading">Uploading photo %1$d of %2$d</string>
     <string name="photo_unreadable">One of the photos can\'t be opened. Remove it and try again.</string>
     <string name="discard_question">Discard this?</string>
     <string name="discard_body">What you wrote won\'t be saved.</string>
@@ -40,7 +39,6 @@
     <string name="share_story_to">Share to your story: %1$s</string>
     <string name="story_lasts">It disappears after 24 hours.</string>
     <string name="reel_preparing">We prepare your video after you share it. Others see it when it\'s ready.</string>
-    <string name="uploading_video">Uploading your video. Keep this screen open.</string>
     <string name="allow_downloads">Let others download it</string>
     <string name="allow_sound_reuse">Let others use its sound</string>
     <string name="sound_replaces_own">Replaces your video\'s own sound</string>
@@ -89,4 +87,37 @@
     <string name="tag_people_pending">Not approved yet</string>
     <string name="tag_someone">Tag someone</string>
     <string name="alt_text_video_edit">Edit the video\'s description</string>
+    <string name="creation_save_question">Save as a draft?</string>
+    <string name="creation_save_body">You can finish and share it later. Drafts stay on this phone.</string>
+    <string name="creation_save_changes_question">Save your changes?</string>
+    <string name="creation_save_changes_body">If you discard them, the draft stays as it was.</string>
+    <string name="creation_save_draft">Save draft</string>
+    <string name="creation_no_room">There isn\'t enough room on this phone. Free up some space and try again.</string>
+    <string name="creation_drafts">Drafts</string>
+    <string name="creation_drafts_note">Drafts are only on this phone. Logging out or removing VYRA deletes them.</string>
+    <string name="creation_none_title">No drafts</string>
+    <string name="creation_none_body">When you leave a post, reel or story unfinished, you can save it here.</string>
+    <string name="creation_no_caption">No caption</string>
+    <string name="creation_story">Story</string>
+    <string name="creation_delete">Delete</string>
+    <string name="creation_delete_question">Delete this?</string>
+    <string name="creation_delete_body">It won\'t be shared, and you can\'t get it back.</string>
+    <string name="creation_keep">Keep</string>
+    <string name="creation_edit">Edit</string>
+    <string name="creation_stop">Stop and save as draft</string>
+    <string name="creation_keep_draft">Save as draft</string>
+    <string name="creation_upload_options">Upload options</string>
+    <string name="creation_waiting">Waiting to be shared</string>
+    <string name="creation_waiting_connection">Waiting for a connection</string>
+    <string name="creation_waiting_again">That didn\'t work. Trying again soon.</string>
+    <string name="creation_sharing_post">Sharing your post</string>
+    <string name="creation_sharing_reel">Sharing your reel</string>
+    <string name="creation_sharing_story">Sharing your story</string>
+    <string name="creation_failed_post">Your post wasn\'t shared</string>
+    <string name="creation_failed_reel">Your reel wasn\'t shared</string>
+    <string name="creation_failed_story">Your story wasn\'t shared</string>
+    <plurals name="creation_more_uploads">
+        <item quantity="one">%d more waiting</item>
+        <item quantity="other">%d more waiting</item>
+    </plurals>
 </resources>

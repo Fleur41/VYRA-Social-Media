@@ -1,14 +1,19 @@
 package com.vyra.feature.create
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
 import com.vyra.core.data.AuriTools
+import com.vyra.core.data.Creation
+import com.vyra.core.data.CreationKind
+import com.vyra.core.data.Kept
 import com.vyra.core.data.NewTag
+import com.vyra.core.data.Outbox
 import com.vyra.core.data.PhotoEncoder
-import com.vyra.core.data.PostOptions
 import com.vyra.core.data.PostRepository
 import com.vyra.core.data.User
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +22,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import java.util.UUID
 import javax.inject.Inject
+
+/** A new post, or the draft [draftId]. */
+@Serializable
+data class CreateRoute(val draftId: String = "")
 
 data class Photo(
     val uri: String,
@@ -59,27 +70,66 @@ data class CreateState(
     val allowDownloads: Boolean = false,
     val location: String = "",
     val tags: List<TaggedPerson> = emptyList(),
-    val sharing: Boolean = false,
-    /** The photo being uploaded, counted from 1. */
-    val uploading: Int? = null,
+    /** The draft this was opened from, as it was saved. */
+    val draft: Creation? = null,
+    val keeping: Keeping = Keeping.NO,
     /** The photo AURI is describing. */
     val describing: String? = null,
-    val unreadablePhoto: Boolean = false,
+    val problem: KeepProblem? = null,
     val error: AppError? = null,
-    val shared: Boolean = false,
 ) {
     val isEmpty get() = caption.isBlank() && photos.isEmpty()
-    val canShare get() = !isEmpty && !sharing && describing == null
+    val canShare get() = !isEmpty && keeping == Keeping.NO && describing == null
+
+    /** Whether leaving would lose something. */
+    val hasChanges get() = if (draft == null) !isEmpty else toCreation(draft.id).differsFrom(draft)
+
+    internal fun toCreation(id: String) = Creation(
+        kind = CreationKind.POST,
+        id = id,
+        caption = caption,
+        media = photos.map { it.toMedia() },
+        audience = audience,
+        allowComments = allowComments,
+        allowDownloads = allowDownloads,
+        location = location,
+        tags = tags.map { it.toCreationTag() },
+    )
 }
 
+/** Sharing only hands the post to the [Outbox], which uploads it in the background. */
 @HiltViewModel
-class CreateViewModel @Inject constructor(
+class CreateViewModel(
+    route: CreateRoute,
+    private val outbox: Outbox,
     private val posts: PostRepository,
     private val encoder: PhotoEncoder,
     private val tools: AuriTools,
 ) : ViewModel() {
+    @Inject constructor(handle: SavedStateHandle, outbox: Outbox, posts: PostRepository, encoder: PhotoEncoder, tools: AuriTools) :
+        this(handle.toRoute<CreateRoute>(), outbox, posts, encoder, tools)
+
+    val isDraft = route.draftId.isNotEmpty()
+    private val id = route.draftId.ifEmpty { UUID.randomUUID().toString() }
     private val _state = MutableStateFlow(CreateState())
     val state: StateFlow<CreateState> = _state.asStateFlow()
+
+    init {
+        if (isDraft) viewModelScope.launch { outbox.draft(id)?.let(::open) }
+    }
+
+    private fun open(draft: Creation) = _state.update {
+        it.copy(
+            caption = draft.caption,
+            photos = draft.media.map { photo -> photo.toPhoto() },
+            audience = draft.audience,
+            allowComments = draft.allowComments,
+            allowDownloads = draft.allowDownloads,
+            location = draft.location,
+            tags = draft.tags.map { tag -> tag.toTaggedPerson() },
+            draft = draft,
+        )
+    }
 
     fun onCaption(value: String) = edit { it.copy(caption = value.take(MAX_CAPTION)) }
 
@@ -103,7 +153,7 @@ class CreateViewModel @Inject constructor(
     fun removePhoto(uri: String) =
         edit { state ->
             // The people tagged on it go with it.
-            state.copy(photos = state.photos.filter { it.uri != uri }, tags = state.tags.filter { it.photo != uri }, unreadablePhoto = false)
+            state.copy(photos = state.photos.filter { it.uri != uri }, tags = state.tags.filter { it.photo != uri })
         }
 
     fun onAltText(uri: String, value: String) = edit { state ->
@@ -113,8 +163,8 @@ class CreateViewModel @Inject constructor(
     /** AURI looks at the photo, so it's uploaded first; the description is AURI's suggestion to check. */
     fun describe(uri: String) {
         val current = _state.value
-        if (current.sharing || current.describing != null || current.photos.none { it.uri == uri }) return
-        _state.update { it.copy(describing = uri, error = null, unreadablePhoto = false) }
+        if (current.keeping != Keeping.NO || current.describing != null || current.photos.none { it.uri == uri }) return
+        _state.update { it.copy(describing = uri, error = null, problem = null) }
         viewModelScope.launch {
             val id = current.photos.first { it.uri == uri }.let { photo -> photo.mediaId ?: upload(photo) }
             if (id != null) {
@@ -128,48 +178,25 @@ class CreateViewModel @Inject constructor(
     }
 
     fun share() {
-        if (!_state.value.canShare) return
-        _state.update { it.copy(sharing = true, error = null, unreadablePhoto = false) }
-        viewModelScope.launch {
-            val ids = uploadPhotos()
-            if (ids != null) {
-                val form = _state.value
-                val options = PostOptions(form.audience, form.allowComments, form.allowDownloads, form.location, form.tags.toNewTags(form.photos))
-                when (val result = posts.create(form.caption, ids, options)) {
-                    is Outcome.Success -> _state.update { it.copy(shared = true) }
-                    is Outcome.Failure -> _state.update { it.copy(error = result.error) }
-                }
-            }
-            _state.update { it.copy(sharing = it.shared, uploading = null) }
-        }
+        if (_state.value.canShare) keep(Keeping.TO_SHARE, outbox::share)
     }
 
-    /**
-     * One at a time, in order, and descriptions changed after uploading are saved. `null` when one fails;
-     * the ones already uploaded are kept.
-     */
-    private suspend fun uploadPhotos(): List<String>? = _state.value.photos.mapIndexed { index, photo ->
-        val id = photo.mediaId ?: run {
-            _state.update { it.copy(uploading = index + 1) }
-            upload(photo) ?: return null
+    fun saveDraft() {
+        if (_state.value.keeping == Keeping.NO) keep(Keeping.AS_DRAFT, outbox::saveDraft)
+    }
+
+    private fun keep(how: Keeping, keep: suspend (Creation) -> Kept) {
+        _state.update { it.copy(keeping = how, error = null, problem = null) }
+        viewModelScope.launch {
+            val problem = keep(_state.value.toCreation(id)).problem
+            _state.update { it.copy(keeping = if (problem == null) Keeping.DONE else Keeping.NO, problem = problem) }
         }
-        val altText = photo.altText.trim()
-        if (photo.mediaId != null && altText != photo.savedAltText) {
-            when (val result = posts.describe(id, altText)) {
-                is Outcome.Success -> setPhoto(photo.uri) { it.copy(savedAltText = altText) }
-                is Outcome.Failure -> {
-                    _state.update { it.copy(error = result.error) }
-                    return null
-                }
-            }
-        }
-        id
     }
 
     private suspend fun upload(photo: Photo): String? {
         val jpeg = encoder.encode(photo.uri)
         if (jpeg == null) {
-            _state.update { it.copy(unreadablePhoto = true) }
+            _state.update { it.copy(problem = KeepProblem.UNREADABLE) }
             return null
         }
         val altText = photo.altText.trim()
@@ -185,9 +212,9 @@ class CreateViewModel @Inject constructor(
     private fun setPhoto(uri: String, change: (Photo) -> Photo) =
         _state.update { state -> state.copy(photos = state.photos.map { if (it.uri == uri) change(it) else it }) }
 
-    /** What's being shared can't change on the way. */
+    /** What's being kept can't change on the way. */
     private fun edit(change: (CreateState) -> CreateState) =
-        _state.update { if (it.sharing) it else change(it).copy(error = null) }
+        _state.update { if (it.keeping != Keeping.NO) it else change(it).copy(error = null, problem = null) }
 
     companion object {
         const val MAX_PHOTOS = 10

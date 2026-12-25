@@ -7,9 +7,12 @@ import androidx.navigation.toRoute
 import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Audience
+import com.vyra.core.data.Creation
+import com.vyra.core.data.CreationKind
+import com.vyra.core.data.CreationMedia
+import com.vyra.core.data.Kept
 import com.vyra.core.data.LocalVideo
-import com.vyra.core.data.PostRepository
-import com.vyra.core.data.ReelOptions
+import com.vyra.core.data.Outbox
 import com.vyra.core.data.Sound
 import com.vyra.core.data.SoundRepository
 import com.vyra.core.data.VideoProblem
@@ -21,16 +24,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.util.UUID
 import javax.inject.Inject
 
-/** A new reel; with [soundId], one that uses another reel's sound. */
+/** A new reel, or the draft [draftId]; with [soundId], one that uses another reel's sound. */
 @Serializable
-data class NewReelRoute(val soundId: String = "")
+data class NewReelRoute(val soundId: String = "", val draftId: String = "")
 
 data class NewReelState(
     val uri: String? = null,
-    /** Set once uploaded, so trying again doesn't upload it twice. */
-    val mediaId: String? = null,
     val caption: String = "",
     val audience: Audience = Audience.PUBLIC,
     val allowComments: Boolean = true,
@@ -42,34 +44,72 @@ data class NewReelState(
     /** Set while the chosen sound is loading, and kept if it can't be loaded. */
     val soundId: String? = null,
     val soundError: AppError? = null,
-    val sharing: Boolean = false,
-    /** From 0 to 1. */
-    val uploaded: Float? = null,
+    /** The draft this was opened from, as it was saved. */
+    val draft: Creation? = null,
+    val keeping: Keeping = Keeping.NO,
     val problem: VideoProblem? = null,
-    val error: AppError? = null,
-    val shared: Boolean = false,
+    val noRoom: Boolean = false,
 ) {
     val isEmpty get() = uri == null && caption.isBlank()
     val usesSound get() = soundId != null
     /** A sound that couldn't be loaded isn't sent: the reel shouldn't use something the person never saw. */
-    val canShare get() = uri != null && problem == null && !sharing && (soundId == null || sound != null)
+    val canShare get() = uri != null && problem == null && keeping == Keeping.NO && (soundId == null || sound != null)
+
+    /** Whether leaving would lose something. */
+    val hasChanges get() = if (draft == null) !isEmpty else toCreation(draft.id).differsFrom(draft)
+
+    /** A video that can't be shared isn't worth keeping either. */
+    val canSaveDraft get() = problem == null && keeping == Keeping.NO
+
+    internal fun toCreation(id: String) = Creation(
+        kind = CreationKind.REEL,
+        id = id,
+        caption = caption,
+        // Uploaded already if sharing it was stopped halfway.
+        media = listOfNotNull(uri?.let { uri -> draft?.media?.find { it.uri == uri } ?: CreationMedia(uri, isVideo = true) }),
+        audience = audience,
+        allowComments = allowComments,
+        allowDownloads = allowDownloads,
+        tags = tags.map { it.toCreationTag() },
+        soundId = soundId,
+        allowSoundReuse = allowSoundReuse,
+    )
 }
 
 @HiltViewModel
 class NewReelViewModel(
     route: NewReelRoute,
-    private val posts: PostRepository,
+    private val outbox: Outbox,
     private val videos: VideoReader,
     private val sounds: SoundRepository,
 ) : ViewModel() {
 
-    @Inject constructor(handle: SavedStateHandle, posts: PostRepository, videos: VideoReader, sounds: SoundRepository) :
-        this(handle.toRoute<NewReelRoute>(), posts, videos, sounds)
+    @Inject constructor(handle: SavedStateHandle, outbox: Outbox, videos: VideoReader, sounds: SoundRepository) :
+        this(handle.toRoute<NewReelRoute>(), outbox, videos, sounds)
 
+    val isDraft = route.draftId.isNotEmpty()
+    private val id = route.draftId.ifEmpty { UUID.randomUUID().toString() }
     private val _state = MutableStateFlow(NewReelState(soundId = route.soundId.ifEmpty { null }))
     val state: StateFlow<NewReelState> = _state.asStateFlow()
 
     init {
+        if (isDraft) viewModelScope.launch { outbox.draft(id)?.let(::open) } else loadSound()
+    }
+
+    private fun open(draft: Creation) {
+        _state.update {
+            it.copy(
+                uri = draft.media.firstOrNull()?.uri,
+                caption = draft.caption,
+                audience = draft.audience,
+                allowComments = draft.allowComments,
+                allowDownloads = draft.allowDownloads,
+                allowSoundReuse = draft.allowSoundReuse,
+                tags = draft.tags.map { tag -> tag.toTaggedPerson() },
+                soundId = draft.soundId,
+                draft = draft,
+            )
+        }
         loadSound()
     }
 
@@ -92,7 +132,7 @@ class NewReelViewModel(
     fun onAllowSoundReuse(value: Boolean) = edit { it.copy(allowSoundReuse = value) }
 
     fun onPicked(uri: String) {
-        edit { it.copy(uri = uri, mediaId = null, problem = null) }
+        edit { it.copy(uri = uri, problem = null) }
         viewModelScope.launch {
             val problem = videos.read(uri).problem(LocalVideo.MAX_REEL_SECONDS)
             _state.update { if (it.uri == uri) it.copy(problem = problem) else it }
@@ -111,51 +151,37 @@ class NewReelViewModel(
 
     fun share() {
         val form = _state.value
-        val uri = form.uri
-        if (uri == null || !form.canShare) return
-        _state.update { it.copy(sharing = true, error = null) }
+        if (form.uri == null || !form.canShare) return
+        keep(Keeping.TO_SHARE) {
+            // Tapped before the check that starts with picking was done.
+            val problem = videos.read(form.uri).problem(LocalVideo.MAX_REEL_SECONDS)
+            if (problem == null) outbox.share(form.toCreation(id)) else null.also { _state.update { it.copy(problem = problem) } }
+        }
+    }
+
+    fun saveDraft() {
+        val form = _state.value
+        if (form.canSaveDraft) keep(Keeping.AS_DRAFT) { outbox.saveDraft(form.toCreation(id)) }
+    }
+
+    /** [keep] answers `null` when the video can't be shared. */
+    private fun keep(how: Keeping, keep: suspend () -> Kept?) {
+        _state.update { it.copy(keeping = how, noRoom = false) }
         viewModelScope.launch {
-            val result = (form.mediaId?.let { Outcome.Success(it) } ?: upload(uri))?.let { upload ->
-                when (upload) {
-                    is Outcome.Success -> posts.createReel(form.caption, upload.data, form.options())
-                    is Outcome.Failure -> upload
-                }
-            }
+            val kept = keep()
             _state.update {
                 it.copy(
-                    sharing = result is Outcome.Success,
-                    shared = result is Outcome.Success,
-                    uploaded = null,
-                    error = (result as? Outcome.Failure)?.error,
+                    keeping = if (kept == Kept.Done) Keeping.DONE else Keeping.NO,
+                    noRoom = kept == Kept.NoRoom,
+                    problem = if (kept is Kept.Unreadable) VideoProblem.UNREADABLE else it.problem,
                 )
             }
         }
     }
 
-    /** `null` when the video can't be shared. */
-    private suspend fun upload(uri: String): Outcome<String>? {
-        val video = videos.read(uri)
-        val problem = video.problem(LocalVideo.MAX_REEL_SECONDS)
-        if (video == null || problem != null) {
-            _state.update { it.copy(problem = problem) }
-            return null
-        }
-        return posts.uploadVideo(video) { sent -> _state.update { it.copy(uploaded = sent) } }.also { result ->
-            if (result is Outcome.Success) _state.update { it.copy(mediaId = result.data) }
-        }
-    }
-
-    private fun NewReelState.options() = ReelOptions(
-        audience = audience,
-        commentsEnabled = allowComments,
-        allowDownloads = allowDownloads,
-        soundId = sound?.id,
-        allowSoundReuse = allowSoundReuse,
-        tags = tags.toNewTags(photos = emptyList()),
-    )
-
+    /** What's being kept can't change on the way. */
     private fun edit(change: (NewReelState) -> NewReelState) =
-        _state.update { if (it.sharing) it else change(it).copy(error = null) }
+        _state.update { if (it.keeping != Keeping.NO) it else change(it).copy(noRoom = false) }
 
     private companion object {
         const val MAX_CAPTION = 2200

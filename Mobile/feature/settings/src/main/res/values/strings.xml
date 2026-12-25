@@ -209,4 +209,8 @@
     <string name="account_status">Account status</string>
     <string name="account_status_good">All good</string>
     <string name="account_status_good_body">Nothing you\'ve shared has been removed, and there are no warnings on your account.</string>
+    <plurals name="log_out_unshared">
+        <item quantity="one">%d draft or unfinished upload on this phone will be deleted.</item>
+        <item quantity="other">%d drafts and unfinished uploads on this phone will be deleted.</item>
+    </plurals>
 </resources>

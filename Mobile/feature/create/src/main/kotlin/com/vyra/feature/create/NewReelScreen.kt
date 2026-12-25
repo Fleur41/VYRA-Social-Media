@@ -57,8 +57,8 @@ import com.vyra.core.ui.text
 @Composable
 fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pick = rememberPicker(PickVisualMedia.VideoOnly, viewModel::onPicked)
-    val enabled = !state.sharing
+    val pick = rememberPicker(PickVisualMedia.VideoOnly, viewModel.isDraft, viewModel::onPicked)
+    val enabled = state.keeping == Keeping.NO
     var tagging by rememberSaveable { mutableStateOf(false) }
     var choosingAudience by rememberSaveable { mutableStateOf(false) }
 
@@ -69,16 +69,15 @@ fun NewReelScreen(onClose: () -> Unit, viewModel: NewReelViewModel = hiltViewMod
     }
     FormScreen(
         title = R.string.new_reel,
-        isEmpty = state.isEmpty,
-        sharing = state.sharing,
-        shared = state.shared,
+        hasChanges = state.hasChanges,
+        done = state.keeping == Keeping.DONE,
         onClose = onClose,
+        drafts = DraftChoice(viewModel.isDraft, busy = !enabled, canSave = state.canSaveDraft, viewModel::saveDraft),
         spacing = 0.dp,
         bottomBar = {
-            ShareBar(state.canShare, state.sharing, viewModel::share) {
-                state.uploaded?.let { UploadProgress(it) }
+            ShareBar(state.canShare, state.keeping == Keeping.TO_SHARE, viewModel::share) {
                 // Beside the button that was pressed: the end of the form may be off screen.
-                state.error?.let { FormError(it) }
+                if (state.noRoom) ErrorMessage(stringResource(R.string.creation_no_room))
             }
         },
     ) {
@@ -164,6 +163,7 @@ private fun ReelPreview(uri: String?, enabled: Boolean, onPick: () -> Unit, modi
 /** The sound picked on a sound's page, which replaces the video's own. */
 @Composable
 private fun ChosenSound(state: NewReelState, onRetry: () -> Unit, onRemove: () -> Unit) {
+    val enabled = state.keeping == Keeping.NO
     val sound = state.sound
     val error = state.soundError
     Row(
@@ -192,8 +192,8 @@ private fun ChosenSound(state: NewReelState, onRetry: () -> Unit, onRemove: () -
                 else -> Text(stringResource(R.string.sound_loading), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (error != null) TextButton(onClick = onRetry, enabled = !state.sharing) { Text(stringResource(DesignR.string.retry)) }
-        IconButton(onClick = onRemove, enabled = !state.sharing) {
+        if (error != null) TextButton(onClick = onRetry, enabled = enabled) { Text(stringResource(DesignR.string.retry)) }
+        IconButton(onClick = onRemove, enabled = enabled) {
             Icon(Icons.Filled.Close, stringResource(R.string.remove_sound))
         }
     }
