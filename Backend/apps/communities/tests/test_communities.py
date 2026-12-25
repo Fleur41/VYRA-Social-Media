@@ -1,6 +1,7 @@
 import pytest
 
 from apps.communities.models import Community, ModLogEntry
+from apps.notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1"
@@ -30,6 +31,7 @@ def test_create_and_discover(make_user, client_for, make_community):
     assert client.get(f"{API}/communities/?mine=true").json()["results"] == []
     dup = client.post(f"{API}/communities/", {"slug": "photo-club", "name": "x"}, format="json")
     assert dup.status_code == 400
+    assert dup.json()["error"]["details"] == {"slug": ["That address is taken."]}
     bad = client.post(f"{API}/communities/", {"slug": "-Bad Slug", "name": "x"}, format="json")
     assert bad.status_code == 400
 
@@ -74,6 +76,25 @@ def test_opening_a_private_community_admits_pending_requests(make_user, client_f
     client_for(asker).post(f"{API}/communities/secret-garden/join/")
     res = client_for(owner).patch(f"{API}/communities/secret-garden/", {"visibility": "public"}, format="json")
     assert res.json()["member_count"] == 2
+    # The moderators' notification about the request goes too: there's nothing left to decide.
+    assert not Notification.objects.filter(verb="community_join_request").exists()
+
+
+def test_members_can_be_searched_and_narrowed_to_the_team(make_user, client_for, make_community):
+    owner, mod, member = make_user("owner"), make_user("mod1"), make_user("zuri", display_name="Amani K")
+    make_community(owner)
+    for u in (mod, member):
+        client_for(u).post(f"{API}/communities/photo-club/join/")
+    client_for(owner).post(f"{API}/communities/photo-club/members/mod1/role/", {"role": "moderator"})
+
+    def names(query):
+        res = client_for(member).get(f"{API}/communities/photo-club/members/?{query}")
+        return {m["user"]["username"] for m in res.json()["results"]}
+
+    assert names("role=team") == {"owner", "mod1"}
+    assert names("q=ZUR") == {"zuri"}
+    assert names("q=amani") == {"zuri"}
+    assert names("role=team&q=zuri") == set()
 
 
 def test_roles_hierarchy(make_user, client_for, make_community):

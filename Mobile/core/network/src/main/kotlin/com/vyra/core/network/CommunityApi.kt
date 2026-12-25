@@ -5,6 +5,7 @@ import com.squareup.moshi.JsonClass
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Url
@@ -61,6 +62,40 @@ data class CommunityMemberDto(
     val role: String,
     val status: String,
     @Json(name = "joined_at") val joinedAt: String,
+    /** Only in the list of banned people. */
+    @Json(name = "ban_reason") val banReason: String? = null,
+)
+
+/** Only what changed is sent, so the community's log says what it was. */
+@JsonClass(generateAdapter = true)
+data class CommunityChangesDto(
+    val name: String?,
+    val description: String?,
+    val rules: String?,
+    val topics: List<String>?,
+    val visibility: String?,
+)
+
+@JsonClass(generateAdapter = true)
+data class CommunityRoleDto(val role: String)
+
+@JsonClass(generateAdapter = true)
+data class RemoveMemberDto(val ban: Boolean, val reason: String)
+
+@JsonClass(generateAdapter = true)
+data class NewOwnerDto(val username: String)
+
+@JsonClass(generateAdapter = true)
+data class ModLogEntryDto(
+    val id: String,
+    val action: String,
+    /** `null` once that account is deleted. */
+    val actor: UserDto?,
+    @Json(name = "target_user") val targetUser: UserDto?,
+    val reason: String,
+    /** `from` and `to` for a role, `fields` for settings. */
+    val details: Map<String, Any?>,
+    @Json(name = "created_at") val createdAt: String,
 )
 
 @JsonClass(generateAdapter = true)
@@ -139,7 +174,30 @@ interface CommunityApi {
     @POST("api/v1/community-comments/{id}/remove/")
     suspend fun removeComment(@Path("id") id: String, @Body body: ReasonDto)
 
-    /** Join requests, or members: a path from [Paths]. */
+    @PATCH("api/v1/communities/{slug}/")
+    suspend fun update(@Path("slug") slug: String, @Body body: CommunityChangesDto): CommunityDto
+
+    /** The owner: its posts and memberships go with it. */
+    @DELETE("api/v1/communities/{slug}/")
+    suspend fun delete(@Path("slug") slug: String)
+
+    @POST("api/v1/communities/{slug}/members/{username}/role/")
+    suspend fun setRole(@Path("slug") slug: String, @Path("username") username: String, @Body body: CommunityRoleDto): CommunityMemberDto
+
+    @POST("api/v1/communities/{slug}/members/{username}/remove/")
+    suspend fun removeMember(@Path("slug") slug: String, @Path("username") username: String, @Body body: RemoveMemberDto)
+
+    @DELETE("api/v1/communities/{slug}/bans/{username}/")
+    suspend fun unban(@Path("slug") slug: String, @Path("username") username: String)
+
+    /** The owner hands it over and stays as an admin. */
+    @POST("api/v1/communities/{slug}/transfer/")
+    suspend fun transfer(@Path("slug") slug: String, @Body body: NewOwnerDto): CommunityDto
+
+    @GET
+    suspend fun log(@Url path: String): PageDto<ModLogEntryDto>
+
+    /** Join requests, members or banned people: a path from [Paths]. */
     @GET
     suspend fun members(@Url path: String): PageDto<CommunityMemberDto>
 

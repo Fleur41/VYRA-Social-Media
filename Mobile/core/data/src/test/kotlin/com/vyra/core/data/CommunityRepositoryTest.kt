@@ -4,17 +4,22 @@ import com.squareup.moshi.Moshi
 import com.vyra.core.common.Outcome
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.CommunityApi
+import com.vyra.core.network.CommunityChangesDto
 import com.vyra.core.network.CommunityCommentBodyDto
 import com.vyra.core.network.CommunityCommentDto
 import com.vyra.core.network.CommunityDto
 import com.vyra.core.network.CommunityMemberDto
 import com.vyra.core.network.CommunityPostDto
 import com.vyra.core.network.CommunityRefDto
+import com.vyra.core.network.CommunityRoleDto
+import com.vyra.core.network.ModLogEntryDto
 import com.vyra.core.network.NewCommunityDto
 import com.vyra.core.network.NewCommunityPostDto
+import com.vyra.core.network.NewOwnerDto
 import com.vyra.core.network.PageDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.ReasonDto
+import com.vyra.core.network.RemoveMemberDto
 import com.vyra.core.network.UserDto
 import com.vyra.core.network.ViewerMembershipDto
 import kotlinx.coroutines.test.runTest
@@ -38,6 +43,7 @@ private fun post(pinned: Boolean = false, link: String = "") = CommunityPostDto(
 
 private class FakeCommunityApi : CommunityApi {
     var created: NewCommunityDto? = null
+    var changed: CommunityChangesDto? = null
     val calls = mutableListOf<String>()
 
     override suspend fun communities(path: String) = PageDto(null, listOf(community())).also { calls += path }
@@ -61,6 +67,15 @@ private class FakeCommunityApi : CommunityApi {
     override suspend fun members(path: String) = PageDto<CommunityMemberDto>(null, emptyList())
     override suspend fun approve(slug: String, username: String) = Unit.also { calls += "approve:$username" }
     override suspend fun decline(slug: String, username: String) = Unit.also { calls += "decline:$username" }
+    override suspend fun update(slug: String, body: CommunityChangesDto) = community(role = "admin").also { changed = body }
+    override suspend fun delete(slug: String) = Unit
+    override suspend fun setRole(slug: String, username: String, body: CommunityRoleDto) =
+        CommunityMemberDto(ben, body.role, "active", "2026-12-10T09:00:00Z").also { calls += "$username:${body.role}" }
+    override suspend fun removeMember(slug: String, username: String, body: RemoveMemberDto) =
+        Unit.also { calls += "$username:ban=${body.ban}:${body.reason}" }
+    override suspend fun unban(slug: String, username: String) = Unit
+    override suspend fun transfer(slug: String, body: NewOwnerDto) = community(role = "admin")
+    override suspend fun log(path: String) = PageDto<ModLogEntryDto>(null, emptyList())
 }
 
 class CommunityRepositoryTest {
@@ -101,6 +116,46 @@ class CommunityRepositoryTest {
         repository.decide("runners", "cleo", approve = true)
         repository.decide("runners", "dan", approve = false)
         assertEquals(listOf("pin", "unpin", "remove:spam", "approve:cleo", "decline:dan"), api.calls)
+    }
+
+    @Test fun `people manage those below them, and give roles below their own`() {
+        fun member(role: CommunityRole) = CommunityMember(User("u2", "cleo", "Cleo", null, false), role, instant("2026-12-10T09:00:00Z"))
+        val owner = community(role = "owner").toCommunity()
+        assertEquals(listOf(CommunityRole.MODERATOR, CommunityRole.ADMIN), owner.rolesFor(member(CommunityRole.MEMBER)))
+        assertFalse(owner.canManage(member(CommunityRole.OWNER)))
+        val admin = community(role = "admin").toCommunity()
+        assertTrue(admin.canEdit && !admin.isOwner)
+        assertEquals(listOf(CommunityRole.MEMBER), admin.rolesFor(member(CommunityRole.MODERATOR)))
+        assertFalse(admin.canManage(member(CommunityRole.ADMIN)))
+        val moderator = community(role = "moderator").toCommunity()
+        assertTrue(moderator.canManage(member(CommunityRole.MEMBER)) && !moderator.canEdit)
+        assertEquals(emptyList<CommunityRole>(), moderator.rolesFor(member(CommunityRole.MEMBER)))
+        assertFalse(community(role = "member").toCommunity().canManage(member(CommunityRole.MEMBER)))
+        assertFalse(community(role = "admin", status = "banned").toCommunity().canManage(member(CommunityRole.MEMBER)))
+    }
+
+    @Test fun `only what changed is sent`() = runTest {
+        repository.update("runners", CommunityChanges(name = " Day runners ", isPrivate = false))
+        assertEquals(CommunityChangesDto("Day runners", null, null, null, "public"), api.changed)
+        val json = Moshi.Builder().build().adapter(CommunityChangesDto::class.java).toJson(api.changed!!)
+        assertEquals("""{"name":"Day runners","visibility":"public"}""", json)
+        assertEquals(1, repository.changes.value)
+    }
+
+    @Test fun `roles, removals and the member list ask for the right thing`() = runTest {
+        repository.setRole("runners", "cleo", CommunityRole.MODERATOR)
+        repository.removeMember("runners", "dan", ban = true, reason = " spam ")
+        assertEquals(listOf("cleo:moderator", "dan:ban=true:spam"), api.calls)
+        assertEquals("api/v1/communities/runners/members/", Paths.communityMembers("runners"))
+        assertEquals("api/v1/communities/runners/members/?q=a+b&role=team", Paths.communityMembers("runners", " a b ", team = true))
+    }
+
+    @Test fun `the log says what happened, also when it's something new`() {
+        fun entry(action: String, details: Map<String, Any?>) =
+            ModLogEntryDto("l1", action, null, ben, "", details, "2026-12-10T09:00:00Z").toModLogEntry()
+        assertEquals(CommunityRole.ADMIN, entry("change_role", mapOf("from" to "member", "to" to "admin")).newRole)
+        assertEquals(listOf("name", "rules"), entry("update_settings", mapOf("fields" to listOf("name", "rules"))).fields)
+        assertNull(entry("something_new", emptyMap()).action)
     }
 
     @Test fun `an empty link is no link`() {

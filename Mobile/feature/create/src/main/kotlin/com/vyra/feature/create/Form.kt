@@ -50,7 +50,7 @@ import com.vyra.core.common.AppError
 import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
-import com.vyra.core.designsystem.text
+import com.vyra.core.designsystem.reason
 
 /** A screen for making or changing one thing. Leaving asks first if something would be lost. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,10 +183,6 @@ internal fun ShareBar(
         )
     }
 }
-
-/** The server's reason for a field says more than its general message. */
-@Composable
-internal fun AppError.reason(): String = (this as? AppError.Api)?.fields?.values?.firstOrNull() ?: text()
 
 @Composable
 internal fun FormError(error: AppError) = ErrorMessage(error.reason())

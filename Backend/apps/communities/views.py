@@ -1,3 +1,4 @@
+from django.db.models import Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -112,7 +113,13 @@ class LeaveView(APIView):
         return Response(_fresh(request, community))
 
 
-@extend_schema(tags=TAGS, parameters=[OpenApiParameter("role", str, enum=[c[0] for c in R.choices])])
+@extend_schema(
+    tags=TAGS,
+    parameters=[
+        OpenApiParameter("role", str, enum=[*R.values, "team"], description="`team`: everyone who runs it"),
+        OpenApiParameter("q", str, description="Search username and name"),
+    ],
+)
 class MemberListView(generics.ListAPIView):
     queryset = Membership.objects.none()  # schema hint; real queryset in get_queryset()
     serializer_class = CommunityMemberSerializer
@@ -125,7 +132,12 @@ class MemberListView(generics.ListAPIView):
             .select_related("user")
         )
         role = self.request.query_params.get("role")
-        return qs.filter(role=role) if role else qs
+        if role == "team":
+            qs = qs.exclude(role=R.MEMBER)
+        elif role:
+            qs = qs.filter(role=role)
+        q = self.request.query_params.get("q", "").strip()
+        return qs.filter(Q(user__username__icontains=q) | Q(user__display_name__icontains=q)) if q else qs
 
 
 @extend_schema(tags=TAGS)

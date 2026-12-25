@@ -387,6 +387,12 @@ object Paths {
     fun communityPosts(slug: String) = "api/v1/communities/$slug/posts/"
     fun communityComments(postId: String) = "api/v1/community-posts/$postId/comments/"
     fun joinRequests(slug: String) = "api/v1/communities/$slug/requests/"
+    /** Newest first; [team] is only those who run it. */
+    fun communityMembers(slug: String, query: String = "", team: Boolean = false) = "api/v1/communities/$slug/members/" +
+        listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { "q=" + encode(it) }, "role=team".takeIf { team })
+            .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
+    fun communityBans(slug: String) = "api/v1/communities/$slug/bans/"
+    fun communityLog(slug: String) = "api/v1/communities/$slug/mod-log/"
     fun followers(username: String) = "api/v1/users/$username/followers/"
     fun following(username: String) = "api/v1/users/$username/following/"
 }

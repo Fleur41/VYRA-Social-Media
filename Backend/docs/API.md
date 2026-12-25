@@ -255,9 +255,9 @@ Roles: `owner` > `admin` > `moderator` > `member`. Public communities are readab
 | Method | Path | Notes |
 |---|---|---|
 | GET / POST | `communities/?q=&topic=&mine=true` | discover; POST `{slug, name, description?, rules?, topics[≤5]?, visibility: public\|private}` → you're the owner. Throttle: `communities` |
-| GET / PATCH / DELETE | `communities/{slug}/` | `viewer_membership {role, status}` or null. PATCH: admins; making a private community public admits pending requests. DELETE: owner |
+| GET / PATCH / DELETE | `communities/{slug}/` | `viewer_membership {role, status}` or null. PATCH: admins; making a private community public admits pending requests (and clears the moderators' notifications about them). DELETE: owner |
 | POST | `communities/{slug}/join/` · `leave/` | public → `active`, private → `pending`; banned → 403; the owner can't leave (409) |
-| GET | `communities/{slug}/members/?role=` | |
+| GET | `communities/{slug}/members/?role=&q=` | newest first; `role` is one role, or `team` for everyone above `member`; `q` searches username and name |
 | GET | `communities/{slug}/requests/` | moderators+ |
 | POST | `communities/{slug}/requests/{username}/approve/` · `decline/` | moderators+ |
 | POST | `communities/{slug}/members/{username}/role/` | `{role: admin\|moderator\|member}`; only below your own role |

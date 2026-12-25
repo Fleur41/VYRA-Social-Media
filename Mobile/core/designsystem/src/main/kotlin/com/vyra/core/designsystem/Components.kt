@@ -279,6 +279,10 @@ fun ScreenMessage(title: String, body: String, modifier: Modifier = Modifier, on
     }
 }
 
+/** For forms: what is wrong with a field, rather than only that something is. */
+@Composable
+fun AppError.reason(): String = (this as? AppError.Api)?.fields?.values?.firstOrNull() ?: text()
+
 @Composable
 fun AppError.text(): String = when (this) {
     AppError.Offline -> stringResource(R.string.error_offline)

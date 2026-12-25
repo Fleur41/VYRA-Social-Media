@@ -1530,6 +1530,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: q
+        schema:
+          type: string
+        description: Search username and name
+      - in: query
         name: role
         schema:
           type: string
@@ -1538,6 +1543,8 @@ paths:
           - member
           - moderator
           - owner
+          - team
+        description: '`team`: everyone who runs it'
       - in: path
         name: slug
         schema:

@@ -27,7 +27,8 @@ def _notify(**kwargs):
     return notify(**kwargs)
 
 
-def _withdraw_join_request(community, user):
+def _withdraw_join_request(community, user=None):
+    """Clear the moderators' notifications about one person's request, or about everyone's."""
     from apps.notifications.services import withdraw
 
     withdraw(verbs=[_verb().COMMUNITY_JOIN_REQUEST], actor=user, community=community)
@@ -105,6 +106,7 @@ def update_community(actor, community, **fields):
     if opening_up:  # a public community has no waiting room: let everyone in
         pending = Membership.objects.filter(community=community, status=S.PENDING)
         _bump_members(community, pending.update(status=S.ACTIVE))
+        _withdraw_join_request(community)  # nobody is left to decide about
     _log(community, actor, A.UPDATE_SETTINGS, fields=sorted(fields))
     return community
 

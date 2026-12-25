@@ -50,6 +50,8 @@ class CommunityWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Community
         fields = ("slug", "name", "description", "rules", "topics", "visibility")
+        # The form is checked below, and create_community says when an address is taken.
+        extra_kwargs = {"slug": {"validators": []}}
 
     def validate_slug(self, value):
         value = value.lower()

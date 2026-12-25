@@ -78,6 +78,7 @@ import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.ScreenMessage
 import com.vyra.core.designsystem.VyraButton
+import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.pagingFooter
@@ -100,6 +101,8 @@ fun CommunityScreen(
     onPost: (String) -> Unit,
     onUser: (String) -> Unit,
     onRequests: (String) -> Unit,
+    onMembers: (String) -> Unit,
+    onManage: (String) -> Unit,
     onReportPost: (CommunityPost) -> Unit,
     onReportCommunity: (Community) -> Unit,
     viewModel: CommunityViewModel = hiltViewModel(),
@@ -161,7 +164,7 @@ fun CommunityScreen(
             ) {
                 val actions = PostMenuActions(onReportPost, viewModel::delete, viewModel::remove, viewModel::setPinned)
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests) }
+                    item(key = "header") { Header(community, state.busy, viewModel::join, { leaving = true }, onRequests, onMembers, onManage) }
                     if (community.isMember) {
                         item(key = "write") { WriteRow(account?.avatarUrl, account?.displayName ?: account?.username.orEmpty()) { writing = true } }
                     }
@@ -230,7 +233,15 @@ private fun CommunityMenu(community: Community, onLeave: () -> Unit, onReport: (
 
 /** Laid out like an Instagram profile: picture and numbers, the about text, then the buttons. */
 @Composable
-private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLeave: () -> Unit, onRequests: (String) -> Unit) {
+private fun Header(
+    community: Community,
+    busy: Boolean,
+    onJoin: () -> Unit,
+    onLeave: () -> Unit,
+    onRequests: (String) -> Unit,
+    onMembers: (String) -> Unit,
+    onManage: (String) -> Unit,
+) {
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -247,6 +258,16 @@ private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLe
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                // Like tapping the followers on a profile. A private community only shows its members to each other.
+                if (community.canRead) {
+                    Text(
+                        stringResource(R.string.community_see_members),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable(role = Role.Button) { onMembers(community.slug) }.padding(vertical = 6.dp),
+                    )
+                }
             }
         }
         if (community.description.isNotBlank()) Text(community.description, style = MaterialTheme.typography.bodyMedium)
@@ -270,6 +291,8 @@ private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLe
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             val buttonModifier = Modifier.weight(1f).height(36.dp)
             when {
+                // An owner can't leave before handing it over, which is under Manage.
+                community.isOwner -> Unit
                 // Like Following on Instagram: grey, and tapping it asks about leaving.
                 community.isMember -> GreyButton(
                     stringResource(R.string.joined),
@@ -291,9 +314,16 @@ private fun Header(community: Community, busy: Boolean, onJoin: () -> Unit, onLe
                     )
                 }
             }
-            if (community.canModerate && community.isPrivate) {
-                GreyButton(stringResource(R.string.join_requests), onClick = { onRequests(community.slug) }, modifier = buttonModifier)
+            if (community.canModerate) {
+                GreyButton(stringResource(R.string.community_manage), onClick = { onManage(community.slug) }, modifier = buttonModifier)
             }
+        }
+        if (community.canModerate && community.isPrivate) {
+            GreyButton(
+                stringResource(R.string.join_requests),
+                onClick = { onRequests(community.slug) },
+                modifier = Modifier.fillMaxWidth().height(36.dp),
+            )
         }
         if (community.isPending) {
             Text(stringResource(R.string.request_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -458,14 +488,20 @@ internal fun PostMenu(post: CommunityPost, isOwn: Boolean, canModerate: Boolean,
 
 /** Moderators say why something was removed; the reason goes in the community's mod log. */
 @Composable
-internal fun ReasonDialog(title: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun ReasonDialog(
+    title: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    body: String = stringResource(R.string.remove_body),
+    confirm: String = stringResource(R.string.remove),
+) {
     var reason by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.remove_body))
+                Text(body)
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it.take(200) },
@@ -475,7 +511,7 @@ internal fun ReasonDialog(title: String, onConfirm: (String) -> Unit, onDismiss:
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(reason) }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { onConfirm(reason) }) { Text(confirm, color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
@@ -510,7 +546,7 @@ private fun NewPostSheet(viewModel: CommunityViewModel, onDismiss: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            form.error?.let { ErrorMessage(it.text()) }
+            form.error?.let { ErrorMessage(it.reason()) }
             VyraButton(
                 text = stringResource(R.string.publish),
                 onClick = { viewModel.publish(onDone = onDismiss) },

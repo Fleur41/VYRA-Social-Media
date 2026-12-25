@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,6 +75,7 @@ import com.vyra.core.designsystem.BackButton
 import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.designsystem.VyraButton
 import com.vyra.core.designsystem.VyraColors
+import com.vyra.core.designsystem.reason
 import com.vyra.core.designsystem.text
 import com.vyra.core.ui.pagingFooter
 import com.vyra.core.ui.pagingStatus
@@ -308,41 +310,18 @@ fun NewCommunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewMod
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = state.description,
-                onValueChange = viewModel::onDescription,
-                label = { Text(stringResource(R.string.community_about)) },
-                minLines = 2,
+            DetailsFields(
+                description = state.description,
+                rules = state.rules,
+                topics = state.topics,
+                isPrivate = state.isPrivate,
                 enabled = !state.saving,
-                modifier = Modifier.fillMaxWidth(),
+                onDescription = viewModel::onDescription,
+                onRules = viewModel::onRules,
+                onTopics = viewModel::onTopics,
+                onPrivate = viewModel::onPrivate,
             )
-            OutlinedTextField(
-                value = state.rules,
-                onValueChange = viewModel::onRules,
-                label = { Text(stringResource(R.string.community_rules)) },
-                minLines = 3,
-                enabled = !state.saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            val privateText = stringResource(if (state.isPrivate) R.string.private_on else R.string.private_off)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(state.isPrivate, enabled = !state.saving, role = Role.Switch, onValueChange = viewModel::onPrivate)
-                    .semantics { stateDescription = privateText },
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.private_community), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.private_community_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Switch(checked = state.isPrivate, onCheckedChange = null)
-            }
-            state.error?.let { ErrorMessage(it.text()) }
+            state.error?.let { ErrorMessage(it.reason()) }
             VyraButton(
                 text = stringResource(R.string.create_community),
                 onClick = viewModel::save,
@@ -351,5 +330,66 @@ fun NewCommunityScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewMod
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** What a new community and one being edited both ask about. */
+@Composable
+internal fun DetailsFields(
+    description: String,
+    rules: String,
+    topics: String,
+    isPrivate: Boolean,
+    enabled: Boolean,
+    onDescription: (String) -> Unit,
+    onRules: (String) -> Unit,
+    onTopics: (String) -> Unit,
+    onPrivate: (Boolean) -> Unit,
+) {
+    val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+    OutlinedTextField(
+        value = description,
+        onValueChange = onDescription,
+        label = { Text(stringResource(R.string.community_about)) },
+        minLines = 2,
+        enabled = enabled,
+        keyboardOptions = sentences,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = rules,
+        onValueChange = onRules,
+        label = { Text(stringResource(R.string.community_rules)) },
+        minLines = 3,
+        enabled = enabled,
+        keyboardOptions = sentences,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = topics,
+        onValueChange = onTopics,
+        label = { Text(stringResource(R.string.community_topics)) },
+        supportingText = { Text(stringResource(R.string.community_topics_hint, MAX_TOPICS)) },
+        isError = topicsOf(topics).size > MAX_TOPICS,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val privateText = stringResource(if (isPrivate) R.string.private_on else R.string.private_off)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(isPrivate, enabled = enabled, role = Role.Switch, onValueChange = onPrivate)
+            .semantics { stateDescription = privateText },
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.private_community), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.private_community_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = isPrivate, onCheckedChange = null)
     }
 }

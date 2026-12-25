@@ -5,19 +5,24 @@ import com.vyra.core.common.AppError
 import com.vyra.core.common.Outcome
 import com.vyra.core.data.Account
 import com.vyra.core.data.AccountRepository
+import com.vyra.core.data.BannedMember
 import com.vyra.core.data.Community
+import com.vyra.core.data.CommunityChanges
 import com.vyra.core.data.CommunityComment
+import com.vyra.core.data.CommunityMember
 import com.vyra.core.data.CommunityPost
 import com.vyra.core.data.CommunityRepository
 import com.vyra.core.data.CommunityRole
 import com.vyra.core.data.JoinRequest
 import com.vyra.core.data.MembershipStatus
+import com.vyra.core.data.ModLogEntry
 import com.vyra.core.data.NewCommunity
 import com.vyra.core.data.ProfileChanges
 import com.vyra.core.data.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -70,6 +75,21 @@ private class FakeCommunities : CommunityRepository {
     override suspend fun removeComment(id: String, reason: String) = Outcome.Success(Unit)
     override fun requests(slug: String): Flow<PagingData<JoinRequest>> = flowOf(PagingData.empty())
     override suspend fun decide(slug: String, username: String, approve: Boolean) = decide
+    override val changes = MutableStateFlow(0)
+    var changed: CommunityChanges? = null
+    var act: Outcome<Unit> = Outcome.Success(Unit)
+    override fun members(slug: String, query: String, team: Boolean): Flow<PagingData<CommunityMember>> = flowOf(PagingData.empty())
+    override suspend fun update(slug: String, changes: CommunityChanges) = Outcome.Success(current).also { changed = changes }
+    override suspend fun delete(slug: String) = act
+    override suspend fun setRole(slug: String, username: String, role: CommunityRole) = act
+    override suspend fun removeMember(slug: String, username: String, ban: Boolean, reason: String) = act
+    override fun banned(slug: String): Flow<PagingData<BannedMember>> = flowOf(PagingData.empty())
+    override suspend fun unban(slug: String, username: String) = act
+    override suspend fun transfer(slug: String, username: String): Outcome<Community> = when (val result = act) {
+        is Outcome.Success -> Outcome.Success(current.copy(role = CommunityRole.ADMIN))
+        is Outcome.Failure -> result
+    }
+    override fun log(slug: String): Flow<PagingData<ModLogEntry>> = flowOf(PagingData.empty())
 }
 
 private object NoAccount : AccountRepository {
@@ -154,6 +174,67 @@ class CommunityViewModelsTest {
         vm.send()
         assertEquals("", vm.state.value.comment)
         assertEquals(2, vm.state.value.post!!.commentCount)
+    }
+
+    @Test fun `topics are typed with commas, hashes or spaces between them`() {
+        assertEquals(listOf("photography", "night-runs"), topicsOf(topicsText("Photography, #Night-runs  photography!")))
+        val vm = NewCommunityViewModel(communities)
+        vm.onName("Night Runners")
+        vm.onTopics("a,b,c,d,e,f")
+        assertFalse(vm.state.value.canSave)
+        vm.onTopics("a,b,c,d,e")
+        assertTrue(vm.state.value.canSave)
+    }
+
+    @Test fun `editing sends only what changed, and says when it opens to everyone`() = runTest {
+        communities.current = community(private = true, status = MembershipStatus.ACTIVE).copy(topics = listOf("running"))
+        val vm = EditCommunityViewModel("runners", communities)
+        assertFalse(vm.state.value.canSave)
+        vm.onName("Night runners ")
+        assertNull(vm.state.value.changes)
+        vm.onRules("Be kind")
+        vm.onPrivate(false)
+        assertTrue(vm.state.value.opensUp)
+        vm.save()
+        assertEquals(CommunityChanges(rules = "Be kind", isPrivate = false), communities.changed)
+        assertTrue(vm.state.value.saved)
+        vm.onName(" ")
+        assertFalse(vm.state.value.canSave)
+    }
+
+    @Test fun `a new role or a removal shows at once, and failures change nothing`() = runTest {
+        val vm = CommunityMembersViewModel("runners", handOver = false, communities, NoAccount)
+        val ben = CommunityMember(User("u1", "ben", "Ben", null, false), CommunityRole.MEMBER, Instant.EPOCH)
+        vm.setRole(ben, CommunityRole.MODERATOR)
+        assertEquals(mapOf("ben" to CommunityRole.MODERATOR), vm.state.value.roles)
+        communities.act = offline
+        vm.remove(ben, ban = true, reason = "")
+        assertEquals(emptySet<String>(), vm.state.value.gone)
+        assertEquals(AppError.Offline, vm.state.value.error)
+        vm.transfer(ben)
+        assertFalse(vm.state.value.handedOver)
+        communities.act = Outcome.Success(Unit)
+        vm.transfer(ben)
+        assertTrue(vm.state.value.handedOver)
+        assertEquals(CommunityRole.OWNER, vm.state.value.roles["ben"])
+        assertEquals(CommunityRole.ADMIN, vm.state.value.community!!.role)
+        assertEquals(emptySet<String>(), vm.state.value.busy)
+    }
+
+    @Test fun `deleting closes the community, and a ban that couldn't be lifted stays`() = runTest {
+        val manage = ManageCommunityViewModel("runners", communities)
+        manage.load()
+        communities.act = offline
+        manage.delete()
+        assertFalse(manage.state.value.deleted || manage.state.value.deleting)
+        val banned = BannedMembersViewModel("runners", communities)
+        banned.unban("dan")
+        assertEquals(emptySet<String>(), banned.state.value.lifted)
+        communities.act = Outcome.Success(Unit)
+        manage.delete()
+        banned.unban("dan")
+        assertTrue(manage.state.value.deleted)
+        assertEquals(setOf("dan"), banned.state.value.lifted)
     }
 
     @Test fun `deleting the post closes it`() = runTest {

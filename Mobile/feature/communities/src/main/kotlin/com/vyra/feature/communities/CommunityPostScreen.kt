@@ -332,7 +332,7 @@ fun JoinRequestsScreen(onBack: () -> Unit, onUser: (String) -> Unit, viewModel: 
 
 /** Instagram's small request buttons: the brand colour to accept, grey to turn down. */
 @Composable
-private fun SmallButton(text: String, primary: Boolean, onClick: () -> Unit) {
+internal fun SmallButton(text: String, primary: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     val padding = PaddingValues(horizontal = 16.dp)
     val modifier = Modifier.height(32.dp)

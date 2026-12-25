@@ -5,18 +5,28 @@ import com.vyra.core.common.Outcome
 import com.vyra.core.common.map
 import com.vyra.core.network.ApiCaller
 import com.vyra.core.network.CommunityApi
+import com.vyra.core.network.CommunityChangesDto
 import com.vyra.core.network.CommunityCommentBodyDto
 import com.vyra.core.network.CommunityCommentDto
 import com.vyra.core.network.CommunityDto
 import com.vyra.core.network.CommunityMemberDto
 import com.vyra.core.network.CommunityPostDto
+import com.vyra.core.network.CommunityRoleDto
+import com.vyra.core.network.ModLogEntryDto
 import com.vyra.core.network.NewCommunityDto
 import com.vyra.core.network.NewCommunityPostDto
+import com.vyra.core.network.NewOwnerDto
 import com.vyra.core.network.Paths
 import com.vyra.core.network.ReasonDto
+import com.vyra.core.network.RemoveMemberDto
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.time.Instant
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Higher roles can do everything lower ones can. */
 enum class CommunityRole(internal val api: String) {
@@ -60,8 +70,17 @@ data class Community(
     val isPending get() = status == MembershipStatus.PENDING
     val canRead get() = !isPrivate || isMember
     val canModerate get() = isMember && role != null && role >= CommunityRole.MODERATOR
+    val canEdit get() = isMember && role != null && role >= CommunityRole.ADMIN
+    val isOwner get() = isMember && role == CommunityRole.OWNER
 
-    /** Owners hand the community over before leaving, on the web for now. */
+    /** Moderators and up, over anyone below them. */
+    fun canManage(member: CommunityMember) = canModerate && role!! > member.role
+
+    /** What this person may make [member]: admins choose moderators, the owner admins too. */
+    fun rolesFor(member: CommunityMember): List<CommunityRole> =
+        if (canEdit && canManage(member)) CommunityRole.entries.filter { it < role!! && it != member.role } else emptyList()
+
+    /** Owners hand the community over before leaving. */
     val canLeave get() = (isMember && role != CommunityRole.OWNER) || isPending
 }
 
@@ -83,6 +102,51 @@ data class CommunityComment(val id: String, val postId: String, val author: User
 
 data class JoinRequest(val user: User, val requestedAt: Instant)
 
+data class CommunityMember(val user: User, val role: CommunityRole, val joinedAt: Instant)
+
+data class BannedMember(val user: User, val reason: String)
+
+/** `null` leaves something as it is. */
+data class CommunityChanges(
+    val name: String? = null,
+    val description: String? = null,
+    val rules: String? = null,
+    val topics: List<String>? = null,
+    val isPrivate: Boolean? = null,
+)
+
+enum class ModAction(internal val api: String) {
+    APPROVED("approve_member"),
+    DECLINED("decline_member"),
+    REMOVED("remove_member"),
+    BANNED("ban_member"),
+    UNBANNED("unban_member"),
+    ROLE("change_role"),
+    NEW_OWNER("transfer_ownership"),
+    POST_REMOVED("remove_post"),
+    POST_RESTORED("restore_post"),
+    PINNED("pin_post"),
+    UNPINNED("unpin_post"),
+    COMMENT_REMOVED("remove_comment"),
+    SETTINGS("update_settings"),
+}
+
+/** One line of a community's moderation log. */
+data class ModLogEntry(
+    val id: String,
+    /** `null` for something newer than this version of the app. */
+    val action: ModAction?,
+    /** `null` once that account is deleted. */
+    val actor: User?,
+    val target: User?,
+    val reason: String,
+    /** The role given, for [ModAction.ROLE]. */
+    val newRole: CommunityRole?,
+    /** What was edited, by the API's names, for [ModAction.SETTINGS]. */
+    val fields: List<String>,
+    val createdAt: Instant,
+)
+
 data class NewCommunity(
     val slug: String,
     val name: String,
@@ -93,6 +157,9 @@ data class NewCommunity(
 )
 
 interface CommunityRepository {
+    /** Counts communities edited or deleted here, so lists know to load again. */
+    val changes: StateFlow<Int>
+
     /** Every community the person can find, or those matching [query]. */
     fun discover(query: String): Flow<PagingData<Community>>
 
@@ -127,12 +194,36 @@ interface CommunityRepository {
     /** Moderators of a private community. */
     fun requests(slug: String): Flow<PagingData<JoinRequest>>
     suspend fun decide(slug: String, username: String, approve: Boolean): Outcome<Unit>
+
+    /** Newest first; [team] is only those who run it. */
+    fun members(slug: String, query: String, team: Boolean): Flow<PagingData<CommunityMember>>
+
+    /** Admins. Opening a private community lets in everyone waiting. */
+    suspend fun update(slug: String, changes: CommunityChanges): Outcome<Community>
+
+    /** The owner: every post goes with it. */
+    suspend fun delete(slug: String): Outcome<Unit>
+    suspend fun setRole(slug: String, username: String, role: CommunityRole): Outcome<Unit>
+
+    /** With [ban] they can't come back until it's lifted. */
+    suspend fun removeMember(slug: String, username: String, ban: Boolean, reason: String): Outcome<Unit>
+    fun banned(slug: String): Flow<PagingData<BannedMember>>
+
+    /** They aren't a member again, but can join. */
+    suspend fun unban(slug: String, username: String): Outcome<Unit>
+
+    /** The owner hands it to another member and stays as an admin. */
+    suspend fun transfer(slug: String, username: String): Outcome<Community>
+    fun log(slug: String): Flow<PagingData<ModLogEntry>>
 }
 
+@Singleton
 internal class DefaultCommunityRepository @Inject constructor(
     private val api: CommunityApi,
     private val caller: ApiCaller,
 ) : CommunityRepository {
+    private val _changes = MutableStateFlow(0)
+    override val changes = _changes.asStateFlow()
 
     override fun discover(query: String) =
         apiPager(caller, Paths.communities(query), api::communities, CommunityDto::toCommunity)
@@ -194,7 +285,55 @@ internal class DefaultCommunityRepository @Inject constructor(
 
     override suspend fun decide(slug: String, username: String, approve: Boolean) =
         caller.call { if (approve) api.approve(slug, username) else api.decline(slug, username) }
+
+    override fun members(slug: String, query: String, team: Boolean) =
+        apiPager(caller, Paths.communityMembers(slug, query, team), api::members) { member: CommunityMemberDto ->
+            CommunityMember(member.user.toUser(), CommunityRole.of(member.role) ?: CommunityRole.MEMBER, instant(member.joinedAt))
+        }
+
+    override suspend fun update(slug: String, changes: CommunityChanges) = caller.call {
+        api.update(
+            slug,
+            CommunityChangesDto(
+                name = changes.name?.trim(),
+                description = changes.description?.trim(),
+                rules = changes.rules?.trim(),
+                topics = changes.topics,
+                visibility = changes.isPrivate?.let { if (it) "private" else "public" },
+            ),
+        )
+    }.map { community -> community.toCommunity().also { _changes.update { it + 1 } } }
+
+    override suspend fun delete(slug: String) = caller.call { api.delete(slug) }.map { _changes.update { it + 1 } }
+
+    override suspend fun setRole(slug: String, username: String, role: CommunityRole) =
+        caller.call { api.setRole(slug, username, CommunityRoleDto(role.api)) }.map { }
+
+    override suspend fun removeMember(slug: String, username: String, ban: Boolean, reason: String) =
+        caller.call { api.removeMember(slug, username, RemoveMemberDto(ban, reason.trim())) }
+
+    override fun banned(slug: String) = apiPager(caller, Paths.communityBans(slug), api::members) { member: CommunityMemberDto ->
+        BannedMember(member.user.toUser(), member.banReason.orEmpty())
+    }
+
+    override suspend fun unban(slug: String, username: String) = caller.call { api.unban(slug, username) }
+
+    override suspend fun transfer(slug: String, username: String) =
+        caller.call { api.transfer(slug, NewOwnerDto(username)) }.map { it.toCommunity() }
+
+    override fun log(slug: String) = apiPager(caller, Paths.communityLog(slug), api::log, ModLogEntryDto::toModLogEntry)
 }
+
+internal fun ModLogEntryDto.toModLogEntry() = ModLogEntry(
+    id = id,
+    action = ModAction.entries.find { it.api == action },
+    actor = actor?.toUser(),
+    target = targetUser?.toUser(),
+    reason = reason,
+    newRole = CommunityRole.of(details["to"] as? String),
+    fields = (details["fields"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+    createdAt = instant(createdAt),
+)
 
 internal fun CommunityDto.toCommunity() = Community(
     id = id,

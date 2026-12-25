@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -50,8 +51,12 @@ data class CommunityPostRoute(val id: String)
 data class JoinRequestsRoute(val slug: String)
 
 /** The most a post or comment can hold, as on the server. */
-internal const val MAX_POST = 5000
+internal const val MAX_POST = 4000
 internal const val MAX_COMMENT = 1000
+internal const val MAX_NAME = 60
+internal const val MAX_DESCRIPTION = 500
+internal const val MAX_RULES = 2000
+internal const val MAX_TOPICS = 5
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -60,8 +65,9 @@ class CommunitiesViewModel @Inject constructor(private val communities: Communit
     val query: StateFlow<String> = _query.asStateFlow()
     private val version = MutableStateFlow(0)
 
-    /** Searches once typing pauses. */
+    /** Searches once typing pauses, and again once a community was edited or deleted here. */
     val discover: Flow<PagingData<Community>> = _query.map(String::trim).debounce(300).distinctUntilChanged()
+        .combine(communities.changes) { query, _ -> query }
         .flatMapLatest { communities.discover(it) }
         .cachedIn(viewModelScope)
 
@@ -114,12 +120,13 @@ data class NewCommunityState(
     val slugEdited: Boolean = false,
     val description: String = "",
     val rules: String = "",
+    val topics: String = "",
     val isPrivate: Boolean = false,
     val saving: Boolean = false,
     val error: AppError? = null,
     val created: String? = null,
 ) {
-    val canSave get() = !saving && name.isNotBlank() && SLUG.matches(slug)
+    val canSave get() = !saving && name.isNotBlank() && SLUG.matches(slug) && topicsOf(topics).size <= MAX_TOPICS
 }
 
 private val SLUG = Regex("^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$")
@@ -128,13 +135,21 @@ private val SLUG = Regex("^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$")
 internal fun slugOf(name: String): String =
     name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(50).trimEnd('-')
 
+/** "Photography, #Travel" is two topics. */
+internal fun topicsOf(text: String): List<String> =
+    text.lowercase().split(',', '#', ' ', '\n').map { it.trimStart('-', '_').take(30) }.filter { it.isNotEmpty() }.distinct()
+
+/** Only what a topic can hold, and what goes between two. */
+internal fun topicsText(value: String): String =
+    value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it in "-_#, " }.take(200)
+
 @HiltViewModel
 class NewCommunityViewModel @Inject constructor(private val communities: CommunityRepository) : ViewModel() {
     private val _state = MutableStateFlow(NewCommunityState())
     val state: StateFlow<NewCommunityState> = _state.asStateFlow()
 
     fun onName(value: String) = _state.update {
-        val name = value.take(80)
+        val name = value.take(MAX_NAME)
         it.copy(name = name, slug = if (it.slugEdited) it.slug else slugOf(name), error = null)
     }
 
@@ -142,9 +157,11 @@ class NewCommunityViewModel @Inject constructor(private val communities: Communi
         it.copy(slug = value.lowercase().filter { c -> c in 'a'..'z' || c in '0'..'9' || c == '-' }.take(50), slugEdited = true, error = null)
     }
 
-    fun onDescription(value: String) = _state.update { it.copy(description = value.take(1000), error = null) }
+    fun onDescription(value: String) = _state.update { it.copy(description = value.take(MAX_DESCRIPTION), error = null) }
 
-    fun onRules(value: String) = _state.update { it.copy(rules = value.take(2000), error = null) }
+    fun onRules(value: String) = _state.update { it.copy(rules = value.take(MAX_RULES), error = null) }
+
+    fun onTopics(value: String) = _state.update { it.copy(topics = topicsText(value), error = null) }
 
     fun onPrivate(value: Boolean) = _state.update { it.copy(isPrivate = value) }
 
@@ -154,7 +171,7 @@ class NewCommunityViewModel @Inject constructor(private val communities: Communi
         _state.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             val result = communities.create(
-                NewCommunity(form.slug, form.name, form.description, form.rules, emptyList(), form.isPrivate),
+                NewCommunity(form.slug, form.name, form.description, form.rules, topicsOf(form.topics), form.isPrivate),
             )
             _state.update {
                 when (result) {

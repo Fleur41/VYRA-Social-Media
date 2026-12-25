@@ -87,14 +87,24 @@ import com.vyra.feature.chat.ChatsScreen
 import com.vyra.feature.chat.NewChatScreen
 import com.vyra.feature.chat.SendPostRoute
 import com.vyra.feature.chat.SendPostScreen
+import com.vyra.feature.communities.BannedMembersRoute
+import com.vyra.feature.communities.BannedMembersScreen
 import com.vyra.feature.communities.CommunitiesRoute
 import com.vyra.feature.communities.CommunitiesScreen
+import com.vyra.feature.communities.CommunityLogRoute
+import com.vyra.feature.communities.CommunityLogScreen
+import com.vyra.feature.communities.CommunityMembersRoute
+import com.vyra.feature.communities.CommunityMembersScreen
 import com.vyra.feature.communities.CommunityPostRoute
 import com.vyra.feature.communities.CommunityPostScreen
 import com.vyra.feature.communities.CommunityRoute
 import com.vyra.feature.communities.CommunityScreen
+import com.vyra.feature.communities.EditCommunityRoute
+import com.vyra.feature.communities.EditCommunityScreen
 import com.vyra.feature.communities.JoinRequestsRoute
 import com.vyra.feature.communities.JoinRequestsScreen
+import com.vyra.feature.communities.ManageCommunityRoute
+import com.vyra.feature.communities.ManageCommunityScreen
 import com.vyra.feature.communities.NewCommunityRoute
 import com.vyra.feature.communities.NewCommunityScreen
 import com.vyra.feature.create.CreateScreen
@@ -264,6 +274,7 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
             !screen.hasRoute<ChatRoute>() && !screen.hasRoute<NewChatRoute>() && !screen.hasRoute<SendPostRoute>() &&
             !screen.hasRoute<ChatDetailsRoute>() && !screen.hasRoute<AddPeopleRoute>() &&
             !screen.hasRoute<CommunityPostRoute>() && !screen.hasRoute<NewCommunityRoute>() &&
+            !screen.hasRoute<EditCommunityRoute>() &&
             !screen.hasRoute<OpportunityRoute>() && !screen.hasRoute<NewOpportunityRoute>() &&
             !screen.hasRoute<PasswordRoute>() && !screen.hasRoute<DeleteAccountRoute>() &&
             !screen.hasRoute<DataExportRoute>() && !screen.hasRoute<TwoFactorSettingsRoute>() &&
@@ -576,6 +587,8 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                     onPost = { onDestination(Destination.CommunityPost(it)) },
                     onUser = onUser,
                     onRequests = { onDestination(Destination.JoinRequests(it)) },
+                    onMembers = { nav.navigate(CommunityMembersRoute(it)) { launchSingleTop = true } },
+                    onManage = { nav.navigate(ManageCommunityRoute(it)) { launchSingleTop = true } },
                     onReportPost = { onReport(ReportTarget.COMMUNITY_POST, it.id, it.author.username) },
                     onReportCommunity = { onReport(ReportTarget.COMMUNITY, it.id, "") },
                 )
@@ -590,6 +603,23 @@ fun MainScreen(opened: OpenedNotification?, onOpened: () -> Unit, live: LiveView
                 )
             }
             composable<JoinRequestsRoute> { JoinRequestsScreen(onBack, onUser) }
+            composable<ManageCommunityRoute> {
+                ManageCommunityScreen(
+                    onBack = onBack,
+                    onEdit = { nav.navigate(EditCommunityRoute(it)) { launchSingleTop = true } },
+                    onMembers = { nav.navigate(CommunityMembersRoute(it)) { launchSingleTop = true } },
+                    onRequests = { onDestination(Destination.JoinRequests(it)) },
+                    onBanned = { nav.navigate(BannedMembersRoute(it)) { launchSingleTop = true } },
+                    onLog = { nav.navigate(CommunityLogRoute(it)) { launchSingleTop = true } },
+                    onHandOver = { nav.navigate(CommunityMembersRoute(it, handOver = true)) { launchSingleTop = true } },
+                    // Its own page is gone too.
+                    onDeleted = { nav.popBackStack<CommunityRoute>(inclusive = true) },
+                )
+            }
+            composable<EditCommunityRoute> { EditCommunityScreen(onBack) }
+            composable<CommunityMembersRoute> { CommunityMembersScreen(onBack, onUser) }
+            composable<BannedMembersRoute> { BannedMembersScreen(onBack, onUser) }
+            composable<CommunityLogRoute> { CommunityLogScreen(onBack, onUser) }
             composable<ProfileTab> {
                 OwnProfileScreen(
                     onSettings = { nav.navigate(SettingsRoute) },
