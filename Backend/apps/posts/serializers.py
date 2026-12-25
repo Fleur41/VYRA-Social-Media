@@ -241,11 +241,19 @@ class PostCreateSerializer(serializers.ModelSerializer):
 
 class PostUpdateSerializer(serializers.ModelSerializer):
     tags = TagInputSerializer(many=True, required=False, max_length=20, help_text="Replaces the tagged people")
+    media_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        required=False,
+        max_length=settings.MAX_MEDIA_PER_POST,
+        help_text="Everything the post shows from now on, in order: its own media and new uploads. "
+        "Media left out is deleted. Not for reels and reposts.",
+    )
 
     class Meta:
         model = Post
         fields = (
             "caption",
+            "media_ids",
             "tags",
             "visibility",
             "comments_enabled",

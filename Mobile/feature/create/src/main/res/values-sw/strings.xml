@@ -136,4 +136,10 @@
     <string name="camera_access_title">VYRA inahitaji kamera yako kupiga picha na video</string>
     <string name="camera_access_body">Unaweza pia kuchagua kitu kutoka kwenye matunzio yako.</string>
     <string name="camera_allow">Ruhusu kamera</string>
+    <string name="media_place">%1$d kati ya %2$d</string>
+    <string name="media_move_hint">Shikilia na uburute kubadilisha mpangilio.</string>
+    <string name="media_move_earlier">Sogeza mbele</string>
+    <string name="media_move_later">Sogeza nyuma</string>
+    <string name="media_remove_video">Ondoa video</string>
+    <string name="edit_post_removed_note">Ulivyoondoa vitafutwa ukihifadhi.</string>
 </resources>

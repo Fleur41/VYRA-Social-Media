@@ -12521,6 +12521,14 @@ components:
         caption:
           type: string
           maxLength: 2200
+        media_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: 'Everything the post shows from now on, in order: its own media
+            and new uploads. Media left out is deleted. Not for reels and reposts.'
+          maxItems: 10
         tags:
           type: array
           items:

@@ -52,7 +52,7 @@ class EditPostViewModelTest {
         override suspend fun remove(postId: String) = Outcome.Success(Unit)
     }
     private val tools = FakeTools()
-    private val model by lazy { EditPostViewModel("p", posts, tags, tools) }
+    private val model by lazy { EditPostViewModel("p", posts, tags, tools, encoder) }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -82,7 +82,7 @@ class EditPostViewModelTest {
         assertTrue(model.state.value.canSave)
 
         posts.stored = post(emptyList())
-        val words = EditPostViewModel("p", posts, tags, tools)
+        val words = EditPostViewModel("p", posts, tags, tools, encoder)
         words.onCaption(" ")
         assertFalse(words.state.value.canSave)
     }
@@ -146,5 +146,84 @@ class EditPostViewModelTest {
         assertEquals("A cat", model.state.value.form?.altTexts?.get("m1"))
         assertEquals(AppError.Offline, model.state.value.error)
         assertTrue(model.state.value.canSave)
+    }
+
+    private val second = photo.copy(id = "m2", imageUrl = "https://x/2.jpg")
+
+    @Test fun `new photos are uploaded with their descriptions, then the post gets its new order`() {
+        posts.stored = post(listOf(photo, second))
+        model.addPhotos(listOf("new", "new"))
+        model.onAltText("new", " A boat ")
+        model.moveMedia("new", 0)
+        model.tag(TaggedPerson(user("dan"), "new", 0.5f, 0.5f))
+        model.removeMedia("m2")
+        assertTrue(model.state.value.removesMedia)
+        model.save()
+        assertEquals(listOf("new:A boat"), posts.uploads)
+        assertTrue(posts.described.isEmpty())
+        assertEquals(listOf("id-new", "m1"), posts.edited?.mediaIds)
+        assertTrue(NewTag("dan", "id-new", 0.5f, 0.5f) in posts.edited?.tags.orEmpty())
+        assertTrue(model.state.value.done)
+    }
+
+    @Test fun `people tagged on a photo go with it, others stay`() {
+        posts.stored = post(listOf(photo, second))
+        model.removeMedia("m1")
+        model.save()
+        assertEquals(PostChanges(mediaIds = listOf("m2"), tags = listOf(NewTag("cleo"))), posts.edited)
+    }
+
+    @Test fun `putting the photos back as they were is no change`() {
+        posts.stored = post(listOf(photo, second))
+        model.moveMedia("m2", 0)
+        assertTrue(model.state.value.canSave)
+        model.moveMedia("m2", 1)
+        model.addPhotos(listOf("new"))
+        model.removeMedia("new")
+        assertFalse(model.state.value.hasChanges)
+    }
+
+    @Test fun `a failed save doesn't upload the same photo again`() {
+        model.addPhotos(listOf("one", "two"))
+        posts.failUpload = "two"
+        model.save()
+        assertNull(posts.edited)
+        assertEquals(AppError.Offline, model.state.value.error)
+        posts.failUpload = null
+        model.save()
+        assertEquals(listOf("one:", "two:"), posts.uploads)
+        assertEquals(listOf("m1", "id-one", "id-two"), posts.edited?.mediaIds)
+    }
+
+    @Test fun `a photo that can't be opened stops the save`() {
+        model.addPhotos(listOf("broken"))
+        model.save()
+        assertTrue(model.state.value.unreadable)
+        assertNull(posts.edited)
+        model.removeMedia("broken")
+        assertFalse(model.state.value.unreadable)
+    }
+
+    @Test fun `AURI sees a new photo after it's uploaded, and its description is saved with the rest`() {
+        model.addPhotos(listOf("new"))
+        model.describe("new")
+        assertEquals(listOf("id-new"), tools.asked)
+        model.save()
+        assertEquals(listOf("id-new:A cat on a red sofa"), posts.described)
+        assertEquals(listOf("new:"), posts.uploads)
+    }
+
+    @Test fun `a reel keeps its video, and a post its last photo unless it has words`() {
+        posts.stored = post(listOf(photo.copy(isVideo = true))).copy(isReel = true)
+        model.removeMedia("m1")
+        model.addPhotos(listOf("new"))
+        assertEquals(listOf("m1"), model.state.value.form?.media?.map { it.key })
+
+        posts.stored = post(listOf(photo))
+        val other = EditPostViewModel("p", posts, tags, tools, encoder)
+        other.removeMedia("m1")
+        assertTrue(other.state.value.canSave)
+        other.onCaption("")
+        assertFalse(other.state.value.canSave)
     }
 }

@@ -1,17 +1,16 @@
 package com.vyra.feature.create
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -19,21 +18,21 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vyra.core.designsystem.RemoteImage
+import com.vyra.core.designsystem.ErrorMessage
 import com.vyra.core.ui.LoadingRow
 import com.vyra.core.ui.RetryRow
 
-/** Changes a shared post: its photos or video stay, but their descriptions can change. Laid out like the screen it was made on. */
+/** Changes a shared post: the photos of a post too, while a reel keeps its video. Laid out like the screen it was made on. */
 @Composable
 fun EditPostScreen(
     onClose: () -> Unit,
@@ -46,11 +45,30 @@ fun EditPostScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tagging by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var capturing by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val hasCamera = remember { context.hasCamera }
+    // The system's photo picker: the app only sees the photos chosen, so it needs no permission.
+    val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(CreateViewModel.MAX_PHOTOS)) { uris ->
+        viewModel.addPhotos(uris.map { it.toString() })
+    }
     val form = state.form
     val enabled = !state.saving
 
     if (tagging && form != null) {
         TagPeopleScreen(state.photos, form.tags, viewModel::tag, viewModel::untag, onDone = { tagging = false })
+        return
+    }
+    if (capturing) {
+        CameraScreen(
+            kind = CaptureKind.PHOTO,
+            maxSeconds = 0,
+            onCaptured = {
+                viewModel.addPhotos(listOf(it))
+                capturing = false
+            },
+            onClose = { capturing = false },
+        )
         return
     }
     FormScreen(
@@ -62,6 +80,7 @@ fun EditPostScreen(
         bottomBar = {
             if (form != null) {
                 ShareBar(state.canSave, state.saving, viewModel::save, label = R.string.edit_post_save) {
+                    if (state.unreadable) ErrorMessage(stringResource(R.string.photo_unreadable))
                     state.error?.let { FormError(it) }
                 }
             }
@@ -72,22 +91,19 @@ fun EditPostScreen(
             if (error != null) RetryRow(error, viewModel::load) else LoadingRow()
             return@FormScreen
         }
-        val media = state.post?.media.orEmpty()
-        if (media.isNotEmpty()) {
-            LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(media, key = { it.id }) {
-                    val altText = form.altTexts[it.id].orEmpty()
-                    Box(Modifier.size(128.dp, 160.dp).clip(RoundedCornerShape(12.dp))) {
-                        RemoteImage(it.imageUrl, altText.ifBlank { null }, Modifier.matchParentSize())
-                        AltBadge(
-                            described = altText.isNotBlank(),
-                            isVideo = it.isVideo,
-                            enabled = enabled,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                        ) { describing = it.id }
-                    }
-                }
-            }
+        val changeable = state.canChangeMedia
+        if (changeable || form.media.isNotEmpty()) {
+            MediaStrip(
+                items = form.media.map { StripItem(it.key, it.image, form.altTexts[it.key].orEmpty(), it.isVideo) },
+                enabled = enabled,
+                canAdd = changeable && form.media.size < CreateViewModel.MAX_PHOTOS,
+                onAdd = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                onCamera = if (hasCamera) ({ capturing = true }) else null,
+                onRemove = if (changeable) viewModel::removeMedia else null,
+                onMove = if (changeable) viewModel::moveMedia else null,
+                onDescribe = { describing = it },
+            )
+            if (state.removesMedia) StripNote(R.string.edit_post_removed_note)
         }
         TextField(
             value = form.caption,
@@ -116,18 +132,18 @@ fun EditPostScreen(
         Spacer(Modifier.size(16.dp))
     }
     if (form == null) return
-    state.post?.media?.find { it.id == describing }?.let { media ->
+    form.media.find { it.key == describing }?.let { media ->
         AltTextSheet(
-            image = media.imageUrl,
+            image = media.image,
             isVideo = media.isVideo,
-            altText = form.altTexts[media.id].orEmpty(),
-            byAuri = media.id in state.byAuri,
-            busy = state.describing == media.id,
+            altText = form.altTexts[media.key].orEmpty(),
+            byAuri = media.key in state.byAuri,
+            busy = state.describing == media.key,
             enabled = enabled && state.describing == null,
             error = state.error,
-            onChange = { viewModel.onAltText(media.id, it) },
+            onChange = { viewModel.onAltText(media.key, it) },
             // AURI looks at photos, not videos.
-            onAskAuri = if (auriOn && !media.isVideo) ({ viewModel.describe(media.id) }) else null,
+            onAskAuri = if (auriOn && !media.isVideo) ({ viewModel.describe(media.key) }) else null,
             onDismiss = { describing = null },
         )
     }

@@ -112,6 +112,69 @@ def test_editing_cant_leave_a_post_empty(make_user, client_for, create_post):
     assert client_for(author).get(url).json()["caption"] == "just words"
 
 
+def _ids(post):
+    return [m["id"] for m in post["media"]]
+
+
+def test_change_a_posts_photos(make_user, client_for, image_file, django_capture_on_commit_callbacks):
+    user, other = make_user("kevin"), make_user("other")
+    client = client_for(user)
+    a, b, c, d = (upload(client, image_file(f"{n}.jpg")).json()["id"] for n in "abcd")
+    post = client.post("/api/v1/posts/", {"media_ids": [a, b, c]}, format="json").json()
+    url = f"/api/v1/posts/{post['id']}/"
+    gone = PostMedia.objects.get(pk=b).file
+
+    assert client.patch(url, {"media_ids": [a, b, c]}, format="json").json()["edited_at"] is None
+    with django_capture_on_commit_callbacks(execute=True):
+        res = client.patch(url, {"media_ids": [c, d, a]}, format="json")
+    assert res.status_code == 200, res.content
+    assert _ids(res.json()) == [c, d, a]
+    assert res.json()["edited_at"]
+    assert not PostMedia.objects.filter(pk=b).exists()
+    assert not gone.storage.exists(gone.name)
+    # An answer that got lost: the same edit again changes nothing.
+    assert _ids(client.patch(url, {"media_ids": [c, d, a]}, format="json").json()) == [c, d, a]
+
+    theirs = upload(client_for(other), image_file("x.jpg")).json()["id"]
+    for bad in ([c, theirs], [c, b]):
+        assert client.patch(url, {"media_ids": bad}, format="json").status_code == 400
+    assert client_for(other).patch(url, {"media_ids": [c]}, format="json").status_code == 403
+    assert client.patch(url, {"media_ids": []}, format="json").status_code == 400
+    assert _ids(client.get(url).json()) == [c, d, a]
+    # With words, a post can do without photos.
+    res = client.patch(url, {"media_ids": [], "caption": "Just words"}, format="json")
+    assert (res.status_code, res.json()["media"]) == (200, [])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refused_edit_keeps_the_photo_and_its_file(make_user, client_for, image_file):
+    client = client_for(make_user("kevin"))
+    a, b = (upload(client, image_file(f"{n}.jpg")).json()["id"] for n in "ab")
+    post = client.post("/api/v1/posts/", {"media_ids": [a, b]}, format="json").json()
+    body = {"media_ids": [a], "tags": [{"username": "nobody_here"}]}
+    assert client.patch(f"/api/v1/posts/{post['id']}/", body, format="json").status_code == 400
+    file = PostMedia.objects.get(pk=b).file
+    assert file.storage.exists(file.name)
+
+
+def test_a_reels_video_stays(make_user, client_for, image_file):
+    user = make_user("kevin")
+    client = client_for(user)
+    post = client.post("/api/v1/posts/", {"caption": "x"}, format="json").json()
+    Post.objects.filter(pk=post["id"]).update(kind="reel")
+    new = upload(client, image_file("a.jpg")).json()["id"]
+    assert client.patch(f"/api/v1/posts/{post['id']}/", {"media_ids": [new]}, format="json").status_code == 400
+
+
+def test_new_videos_must_be_ready(make_user, client_for, create_post):
+    user = make_user("kevin")
+    post = create_post(user)
+    video = PostMedia.objects.create(owner=user, media_type="video", processing_status="pending", file="x.mp4")
+    res = client_for(user).patch(f"/api/v1/posts/{post['id']}/", {"media_ids": [str(video.pk)]}, format="json")
+    assert res.status_code == 400
+    assert "media_ids" in str(res.json())
+
+
 def test_only_author_can_edit_or_delete(make_user, client_for, create_post):
     author, other = make_user("author"), make_user("other")
     post = create_post(author, "original #old")

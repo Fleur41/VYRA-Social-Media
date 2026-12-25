@@ -165,6 +165,8 @@ data class PostEditDto(
     /** Replaces everyone tagged, people who haven't approved yet included. */
     val tags: List<NewTagDto>?,
     @Json(name = "is_archived") val isArchived: Boolean? = null,
+    /** Everything the post shows, in order; what is left out is deleted. */
+    @Json(name = "media_ids") val mediaIds: List<String>? = null,
 )
 
 @JsonClass(generateAdapter = true)

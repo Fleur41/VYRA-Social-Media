@@ -191,6 +191,20 @@ def test_tag_position_must_point_at_the_posts_photo(make_user, client_for, image
     assert out.status_code == 400
 
 
+def test_people_tagged_on_a_photo_leave_with_it(make_user, client_for, image_file):
+    author, on_photo, on_post = make_user("author"), make_user("on_photo"), make_user("on_post")
+    client = client_for(author)
+    a, b = (
+        client.post("/api/v1/media/", {"file": image_file(f"{n}.jpg")}, format="multipart").json()["id"] for n in "ab"
+    )
+    tags = [{"username": "on_photo", "media_id": b, "x": 0.5, "y": 0.5}, {"username": "on_post"}]
+    post = client.post("/api/v1/posts/", {"media_ids": [a, b], "tags": tags}, format="json").json()
+    assert on_photo.notifications.count() == 1
+    assert client.patch(f"/api/v1/posts/{post['id']}/", {"media_ids": [a]}, format="json").status_code == 200
+    assert list(PostTag.objects.values_list("user__username", flat=True)) == ["on_post"]
+    assert (on_photo.notifications.count(), on_post.notifications.count()) == (0, 1)
+
+
 def test_tagged_tab_follows_profile_privacy(make_user, client_for, image_file):
     author, locked, stranger = make_user("author"), make_user("locked", is_private=True), make_user("stranger")
     follow(locked, author)

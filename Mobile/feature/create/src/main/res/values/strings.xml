@@ -137,4 +137,10 @@
     <string name="camera_access_title">VYRA needs your camera to take photos and videos</string>
     <string name="camera_access_body">You can also choose something from your gallery.</string>
     <string name="camera_allow">Allow camera</string>
+    <string name="media_place">%1$d of %2$d</string>
+    <string name="media_move_hint">Hold and drag to change the order.</string>
+    <string name="media_move_earlier">Move earlier</string>
+    <string name="media_move_later">Move later</string>
+    <string name="media_remove_video">Remove video</string>
+    <string name="edit_post_removed_note">What you took off is deleted when you save.</string>
 </resources>

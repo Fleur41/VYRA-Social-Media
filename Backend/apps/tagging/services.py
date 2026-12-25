@@ -194,6 +194,16 @@ def set_tags(post, actor, items):
         ).delete()
 
 
+def drop_tags_on(post, media):
+    """These photos are leaving the post, and the people tagged on them with them. Tags of the whole post stay."""
+    tags = PostTag.objects.filter(post=post, media__in=media)
+    people = list(tags.values_list("user_id", flat=True))
+    tags.delete()
+    Notification.objects.filter(
+        post=post, recipient_id__in=people, verb__in=[Notification.Verb.TAG, Notification.Verb.TAG_REQUEST]
+    ).delete()
+
+
 @transaction.atomic
 def approve_tag(tag):
     if tag.status != PostTag.Status.PENDING:

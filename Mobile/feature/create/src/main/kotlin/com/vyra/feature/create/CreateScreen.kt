@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,29 +17,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -53,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,10 +65,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -151,12 +142,13 @@ fun CreateScreen(
         },
     ) {
         MediaStrip(
-            photos = state.photos,
+            items = state.photos.map { StripItem(it.uri, it.uri, it.altText) },
             enabled = enabled,
             canAdd = state.photos.size < CreateViewModel.MAX_PHOTOS,
             onAdd = pick,
             onCamera = if (hasCamera) ({ capturing = true }) else null,
             onRemove = viewModel::removePhoto,
+            onMove = viewModel::movePhoto,
             onDescribe = { describing = it },
         )
         TextField(
@@ -214,75 +206,6 @@ fun CreateScreen(
 }
 
 internal enum class Sheet { LOCATION, AUDIENCE }
-
-private val TILE_WIDTH = 224.dp
-private val TILE_HEIGHT = 280.dp // 4:5, the shape most posts are shown in
-
-@Composable
-private fun MediaStrip(
-    photos: List<Photo>,
-    enabled: Boolean,
-    canAdd: Boolean,
-    onAdd: () -> Unit,
-    /** `null` on phones without a camera. */
-    onCamera: (() -> Unit)?,
-    onRemove: (String) -> Unit,
-    onDescribe: (String) -> Unit,
-) {
-    LazyRow(
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(photos, key = { it.uri }) { photo -> PhotoTile(photo, enabled, onRemove, onDescribe) }
-        if (canAdd) {
-            item(key = "add") {
-                AddTile(Icons.Outlined.AddPhotoAlternate, R.string.add_photos, if (photos.isEmpty()) TILE_WIDTH else TILE_WIDTH / 2, enabled, onAdd)
-            }
-            if (onCamera != null) {
-                item(key = "camera") { AddTile(Icons.Outlined.PhotoCamera, R.string.camera_take_photo, TILE_WIDTH / 2, enabled, onCamera) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddTile(icon: ImageVector, @StringRes label: Int, width: Dp, enabled: Boolean, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        modifier = Modifier
-            .size(width, TILE_HEIGHT)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    ) {
-        Icon(icon, contentDescription = null, Modifier.size(32.dp))
-        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun PhotoTile(photo: Photo, enabled: Boolean, onRemove: (String) -> Unit, onDescribe: (String) -> Unit) {
-    Box(Modifier.size(TILE_WIDTH, TILE_HEIGHT).clip(RoundedCornerShape(12.dp))) {
-        AsyncImage(
-            model = photo.uri,
-            contentDescription = photo.altText.ifBlank { null },
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize(),
-        )
-        IconButton(onClick = { onRemove(photo.uri) }, enabled = enabled, modifier = Modifier.align(Alignment.TopEnd)) {
-            Box(Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) {
-                Icon(Icons.Filled.Close, stringResource(R.string.remove_photo), Modifier.size(18.dp), tint = Color.White)
-            }
-        }
-        AltBadge(
-            described = photo.altText.isNotBlank(),
-            isVideo = false,
-            enabled = enabled,
-            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-        ) { onDescribe(photo.uri) }
-    }
-}
 
 /** Instagram's "ALT" badge: filled once the photo or video has a description. */
 @Composable

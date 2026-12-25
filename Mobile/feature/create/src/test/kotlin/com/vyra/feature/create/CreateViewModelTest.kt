@@ -142,12 +142,20 @@ internal class FakeOutbox(vararg saved: Creation) : Outbox {
     override suspend fun send(id: String, lastTry: Boolean) = true
 }
 
-private val encoder = object : PhotoEncoder {
+internal val encoder = object : PhotoEncoder {
     override suspend fun encode(uri: String, maxSide: Int) = if (uri == "broken") null else uri.encodeToByteArray()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateViewModelTest {
+    @Test fun `a photo moves to where it's dropped`() {
+        val photos = listOf("a", "b", "c")
+        assertEquals(listOf("c", "a", "b"), photos.moving(0) { it == "c" })
+        assertEquals(listOf("b", "c", "a"), photos.moving(9) { it == "a" })
+        assertEquals(photos, photos.moving(1) { it == "b" })
+        assertEquals(photos, photos.moving(1) { it == "gone" })
+    }
+
     private val posts = FakePosts()
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

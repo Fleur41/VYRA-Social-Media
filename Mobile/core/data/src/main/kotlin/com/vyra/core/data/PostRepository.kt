@@ -64,6 +64,8 @@ data class PostChanges(
     val location: String? = null,
     /** Everyone who should be tagged from now on. */
     val tags: List<NewTag>? = null,
+    /** Everything the post shows from now on, in order: its own and new uploads. What is left out is deleted. */
+    val mediaIds: List<String>? = null,
 )
 
 /** How a new reel is shared. */
@@ -260,6 +262,7 @@ internal class DefaultPostRepository @Inject constructor(
             allowDownloads = changes.allowDownloads,
             locationName = changes.location?.trim(),
             tags = changes.tags?.map { it.toDto() },
+            mediaIds = changes.mediaIds,
         )
         caller.call { api.edit(id, body) }.map { save(it) }
     }

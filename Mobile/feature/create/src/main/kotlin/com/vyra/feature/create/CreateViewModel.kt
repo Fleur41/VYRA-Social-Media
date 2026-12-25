@@ -62,6 +62,15 @@ internal fun List<TaggedPerson>.toNewTags(photos: List<Photo>) = map { tag ->
     NewTag(tag.user.username, photos.find { it.uri == tag.photo }?.mediaId, tag.x, tag.y)
 }
 
+/** The one that [isIt] picks goes to place [to]; the others keep their order. */
+internal fun <T> List<T>.moving(to: Int, isIt: (T) -> Boolean): List<T> {
+    val moved = find(isIt) ?: return this
+    return toMutableList().apply {
+        remove(moved)
+        add(to.coerceIn(0, size), moved)
+    }
+}
+
 data class CreateState(
     val caption: String = "",
     val photos: List<Photo> = emptyList(),
@@ -155,6 +164,8 @@ class CreateViewModel(
             // The people tagged on it go with it.
             state.copy(photos = state.photos.filter { it.uri != uri }, tags = state.tags.filter { it.photo != uri })
         }
+
+    fun movePhoto(uri: String, to: Int) = edit { it.copy(photos = it.photos.moving(to) { photo -> photo.uri == uri }) }
 
     fun onAltText(uri: String, value: String) = edit { state ->
         state.copy(photos = state.photos.map { if (it.uri == uri) it.copy(altText = value.take(MAX_ALT_TEXT), byAuri = false) else it })

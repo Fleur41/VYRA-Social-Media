@@ -111,19 +111,58 @@ def _create_post(*, author, caption="", media_ids=(), tags=None, **fields):
     return post
 
 
+def _set_media(post, media_ids):
+    """Makes `media_ids` the post's media, in that order. What's left out is deleted. True if anything changed."""
+    media_ids = list(dict.fromkeys(media_ids))
+    Post.objects.select_for_update().get(pk=post.pk)  # two edits at once take turns
+    current = {m.pk: m for m in PostMedia.objects.filter(post=post)}
+    if media_ids == list(current):
+        return False
+    if post.kind == Post.Kind.REEL or post.repost_of_id:
+        raise ValidationError({"media_ids": ["Only the photos and videos of a post can be changed."]})
+    new_ids = [i for i in media_ids if i not in current]
+    new = {
+        m.pk: m
+        for m in PostMedia.objects.select_for_update().filter(pk__in=new_ids, owner=post.author, post__isnull=True)
+    }
+    if len(new) != len(new_ids):
+        raise ValidationError({"media_ids": ["One or more media items are invalid or already used."]})
+    if any(m.processing_status != PostMedia.ProcessingStatus.READY for m in new.values()):
+        # It would hide a post people can already see.
+        raise ValidationError({"media_ids": ["Wait until the new video is ready."]})
+    dropped = [m for pk, m in current.items() if pk not in media_ids]
+    if dropped:
+        from apps.tagging.services import drop_tags_on
+
+        drop_tags_on(post, dropped)
+        for m in dropped:
+            m.delete()  # the post_delete signal removes its files
+    for position, pk in enumerate(media_ids):
+        m = current.get(pk) or new[pk]
+        if (m.post_id, m.position) != (post.pk, position):
+            m.post, m.position = post, position
+            m.save(update_fields=["post", "position", "updated_at"])
+    getattr(post, "_prefetched_objects_cache", {}).pop("media", None)
+    return True
+
+
 @transaction.atomic
-def update_post(post, *, tags=None, **fields):
+def update_post(post, *, tags=None, media_ids=None, **fields):
+    media_changed = media_ids is not None and _set_media(post, media_ids)
     caption_changed = "caption" in fields and fields["caption"] != post.caption
+    if caption_changed or media_changed:
+        caption = fields.get("caption", post.caption)
+        if not caption.strip() and not post.repost_of_id and not post.media.exists():
+            field = "caption" if caption_changed else "media_ids"
+            raise ValidationError({field: ["A post needs a caption or at least one media item."]})
     if caption_changed:
         from apps.antispam.checks import screen
 
-        if not fields["caption"].strip() and not post.repost_of_id and not post.media.exists():
-            raise ValidationError({"caption": ["A post needs a caption or at least one media item."]})
         screen(post.author, fields["caption"], "post")
     audience_changed = "visibility" in fields and fields["visibility"] != post.visibility
     for key, value in fields.items():
         setattr(post, key, value)
-    if caption_changed:
+    if caption_changed or media_changed:
         post.edited_at = timezone.now()
     post.save()
     if caption_changed:
